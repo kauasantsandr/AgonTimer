@@ -12,7 +12,7 @@ Web Bluetooth exige Chrome/Edge em localhost ou HTTPS.
 
 ## Estrutura
 - `src/lib` formatação e estatísticas (Ao5/12/50/100, WCA) · `src/hooks/useTimer` máquina de estados com `performance.now()`/`event.timeStamp` + rAF (sem setInterval)
-- `src/services/scrambles.ts` scrambles random-state oficiais via cubing.js (todos os eventos WCA registrados em `EVENTS`)
+- `src/services/scrambles.ts` scrambles random-state oficiais via cubing.js (as 17 modalidades oficiais da WCA em `EVENTS`; Smart Cube só em 3x3 e 3x3 OH)
 - `src/cube` estado padronizado (54 facelets Kociemba), motor de movimentos e `CubeView` 3D (só recebe `facelets`)
 - `src/services/gan` Bluetooth (gan-web-bluetooth) → eventos normalizados · `src/hooks/useSmartCube|useSmartTimer`
 - `src/services/multiplayer.ts` + `src/hooks/useRoom.ts` cliente · `server/` salas, scramble, resultados, chat, relé de cubo
@@ -35,10 +35,11 @@ Web Bluetooth exige Chrome/Edge em localhost ou HTTPS.
 - Cada solve guarda tempo, scramble, data/hora, origem (`src`) e movimentos (`mv`). Duplicados são bloqueados em `lib/dedupe.ts`.
 
 ## Pendências conhecidas
-Orientação por giroscópio (não usada; o estado por facelets independe da orientação), animação dos movimentos no 3D, prévia 3D de 4x4+, auth/banco.
+Orientação por giroscópio (não usada; o estado por facelets independe da orientação), animação dos movimentos no 3D, prévia 3D de 4x4+, auth/banco, resultado próprio de Fewest Moves (nº de movimentos) e Multi-Blind (pontos e vários scrambles): hoje ambos só registram tempo. Timers por cabo P2 (Speed Stacks, QiYi etc.).
 
 ## Timer e Smart Cube
 - O cronômetro manual funciona mesmo sem dispositivos conectados (barra de espaço ou botões Iniciar/Parar).
-- O treino guiado e os scrambles só são gerados quando um Smart Cube compatível está conectado; ao desconectar, o scramble deixa de ser exibido.
+- Os scrambles são gerados em todas as modalidades, com ou sem dispositivos. O treino guiado exige Smart Cube conectado e modalidade com cubo 3x3 (3x3 ou 3x3 OH); vale também nas Battles.
+- Entrada manual de tempo: cronômetro (teclado, toque ou botão) ou digitação (`1234` = 12.34), para quem usa um timer sem conexão.
 - Com o GAN Smart Timer conectado, o cronômetro manual fica desabilitado e os tempos reais recebidos do dispositivo são registrados na sessão.
 - O backend expõe `GET /health` para verificar se a porta 3001 está ativa.

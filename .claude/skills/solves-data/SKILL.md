@@ -10,16 +10,19 @@ description: Rules for recording solves, dedupe, scrambles, the manual timer, st
 Recorded as `Solve.src`, all ending in `addSolve` in `store/AppStore.tsx`:
 
 - `timer`: `useTimer`, called from `TimerView`. It draws straight to the DOM with rAF, using `performance.now()`/`event.timeStamp`; do not use `setInterval` or React state for the running time. Manual input is disabled while a GAN timer is connected. A running manual timer is lost when the view unmounts.
+- `manual`: a time typed in `TimerView` when `Settings.entry` is `'type'`, parsed by `lib/parseTime.ts`.
 - `gan-timer`: the device's own time, which is the official measurement when connected. Cube moves are attached to that solve, and a cube-detected solve is then only offered, not auto-saved.
-- `smart-cube`: detected by `TrainingMachine`; saved automatically only if `cubeAuto` is set and no GAN timer is connected.
+- `smart-cube`: detected by `TrainingMachine`; saved automatically only if `cubeAuto` is set, no GAN timer is connected and the manual timer is not running (then the manual time is the measurement).
 
 ## Dedupe
 
-`addSolve` returns `false` for duplicates (`lib/dedupe.ts`, guarding against repeated device events); callers advance the scramble only when a device solve was actually saved. A duplicate has the same source and time, plus either the same non-empty scramble (no time limit) or less than 10 s between them. An empty scramble never identifies a solve, so scrambleless solves rely on the 10 s window alone. The check also applies to manual solves.
+`addSolve` returns `false` for duplicates (`lib/dedupe.ts`, guarding against repeated device events); callers advance the scramble only when a device solve was actually saved. A duplicate has the same source and time, plus either the same non-empty scramble (no time limit) or less than 10 s between them. An empty scramble never identifies a solve, so scrambleless solves rely on the 10 s window alone. The check also applies to `timer` solves, but never to typed ones (`manual`).
 
 ## Scrambles
 
-`useScramble` yields scrambles only while a Smart Cube is connected and the event is trainable (`333`, `333oh`); otherwise the scramble is an empty string and manual solves are saved without one. This is intentional. Battles is separate: the host calls `generateScramble` directly for any event.
+`useScramble` yields scrambles for every event, with or without devices. It is empty while loading or after a failure, so a used scramble is never saved twice. A solve is saved with the scramble shown when timing started (`used` in `TimerView`, `ganScramble` in `Shell`). `EVENTS` lists the 17 WCA events; its `cube` flag (`usesSmartCube`) limits Smart Cube features to 3x3 puzzles (`333`, `333oh`), in the timer and in Battles. Battles is separate: the host calls `generateScramble` directly.
+
+`cubing/scramble` is imported dynamically and `vite.config.ts` has matching `build` options: without them the production build silently generates no scrambles, while dev works. After touching either, generate a scramble in the built app.
 
 ## Persistence
 
@@ -27,4 +30,4 @@ All app data is in localStorage under `cubing.v2` (with migration from `cubing.v
 
 ## Tests
 
-`tests/core.test.ts` covers averages and real `cubing.js` scramble generation; `tests/training.test.ts` covers dedupe.
+`tests/core.test.ts` covers averages and real `cubing.js` scramble generation for all events, typed times; `tests/training.test.ts` covers dedupe.

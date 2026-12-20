@@ -19,10 +19,12 @@ Wired in `Shell`, `src/App.tsx`:
 - `applyMove` (`cube/facelets.ts`) supports only outer face turns (`URFDLB` with `2`/`'`). Wide moves, slices and rotations return `null`, which makes `ScrambleTracker.supported` false and leaves training in `idle`.
 - These classes are mutable and live in refs; `useTraining` forces re-renders with `tick()` after mutating them. Device callbacks read the latest props through refs (`P_`, `cb`) to avoid stale closures.
 
+- A scramble may exist before the cube connects. `useTraining` uses the cube state as the scramble base only after the first FACELETS of the connection (`synced`).
+
 ## Which device owns the solve
 
 - With a GAN timer connected, its own time is the official measurement. Cube moves are attached to that solve, a cube-detected solve is only offered (not auto-saved), and manual input is disabled.
-- Without one, a cube-detected solve is saved automatically only if `cubeAuto` is set.
+- Without one, a cube-detected solve is saved automatically only if `cubeAuto` is set and the manual timer is not running.
 - For how solves are saved and deduplicated, see the `solves-data` skill.
 
 ## Hardware

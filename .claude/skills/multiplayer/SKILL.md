@@ -11,7 +11,7 @@ description: Socket.IO server and client contract for rooms, rounds, results, ch
 - Only the host sets the scramble, which starts a new round, and each member gets one result per round.
 - Client types in `src/services/multiplayer.ts` mirror the server's snapshot by hand, so change both together.
 - The room `mode` (`bo3`, `ao5`…) is only a label: neither side limits rounds or computes a winner.
-- In Battles the host calls `generateScramble` directly for any event, unlike `useScramble`.
+- In Battles the host calls `generateScramble` directly, without `useScramble`. Sharing and viewing cubes is shown only in rooms where `usesSmartCube(room.event)`; the server does not enforce it.
 
 ## Tests
 

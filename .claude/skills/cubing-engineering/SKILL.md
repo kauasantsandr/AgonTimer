@@ -46,7 +46,7 @@ Conteúdo levantado do código em 2026-12-20. Se o código divergir deste texto,
 - `src/App.tsx`: `Shell` cria os hooks de dispositivo, sala, scramble e treino e troca as views por `useState` (não há roteador).
 - `src/store/AppStore.tsx`: contexto React com sessões, solves e ajustes, persistido em localStorage.
 - `src/cube`: lógica pura e `CubeView`. `src/hooks`: ligação com React. `src/lib`: funções puras. `src/views` e `src/components`: telas.
-- `vite.config.ts` exclui `cubing` do pré-bundle e usa workers ES. Não remova sem testar a geração de scrambles em dev e no build.
+- `vite.config.ts` exclui `cubing` do pré-bundle e usa workers ES. As opções de `build` e o import dinâmico em `services/scrambles.ts` mantêm o worker de scrambles longe de código com DOM. Não altere nada disso sem gerar um scramble no app compilado: a falha não aparece no build nem nos testes.
 
 ## 2. Timer manual (`src/hooks/useTimer.ts`)
 
@@ -64,6 +64,7 @@ Estados: `idle | hold | inspect | run`.
 - Penalidade de inspeção: acima de 15 s é +2, acima de 17 s é DNF.
 - Os botões usam `toggle`, que inicia direto, sem `hold` nem inspeção.
 - O tempo vem de `event.timeStamp`/`performance.now()`; o rAF desenha direto no DOM e também detecta o estouro da inspeção.
+- Com `Settings.entry` em `'type'`, o tempo é digitado (`lib/parseTime.ts`) e gravado com origem `manual`.
 - `TimerView` liga teclado e ponteiro, e bloqueia a entrada manual quando a fase do GAN Timer não é `disconnected`.
 
 ## 3. Smart Cube GAN e movimentos
@@ -108,11 +109,11 @@ Estados: `idle | hold | inspect | run`.
 
 | Arquivo | Cobre |
 |---|---|
-| `tests/core.test.ts` | motor de facelets, Ao5, scrambles reais do cubing.js |
+| `tests/core.test.ts` | motor de facelets, Ao5, scrambles reais das 17 modalidades, tempo digitado |
 | `tests/training.test.ts` | `CubeTracker`, `ScrambleTracker`, `TrainingMachine`, `reduceTimer`, `isDuplicate` |
 | `tests/server.test.mjs` | `/health` e o fluxo de uma sala com servidor e clientes reais |
 
-Referência em 2026-12-20: 31 testes passando e typecheck limpo.
+Referência em 2026-12-20: 35 testes passando e typecheck limpo.
 
 **Sem teste automatizado:** hooks (inclusive `useTimer` e `useRoom`), views, `CubeView`, `AppStore` e migração, conexão Bluetooth. O typecheck não cobre `server/`.
 
@@ -134,7 +135,9 @@ Referência em 2026-12-20: 31 testes passando e typecheck limpo.
 - Contas, autenticação e banco: solves ficam no navegador, e salas somem ao reiniciar o servidor.
 - Vencedor e limite de rodadas: o `mode` da sala é só rótulo.
 - Reentrada automática na sala após queda de conexão.
-- Eventos WCA 333fm, 333mbf, 444bf e 555bf: ausentes de `EVENTS`, embora o README diga "todos".
+- Resultado próprio de 333fm (nº de movimentos) e 333mbf (pontos e vários scrambles): hoje só registram tempo.
+- FTO: oficial na WCA a partir de 02/01/2027. O Clock sai após o Mundial de 2027.
+- Timers por cabo P2 (Speed Stacks, QiYi): planejado pelo usuário, sem código.
 
 ### Não comprovado
 - Hardware: o README registra teste só do GAN356 i Carry S (conexão, bateria, movimentos) e do GAN Smart Timer (conexão). Não há registro para "Marcar como resolvido", perda real de movimentos ou gravação de tempo pelo timer físico.
@@ -150,7 +153,6 @@ Referência em 2026-12-20: 31 testes passando e typecheck limpo.
 - `useRoom.ts:24` limpa `cubes` depois do ack de entrada, mas o servidor envia o `cube:state` antes do ack (ordem confirmada). O cubo inicial se perde, e o próximo `cube:move` parte de um cubo resolvido.
 - `BattlesView` guarda "compartilhando" em estado local: ao trocar de aba o botão volta ao inicial, com o envio ainda ativo em `useRoom`.
 - "Enviar último solve" usa o último solve da sessão, sem conferir scramble, evento ou rodada. A ordem dos resultados ignora +2 e DNF.
-- Com `cubeAuto` ligado e sem GAN Timer, usar também o timer manual pode gravar a mesma resolução duas vezes: o dedupe separa por origem.
 - `useTraining.ts:17` usa `cubeTs ?? at`. Em movimentos recuperados com `cubeTs` nulo, isso mistura o relógio do cubo com o do navegador.
 - Se o GAN Timer conectar com o timer manual em `run`, os controles manuais ficam bloqueados e não há como pará-lo.
 - `connectTimer` não trata erro do observable, e a biblioteca emite erro em pacote inválido: a assinatura acaba e a tela segue "conectado".
