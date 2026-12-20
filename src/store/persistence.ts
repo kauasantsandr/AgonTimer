@@ -4,12 +4,12 @@ export const KEY = 'cubing.v2';
 export const BACKUP_KEY = 'cubing.v2.ilegivel';
 /** Por quanto tempo um solve recém-criado é recolocado se outra aba gravar por cima dele. */
 const OWN_MS = 5000;
-export interface Data { sessions: Session[]; cur: string; set: Settings }
+export interface Data { sessions: Session[]; cur: string; set: Settings; /** ids de sessões excluídas: impede que outra aba as recoloque */ del?: string[] }
 type Storage_ = Pick<Storage, 'getItem' | 'setItem'>;
 export const uid = () => Math.random().toString(36).slice(2, 10);
 const withCur = (d: Data, cur: string): Data => ({ ...d, cur: d.sessions.some((s) => s.id === cur) ? cur : d.sessions[0].id });
 
-/** Acrescenta a `stored` as sessões locais ausentes (o app não exclui sessões) e os solves ausentes aceitos por `keep`. */
+/** Acrescenta a `stored` as sessões locais ausentes (exceto as excluídas, em `del`) e os solves ausentes aceitos por `keep`. */
 export function mergeMissing(stored: Data, local: Data, keep: (s: Solve) => boolean): Data {
   let changed = false;
   const sessions = stored.sessions.map((s) => {
@@ -18,7 +18,7 @@ export function mergeMissing(stored: Data, local: Data, keep: (s: Solve) => bool
     if (!missing.length) return s;
     changed = true; return { ...s, solves: [...s.solves, ...missing].sort((a, b) => a.ts - b.ts) };
   });
-  for (const l of local.sessions) if (!stored.sessions.some((s) => s.id === l.id)) { changed = true; sessions.push(l); }
+  for (const l of local.sessions) if (!stored.sessions.some((s) => s.id === l.id) && !stored.del?.includes(l.id)) { changed = true; sessions.push(l); }
   return changed ? { ...stored, sessions } : stored;
 }
 

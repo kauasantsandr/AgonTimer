@@ -7,7 +7,7 @@ description: Invariants of the GAN Smart Cube / Smart Timer pipeline, facelets e
 
 Wired in `Shell`, `src/App.tsx`:
 
-`connectCube` → `useSmartCube` → `CubeTracker` → `CubeUpdate` → `room.forward` (multiplayer relay) and `useTraining.onCube`
+`connectCube` → `useSmartCube` → `CubeTracker` → `CubeUpdate` → `room.forward` (multiplayer relay) and `useAttempt.onCube` → `useTraining`
 
 `src/services/gan` emits normalized events: `CubeEvent` in `normalize.ts`, `TimerEvent` in `timer.ts`. The 3D view, training logic and multiplayer see only those.
 
@@ -25,8 +25,11 @@ Wired in `Shell`, `src/App.tsx`:
 
 ## Which device owns the solve
 
-- With a GAN timer connected, its own time is the official measurement. Cube moves are attached to that solve, a cube-detected solve is only offered (not auto-saved), and manual input is disabled.
-- Without one, a cube-detected solve is saved automatically only if `cubeAuto` is set and the manual timer is not running.
+- `useTraining` only reports start, solved and lost. `src/timer/core.ts` decides who measures and `useAttempt` saves; see `docs/timer.md`.
+- With a GAN timer connected, its own time is the official measurement; cube moves are attached to that solve and the keyboard does not time.
+- Without one, whoever started the attempt measures it. A cube-timed solve is saved directly only if `cubeAuto` is set; otherwise it waits in `review`.
+- If the timer stops before the cube reports solved, `useAttempt` requests one FACELETS after 350 ms and settles within 1.3 s.
+- `onFacelets` ends a solve when the last move was lost, with `ms: null`.
 - For how solves are saved and deduplicated, see the `solves-data` skill.
 
 ## Hardware

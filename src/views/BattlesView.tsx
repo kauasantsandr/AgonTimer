@@ -11,10 +11,10 @@ type R = ReturnType<typeof useRoom>; type C = ReturnType<typeof useSmartCube>;
 export function BattlesView({ r, cube, battle, onPlay, onSubmit }: { r: R; cube: C; battle: BattleRound | null; onPlay(): void; onSubmit(): void }) {
   const a = useApp(); const [f, setF] = useState({ name: '', event: '333', mode: 'free', isPublic: true }); const [code, setCode] = useState(''); const [msg, setMsg] = useState(''); const [zoom, setZoom] = useState<string | null>(null); const [busy, setBusy] = useState(false);
   const newRound = async (event: string) => { setBusy(true); try { await r.setScramble(await generateScramble(event)); } catch { alert('Não foi possível gerar o scramble. Tente novamente.'); } finally { setBusy(false); } };
-  if (r.status !== 'on') return (<><h2>Online Battles</h2><p className="sub">Salas em tempo real via Socket.IO.</p>
+  if (r.status !== 'on') return (<><h2>Online Battle</h2><p className="sub">Salas em tempo real via Socket.IO.</p>
     <div className="row"><span className="tag">Servidor: {r.status === 'connecting' ? 'conectando…' : 'desconectado'} · {a.set.serverUrl}</span><button className="btn" onClick={r.connect}>Conectar</button></div>
-    {r.error && <div className="note">{r.error}</div>}<p className="hint">Inicie o servidor com <code>npm run server</code>. A URL pode ser alterada em Perfil.</p></>);
-  if (!r.room) return (<><h2>Online Battles</h2><div className="row" style={{ marginBottom: 8 }}><span className="tag">Conectado{r.latency != null ? ` · ${r.latency} ms` : ''}</span><button className="btn" onClick={r.disconnect}>Desconectar</button></div>
+    {r.error && <div className="note">{r.error}</div>}<p className="hint">Inicie o servidor com <code>npm run server</code>. A URL pode ser alterada em Perfil e ajustes.</p></>);
+  if (!r.room) return (<><h2>Online Battle</h2><div className="row" style={{ marginBottom: 8 }}><span className="tag">Conectado{r.latency != null ? ` · ${r.latency} ms` : ''}</span><button className="btn" onClick={r.disconnect}>Desconectar</button></div>
     {r.error && <div className="note">{r.error}</div>}
     <h3>Criar sala</h3><div className="row"><input placeholder="Nome da sala" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
       <select value={f.event} onChange={(e) => setF({ ...f, event: e.target.value })}>{EVENTS.map((e) => <option key={e.id} value={e.id}>{e.label}</option>)}</select>
@@ -35,7 +35,7 @@ export function BattlesView({ r, cube, battle, onPlay, onSubmit }: { r: R; cube:
       {r.isHost && <button className="btn" disabled={busy} onClick={() => newRound(room.event)}>{busy ? 'gerando scramble…' : 'Nova rodada (scramble)'}</button>}
       {battle && (battle.sent ? <span className="tag">resultado enviado</span> : battle.solve ? <button className="btn" onClick={onSubmit}>Enviar {fmtSolve(battle.solve)}</button> : <button className="btn" onClick={onPlay}>Resolver no Timer</button>)}
       {!mine?.spectator && usesSmartCube(room.event) && <button className="btn" disabled={cube.status !== 'connected'} onClick={() => r.share(!sharing, cube.facelets)}>{sharing ? 'Parar de compartilhar cubo' : 'Compartilhar meu Smart Cube'}</button>}
-      {usesSmartCube(room.event) && cube.status !== 'connected' && <span className="hint">Conecte um Smart Cube em Smart Devices para compartilhar.</span>}</div>
+      {usesSmartCube(room.event) && cube.status !== 'connected' && <span className="hint">Conecte um Smart Cube em Dispositivos para compartilhar.</span>}</div>
     <div className="split"><div>
       <h3>Participantes</h3><table><tbody>{room.members.map((m) => <tr key={m.id}><td>{m.name}{m.id === r.me ? ' (você)' : ''}{m.id === room.host ? ' ★' : ''}</td><td>{m.spectator ? 'espectador' : 'jogador'}</td><td>{m.sharing ? 'cubo ao vivo' : ''}</td></tr>)}</tbody></table>
       <h3>Resultados</h3><table><tbody>{rounds.map((n) => <tr key={n}><td>R{n}</td><td>{rankResults(room.results.filter((x) => x.round === n)).map((x) => `${x.name} ${fmt(resultValue(x))}${x.pen === 2 ? '+' : ''}`).join(' · ')}</td></tr>)}</tbody></table>

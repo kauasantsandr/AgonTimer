@@ -25,6 +25,13 @@ describe('persistência com duas abas', () => {
     a.sync(); expect(a.get().cur).toBe('s1'); expect(a.get().sessions.length).toBe(2); add(a, solve('a')); add(b, solve('b')); const d = JSON.parse(m.getItem(KEY)!) as Data; expect(d.sessions.map((s) => s.solves.map((x) => x.id))).toEqual([['a'], ['b']]);
   });
 });
+describe('sessões excluídas', () => {
+  it('não voltam por outra aba que ainda as tem em memória, e os outros dados ficam', () => {
+    const two: Data = { ...DEF, sessions: [...DEF.sessions, { id: 's2', name: 'B', event: '222', solves: [solve('z')] }] }; const m = mem({ [KEY]: JSON.stringify(two) }), a = openStore(m, DEF), b = openStore(m, DEF);
+    b.commit((d) => ({ ...d, cur: 's2' })); a.commit((d) => ({ ...d, sessions: d.sessions.filter((s) => s.id !== 's2'), del: ['s2'] }));
+    b.sync(); expect(b.get().cur).toBe('s1'); add(b, solve('n')); const d = JSON.parse(m.getItem(KEY)!) as Data; expect(d.sessions.map((s) => s.id)).toEqual(['s1']); expect(saved(m)).toEqual(['n']);
+  });
+});
 describe('dados existentes', () => {
   it('lê o formato cubing.v2 atual sem alterá-lo', () => { const raw = JSON.stringify({ ...DEF, sessions: [{ ...DEF.sessions[0], solves: [solve('v')] }] }); const m = mem({ [KEY]: raw }); openStore(m, DEF); expect(m.getItem(KEY)).toBe(raw); });
   it('migra cubing.v1', () => { const m = mem({ 'cubing.v1': JSON.stringify({ sessions: [{ id: 1, name: 'V', solves: [{ t: 5, pen: 0, scr: '', ts: 1 }] }], cur: 1, set: {} }) }); expect(openStore(m, DEF).get().sessions[0]).toMatchObject({ id: 's1', name: 'V' }); expect(saved(m).length).toBe(1); });

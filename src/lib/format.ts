@@ -8,4 +8,6 @@ export function fmt(v: number | null): string {
   const cs = Math.floor(v / 10) % 100, s = Math.floor(v / 1000) % 60, m = Math.floor(v / 60000);
   return (m ? `${m}:${String(s).padStart(2, '0')}` : `${s}`) + '.' + String(cs).padStart(2, '0');
 }
+/** Médias são arredondadas ao centésimo (WCA); tempos individuais são truncados, como em fmt. */
+export const fmtAvg = (v: number | null) => fmt(v == null || v === INF ? v : Math.round(v / 10) * 10);
 export const fmtSolve = (s: Solve) => (s.pen === 'DNF' ? 'DNF' : fmt(val(s)) + (s.pen === 2 ? '+' : ''));

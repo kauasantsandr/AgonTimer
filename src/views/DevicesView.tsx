@@ -15,7 +15,7 @@ const PH: Record<string, string> = { idle: 'sem scramble', scrambling: 'executan
 type C = ReturnType<typeof useSmartCube>; type T = ReturnType<typeof useSmartTimer>;
 export function DevicesView({ cube, timer, training }: { cube: C; timer: T; training: Training }) {
   const bt = !!navigator.bluetooth, on = cube.status === 'connected', st = cube.stats;
-  return (<><h2>Smart Devices</h2><p className="sub">Somente GAN. Conexões reais via Web Bluetooth.</p>
+  return (<><h2>Dispositivos</h2><p className="sub">Somente GAN. Conexões reais via Web Bluetooth.</p>
     <div className="row" style={{ marginBottom: 14 }}><span className="tag">Web Bluetooth: {bt ? 'disponível' : 'indisponível neste navegador'}</span></div>
     <div className="split"><div>
       <h3>Smart Cube</h3>

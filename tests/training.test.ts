@@ -72,6 +72,10 @@ describe('TrainingMachine: detecção de solve', () => {
     const m = new TrainingMachine(); m.load('R U', SOLVED); let s = applyMove(SOLVED, 'R')!; m.onMove('R', s, 0); s = applyMove(s, 'U')!; m.onMove('U', s, 1); expect(m.phase).toBe('ready');
     m.onFacelets(applyAlg(SOLVED, 'L')!); expect(m.phase).toBe('scrambling');
   });
+  it('último movimento perdido: FACELETS resolvido conclui sem tempo, uma vez', () => {
+    const m = new TrainingMachine(); m.load('R U F', SOLVED); const a = run(m, 'R U F', SOLVED), b = run(m, "F' U' R", a.st); expect(m.onFacelets(b.st)).toBeNull();
+    const r = m.onFacelets(SOLVED)!; expect(r.ms).toBeNull(); expect(m.phase).toBe('solved'); expect(m.onFacelets(SOLVED)).toBeNull();
+  });
   it('desconexão: reset volta a idle', () => { const m = new TrainingMachine(); m.load('R U', SOLVED); m.reset(); expect(m.phase).toBe('idle'); });
   it('eventos que não são 3x3 não são rastreados', () => { const m = new TrainingMachine(); m.load("Rw U x", SOLVED); expect(m.phase).toBe('idle'); });
 });

@@ -11,7 +11,10 @@ npm test            # motor do cubo, médias, scrambles cubing.js, servidor Sock
 Web Bluetooth exige Chrome/Edge em localhost ou HTTPS.
 
 ## Estrutura
-- `src/lib` formatação e estatísticas (Ao5/12/50/100, WCA) · `src/hooks/useTimer` máquina de estados com `performance.now()`/`event.timeStamp` + rAF (sem setInterval)
+- `src/App.tsx` conexões, tentativa em andamento e navegação (Timer, Online Battle, Dispositivos, Perfil e ajustes)
+- `src/timer` núcleo da cronometragem (máquina de estados), entrada por teclado/toque e mostrador · `src/hooks/useAttempt` liga teclado, GAN Timer e Smart Cube ao núcleo. Decisões e conflitos: `docs/timer.md`
+- `src/panels` painel da sessão e detalhes do solve · `src/widgets` widgets da lateral direita (para criar um, acrescente-o a `WIDGETS` em `registry.tsx`)
+- `src/lib` formatação, estatísticas (Ao5/12/50/100, WCA), digitação de tempos e regras da Battle
 - `src/services/scrambles.ts` scrambles random-state oficiais via cubing.js (as 17 modalidades oficiais da WCA em `EVENTS`; Smart Cube só em 3x3 e 3x3 OH)
 - `src/cube` estado padronizado (54 facelets Kociemba), motor de movimentos e `CubeView` 3D (só recebe `facelets`)
 - `src/services/gan` Bluetooth (gan-web-bluetooth) → eventos normalizados · `src/hooks/useSmartCube|useSmartTimer`
@@ -28,19 +31,22 @@ Web Bluetooth exige Chrome/Edge em localhost ou HTTPS.
 | GAN Halo Smart Timer | listado pela biblioteca; não testado em hardware |
 
 ## Treino com Smart Cube
-- `cube/tracker.ts`: reconstrói o estado por MOVEs numerados (serial 0-255 circular); descarta duplicados e fora de ordem, detecta movimentos perdidos (pede FACELETS), corrige divergência no mesmo serial. Botões em Smart Devices: Sincronizar e Marcar como resolvido (REQUEST_RESET).
+- `cube/tracker.ts`: reconstrói o estado por MOVEs numerados (serial 0-255 circular); descarta duplicados e fora de ordem, detecta movimentos perdidos (pede FACELETS), corrige divergência no mesmo serial. Botões em Dispositivos: Sincronizar e Marcar como resolvido (REQUEST_RESET).
 - `cube/scrambleTracker.ts`: acompanha o scramble por estado (R2 vale R R ou R' R'), mostra movimento incorreto e como desfazer, valida o estado final.
 - `cube/training.ts`: idle → scrambling → ready → solving → solved. Solve só é detectado após scramble validado e com mínimo de movimentos.
-- GAN Timer é a medição oficial (ms do dispositivo, salvos uma vez por resolução); movimentos do cubo são anexados ao solve. Sem GAN Timer, o solve detectado pelo cubo pode ser salvo manualmente ou automaticamente (Perfil).
+- GAN Timer é a medição oficial (ms do dispositivo, salvos uma vez por resolução); movimentos do cubo são anexados ao solve. Sem GAN Timer, o solve detectado pelo cubo pode ser salvo manualmente ou automaticamente (Perfil e ajustes).
 - Cada solve guarda tempo, scramble, data/hora, origem (`src`) e movimentos (`mv`). Duplicados são bloqueados em `lib/dedupe.ts`.
 
 ## Pendências conhecidas
 Orientação por giroscópio (não usada; o estado por facelets independe da orientação), animação dos movimentos no 3D, prévia 3D de 4x4+, auth/banco, resultado próprio de Fewest Moves (nº de movimentos) e Multi-Blind (pontos e vários scrambles): hoje ambos só registram tempo. Timers por cabo P2 (Speed Stacks, QiYi etc.).
 
-## Timer e Smart Cube
-- O cronômetro manual funciona mesmo sem dispositivos conectados (barra de espaço ou botões Iniciar/Parar).
-- Os scrambles são gerados em todas as modalidades, com ou sem dispositivos. O treino guiado exige Smart Cube conectado e modalidade com cubo 3x3 (3x3 ou 3x3 OH); vale também nas Battles.
+## Timer
+- Espaço (ou toque): segure e solte para iniciar; qualquer tecla para. Esc cancela. `N`/`B` trocam o scramble, `P`/`D` marcam +2/DNF e `Delete` exclui o último solve (com desfazer).
+- Inspeção opcional, com duração configurável, para as três fontes de tempo. Também dá para digitar o tempo (`1234` = 12.34).
+- Com o GAN Smart Timer conectado, vale o tempo dele e o teclado não cronometra.
+- Trocar de página não interrompe o solve nem derruba as conexões.
+- Trocar a modalidade leva à sessão dela; sessões nunca misturam modalidades novas com solves antigos. Excluir uma sessão pede confirmação e pode ser desfeito logo em seguida.
 - Battles: durante uma rodada, o Timer usa o scramble da sala, e só o solve feito com ele pode ser enviado.
-- Entrada manual de tempo: cronômetro (teclado, toque ou botão) ou digitação (`1234` = 12.34), para quem usa um timer sem conexão.
-- Com o GAN Smart Timer conectado, o cronômetro manual fica desabilitado e os tempos reais recebidos do dispositivo são registrados na sessão.
 - O backend expõe `GET /health` para verificar se a porta 3001 está ativa.
+
+Roteiro de validação com os aparelhos: `docs/validacao-fisica.md`.

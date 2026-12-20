@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { applyAlg, applyMove, SOLVED, isSolved } from '../src/cube/facelets';
-import { ao } from '../src/lib/stats';
+import { ao, aoSeries, summary } from '../src/lib/stats';
+import { fmtAvg } from '../src/lib/format';
 import { EVENTS, generateScramble, usesSmartCube } from '../src/services/scrambles';
 import { parseTime } from '../src/lib/parseTime';
 import type { Solve } from '../src/types';
@@ -17,6 +18,18 @@ describe('médias', () => {
   it('1 DNF no Ao5 é descartado', () => expect(ao([S(1000), S(2000), S(3000), S(4000), S(0, 'DNF')], 5)).toBe(3000));
   it('2 DNFs => DNF', () => expect(ao([S(1000), S(2000), S(3000), S(0, 'DNF'), S(0, 'DNF')], 5)).toBe(Infinity));
   it('+2 conta', () => expect(ao([S(1000), S(2000), S(3000, 2), S(4000), S(5000)], 5)).toBe(11000 / 3));
+});
+describe('resumo da sessão', () => {
+  it('aoSeries é igual a ao() em cada ponto, com DNF, +2 e empates', () => {
+    const xs = Array.from({ length: 300 }, (_, i) => S(((i * 7919) % 40) * 100 + 5000, i % 17 === 0 ? 'DNF' : i % 11 === 0 ? 2 : 0));
+    for (const n of [5, 12, 50, 100]) aoSeries(xs, n).forEach((v, i) => { const e = ao(xs.slice(0, i + 1), n); if (e == null || e === Infinity) expect(v).toBe(e); else expect(v).toBeCloseTo(e, 6); });
+  });
+  it('melhores, média e contagem ignoram DNF', () => {
+    const r = summary([S(3000), S(1000), S(0, 'DNF'), S(2000), S(4000), S(5000)]); expect(r).toMatchObject({ count: 6, ok: 5, best: 1000, worst: 5000, mean: 3000, single: 5000 });
+    expect(r.avg[5]).toEqual({ now: 11000 / 3, best: 3000 }); expect(r.avg[12]).toEqual({ now: null, best: null });
+  });
+  it('sessão vazia ou só com DNF', () => { expect(summary([])).toMatchObject({ count: 0, best: null, mean: null, single: null }); expect(summary([S(1, 'DNF')])).toMatchObject({ ok: 0, best: null, worst: null, single: Infinity }); });
+  it('médias arredondam ao centésimo', () => { expect(fmtAvg(11000 / 3)).toBe('3.67'); expect(fmtAvg(59999)).toBe('1:00.00'); expect(fmtAvg(Infinity)).toBe('DNF'); });
 });
 describe('scrambles oficiais (cubing.js)', () => {
   it('3x3 gera 20+ movimentos válidos e distintos', async () => {
