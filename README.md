@@ -34,7 +34,7 @@ Web Bluetooth exige Chrome/Edge em localhost ou HTTPS.
 - `cube/tracker.ts`: reconstrói o estado por MOVEs numerados (serial 0-255 circular); descarta duplicados e fora de ordem, detecta movimentos perdidos (pede FACELETS), corrige divergência no mesmo serial. Botões em Dispositivos: Sincronizar e Marcar como resolvido (REQUEST_RESET).
 - `cube/scrambleTracker.ts`: acompanha o scramble por estado (R2 vale R R ou R' R'), mostra movimento incorreto e como desfazer, valida o estado final.
 - `cube/training.ts`: idle → scrambling → ready → solving → solved. Solve só é detectado após scramble validado e com mínimo de movimentos.
-- GAN Timer é a medição oficial (ms do dispositivo, salvos uma vez por resolução); movimentos do cubo são anexados ao solve. Sem GAN Timer, o solve detectado pelo cubo pode ser salvo manualmente ou automaticamente (Perfil e ajustes).
+- No método Cubo Smart, o cubo libera o início (só com o scramble conferido), registra os giros do solve e define a penalidade pelo estado final. Quem mede é a fonte do tempo escolhida: teclado ou GAN Smart Timer.
 - Cada solve guarda tempo, scramble, data/hora, origem (`src`) e movimentos (`mv`). Duplicados são bloqueados em `lib/dedupe.ts`.
 
 ## Pendências conhecidas
@@ -42,8 +42,9 @@ Orientação por giroscópio (não usada; o estado por facelets independe da ori
 
 ## Timer
 - Espaço (ou toque): segure e solte para iniciar; qualquer tecla para. Esc cancela. `N`/`B` trocam o scramble, `P`/`D` marcam +2/DNF e `Delete` exclui o último solve (com desfazer).
-- Inspeção opcional, com duração configurável, para as três fontes de tempo. Também dá para digitar o tempo (`1234` = 12.34).
-- Com o GAN Smart Timer conectado, vale o tempo dele e o teclado não cronometra.
+- Cada sessão escolhe o método: Cronômetro (teclado/toque, ou o GAN Smart Timer quando conectado), Digitar tempo (`1234` = 12.34) ou Cubo Smart (3x3), que tem a sua própria fonte do tempo: Teclado ou Timer Smart.
+- Cubo Smart: cubo resolvido no fim vale sem penalidade; a uma rotação de face, +2; mais longe, DNF. Se o app não conseguir conferir o cubo, a pessoa decide. Detalhes em `docs/timer.md`.
+- A inspeção está desativada nesta versão.
 - Trocar de página não interrompe o solve nem derruba as conexões.
 - Trocar a modalidade leva à sessão dela; sessões nunca misturam modalidades novas com solves antigos. Excluir uma sessão pede confirmação e pode ser desfeito logo em seguida.
 - Battles: durante uma rodada, o Timer usa o scramble da sala, e só o solve feito com ele pode ser enviado.

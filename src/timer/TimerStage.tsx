@@ -2,34 +2,44 @@ import { useState } from 'react';
 import { useApp } from '../store/AppStore';
 import type { Attempt, Scr } from '../hooks/useAttempt';
 import type { useSmartTimer } from '../hooks/useSmartTimer';
-import type { Solve } from '../types';
+import type { Penalty, Solve } from '../types';
 import { fmt, fmtSolve } from '../lib/format';
 import { parseTime } from '../lib/parseTime';
-import { EVENTS } from '../services/scrambles';
+import { EVENTS, usesSmartCube } from '../services/scrambles';
 import { ScrambleTrack } from '../components/ScrambleTrack';
 import { TimerDisplay } from './TimerDisplay';
 import { useTimerInput } from './useTimerInput';
+import { INSPECTION } from './mode';
+const BLOCK = { cube: 'Conecte o Smart Cube para usar o Cubo Smart.', timer: 'Conecte o GAN Smart Timer, ou mude a fonte do tempo para Teclado.', scramble: '' };
+const FLAG = { disconnected: 'o cubo desconectou', sync: 'o cubo não confirmou o estado final', invalid: 'o cubo informou um estado impossível' };
+const VERDICT = { solved: 'Cubo resolvido: sem penalidade.', one: '+2: o cubo terminou a uma rotação de face de resolvido.', far: 'DNF: o cubo terminou a mais de uma rotação de face de resolvido.' };
 /** O que está acontecendo agora, em uma frase. */
-function status(at: Attempt, gan: boolean, insp: boolean, typing: boolean): string {
-  const c = at.core, t = at.training;
-  if (c.phase === 'running') return c.clock === 'cube' ? `Resolvendo no Smart Cube · ${t.solveMoves} movimentos` : c.clock === 'gan' ? 'Cronometrando no GAN Timer' : 'Toque ou aperte qualquer tecla para parar';
-  if (c.phase === 'holding') return c.clock === 'gan' ? (c.armed ? 'Pronto: solte as mãos para iniciar' : 'Mãos no GAN Timer') : insp && c.inspAt == null ? 'Solte para iniciar a inspeção' : 'Solte quando ficar verde';
-  if (c.phase === 'inspecting') return gan ? 'Inspeção: inicie pelo GAN Timer' : at.training.phase === 'ready' ? 'Inspeção: comece a girar, ou segure e solte para iniciar' : 'Inspeção: segure e solte para iniciar';
-  if (c.review === 'checking') return 'Tempo gravado. Conferindo o cubo…';
-  if (c.review === 'unsolved') return 'Tempo gravado, mas o cubo não terminou resolvido. Se for o caso, marque +2 ou DNF.';
-  if (c.review === 'save') return c.ms == null ? 'Solve detectado, mas o cubo não informou o horário do primeiro ou do último movimento. Não há tempo para gravar.' : 'Solve detectado pelo cubo. Deseja salvar?';
-  if (c.note === 'cube-lost') return 'O cubo desconectou durante o solve. Nada foi gravado.';
+function status(at: Attempt, gan: boolean, typing: boolean): string {
+  const c = at.core, t = at.training, cube = at.method === 'cube', keys = at.source === 'keys';
+  if (c.phase === 'running') return c.clock === 'gan' ? `Cronometrando no GAN Timer${cube ? ` · ${t.solveMoves} movimentos` : ''}` : `Toque ou aperte qualquer tecla para parar${cube ? ` · ${t.solveMoves} movimentos` : ''}`;
+  if (c.phase === 'holding') return c.clock === 'gan' ? (c.armed ? 'Pronto: solte as mãos para iniciar' : 'Mãos no GAN Timer') : INSPECTION && c.inspAt == null ? 'Solte para iniciar a inspeção' : 'Solte quando ficar verde';
+  if (c.phase === 'inspecting') return gan ? 'Inspeção: inicie pelo GAN Timer' : 'Inspeção: segure e solte para iniciar';
+  if (c.review === 'checking') return 'Conferindo o estado final do cubo…';
+  if (c.review === 'flagged') return `Não foi possível conferir o resultado: ${FLAG[c.flag!]}. Escolha a penalidade de ${fmt(c.ms)}, ou descarte.`;
   if (c.note === 'gan-lost') return 'O GAN Timer desconectou durante o solve. Nada foi gravado.';
-  if (t.phase === 'scrambling') return t.status === 'wrong' ? `Movimento incorreto. Desfaça: ${t.undo.join(' ')}` : t.status === 'half' ? 'Complete o giro de 180°' : t.status === 'unknown' ? 'O estado do cubo não corresponde. Sincronize ou recomece daqui.' : 'Faça o scramble no cubo';
-  if (t.phase === 'ready') return gan ? 'Scramble pronto: inicie pelo GAN Timer' : insp ? 'Scramble pronto: toque ou aperte espaço para inspecionar' : 'Scramble pronto: comece a girar';
+  const why = (s: string) => (c.note === 'blocked' ? 'Não dá para iniciar: ' + s.charAt(0).toLowerCase() + s.slice(1) : s);
+  if (cube) {
+    if (at.block && at.block !== 'scramble') return why(BLOCK[at.block]);
+    // O resultado fica visível até o primeiro giro do próximo scramble.
+    if (c.phase === 'done' && c.judge && c.verdict && !c.note && t.phase === 'scrambling' && t.progress === 0 && t.status === 'ok') return `${VERDICT[c.verdict]} Faça o próximo scramble.`;
+    if (t.phase === 'scrambling') return why(t.status === 'wrong' ? `Movimento incorreto. Desfaça: ${t.undo.join(' ')}` : t.status === 'half' ? 'Complete o giro de 180°.' : t.status === 'unknown' ? 'O estado do cubo não corresponde ao scramble. Sincronize ou recomece daqui.' : 'Faça o scramble no cubo.');
+    if (t.phase !== 'ready') return why('Aguardando o estado do cubo…');
+    return keys ? 'Scramble conferido: segure e solte espaço, ou a tela, para iniciar' : 'Scramble conferido: inicie pelo GAN Timer';
+  }
+  if (t.phase === 'scrambling') return t.status === 'wrong' ? `Movimento incorreto. Desfaça: ${t.undo.join(' ')}` : 'Faça o scramble no cubo';
   if (typing) return 'Digite e tecle Enter. 1234 = 12.34 · 10234 = 1:02.34';
-  if (gan) return insp ? 'Espaço inicia a inspeção; o GAN Timer mede o tempo' : 'Coloque as mãos no GAN Timer';
-  return insp ? 'Toque ou aperte espaço para inspecionar' : 'Segure e solte espaço, ou a tela, para iniciar';
+  if (gan) return 'Coloque as mãos no GAN Timer';
+  return 'Segure e solte espaço, ou a tela, para iniciar';
 }
 export function TimerStage({ at, scr, timer }: { at: Attempt; scr: Scr; timer: ReturnType<typeof useSmartTimer> }) {
-  const a = useApp(), c = at.core, solves = a.session.solves, gan = timer.status === 'connected' && timer.reading;
-  const resting = c.phase === 'idle' || c.phase === 'done' || c.review === 'unsolved';
-  const typing = !gan && a.set.entry === 'type' && resting && at.training.phase !== 'solving';
+  const a = useApp(), c = at.core, solves = a.session.solves, gan = at.source === 'gan';
+  const resting = c.phase === 'idle' || c.phase === 'done';
+  const typing = at.method === 'type' && resting;
   const recorded = solves.find((s) => s.id === at.lastId), last: Solve | undefined = recorded ?? solves.at(-1);
   const toggle = (pen: 2 | 'DNF') => () => { if (last) a.patchSolve(last.id, { pen: last.pen === pen ? 0 : pen }); };
   const remove = () => { if (last) a.removeSolve(last.id); };
@@ -37,8 +47,10 @@ export function TimerStage({ at, scr, timer }: { at: Attempt; scr: Scr; timer: R
   const input = useTimerInput(at, true, typing, { next, prev, plus2: toggle(2), dnf: toggle('DNF'), remove });
   const [text, setText] = useState(''), parsed = parseTime(text);
   const submit = (e: React.FormEvent) => { e.preventDefault(); if (parsed == null) return; at.typed(parsed); setText(''); };
-  const live = c.review === 'save' || c.review === 'checking' ? fmt(c.ms) : recorded ? fmtSolve(recorded) : '0.00';
+  const live = c.review ? fmt(c.ms) : recorded ? fmtSolve(recorded) : '0.00';
   const idleUi = resting && !at.frozen;
+  const pick = (pen: Penalty, label: string) => <button key={label} className="btn" onPointerDown={(e) => e.stopPropagation()} onClick={() => at.resolve(pen)}>{label}</button>;
+  const blur = (e: React.ChangeEvent<HTMLSelectElement>) => e.currentTarget.blur();
   return (<section className="stage" data-phase={c.phase} aria-label="Timer" {...input}>
     <div className="stage-top" data-free>
       <div className="event">{EVENTS.find((e) => e.id === a.session.event)?.label}{scr.locked && ' · scramble da sala'}</div>
@@ -51,18 +63,22 @@ export function TimerStage({ at, scr, timer }: { at: Attempt; scr: Scr; timer: R
     </div>
     <div className="stage-mid">
       {typing ? <form onSubmit={submit} className="typed"><input autoFocus aria-label="Tempo" inputMode="decimal" autoComplete="off" placeholder="0.00" value={text} onChange={(e) => setText(e.target.value)} /><button className="btn primary" disabled={parsed == null}>Salvar{parsed != null ? ' ' + fmt(parsed) : ''}</button></form>
-        : <TimerDisplay core={c} rest={live} hold={a.set.hold} insp={a.set.insp} inspMs={(a.set.inspS ?? 15) * 1000} />}
-      <p className="status" role="status" data-alert={c.note || c.review === 'unsolved' || at.training.status === 'wrong' || undefined}>{status(at, gan, a.set.insp, typing)}</p>
+        : <TimerDisplay core={c} rest={live} hold={a.set.hold} insp={INSPECTION && a.set.insp} inspMs={(a.set.inspS ?? 15) * 1000} />}
+      <p className="status" role="status" data-alert={c.note || c.review === 'flagged' || at.training.status === 'wrong' || (c.verdict && c.verdict !== 'solved' && c.phase === 'done') || undefined}>{status(at, gan, typing)}</p>
       {timer.warning && <p className="note">{timer.warning}</p>}
-      {c.review === 'save' && <div className="row center">{c.ms != null && <button className="btn primary" onClick={at.accept}>Salvar {fmt(c.ms)}</button>}<button className="btn" onClick={at.discard}>Descartar</button></div>}
-      {(c.phase === 'inspecting' || (c.phase === 'running' && c.clock === 'cube')) && <div className="row center"><button className="btn" onPointerDown={(e) => e.stopPropagation()} onClick={at.cancel}>Cancelar (Esc)</button></div>}
+      {c.review === 'flagged' && <div className="row center" data-free>{pick(0, 'Sem penalidade')}{pick(2, '+2')}{pick('DNF', 'DNF')}<button className="btn" onClick={at.discard}>Descartar</button></div>}
+      {c.phase === 'inspecting' && <div className="row center"><button className="btn" onPointerDown={(e) => e.stopPropagation()} onClick={at.cancel}>Cancelar (Esc)</button></div>}
     </div>
     <div className="stage-low quiet" data-off={!idleUi || undefined} inert={!idleUi}>
       <div className="row center">{last && <><span className="k">{recorded ? 'Este solve' : `Último: ${fmtSolve(last)}`}</span>
         <button className="btn" aria-pressed={last.pen === 2} title="Atalho: P" onClick={toggle(2)}>+2</button>
         <button className="btn" aria-pressed={last.pen === 'DNF'} title="Atalho: D" onClick={toggle('DNF')}>DNF</button>
-        <button className="btn" title="Atalho: Delete" onClick={remove}>Excluir</button></>}
-        {!gan && <select aria-label="Entrada de tempo" value={a.set.entry ?? 'keys'} onChange={(e) => { e.currentTarget.blur(); a.patchSettings({ entry: e.target.value as 'keys' | 'type' }); }}><option value="keys">Cronômetro</option><option value="type">Digitar tempo</option></select>}</div>
+        <button className="btn" title="Atalho: Delete" onClick={remove}>Excluir</button></>}</div>
+      <div className="row center">
+        <select aria-label="Método" value={at.method} onChange={(e) => { blur(e); a.setTiming({ method: e.target.value as 'keys' | 'type' | 'cube' }); }}>
+          <option value="keys">Cronômetro</option><option value="type">Digitar tempo</option>{usesSmartCube(a.session.event) && <option value="cube">Cubo Smart</option>}</select>
+        {at.method === 'cube' && <label className="k inline">Fonte do tempo <select aria-label="Fonte do tempo" value={at.source} onChange={(e) => { blur(e); a.setTiming({ clock: e.target.value as 'keys' | 'gan' }); }}><option value="keys">Teclado</option><option value="gan">Timer Smart</option></select></label>}
+      </div>
     </div>
   </section>);
 }

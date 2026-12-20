@@ -1,87 +1,104 @@
 import type { Penalty } from '../types';
 import type { GanPhase } from '../services/gan/timerState';
+import type { FinalState } from '../cube/judge';
 /**
  * Núcleo único da cronometragem. Puro: recebe eventos de qualquer fonte e devolve o próximo estado e, no máximo, um registro.
  *
- * idle (aguardando) → inspecting (inspeção, opcional) → holding (preparação) → running → done (concluído) → próxima tentativa
- * `review`: resultado aguardando conferência (ver Review). Evento que não se aplica ao estado atual devolve o MESMO objeto.
- *
- * Quem mede: com o GAN Timer conectado (`ganOwns`), só ele inicia e para. Sem ele, a tentativa é de quem a iniciou (teclado/toque ou cubo).
+ * idle (aguardando) → inspecting (opcional) → holding (preparação) → running → done → próxima tentativa
+ * No método Cubo Smart (`judge`), a parada leva a `review`: o tempo espera a conferência do estado final do cubo,
+ * que define a penalidade. Evento que não se aplica ao estado atual devolve o MESMO objeto.
  */
 export type Phase = 'idle' | 'inspecting' | 'holding' | 'running' | 'review' | 'done';
-export type Clock = 'manual' | 'gan' | 'cube';
-/** save: tempo do cubo à espera de o usuário salvar. checking: tempo já gravado, esperando o cubo confirmar. unsolved: gravado, mas o cubo não terminou resolvido. */
-export type Review = 'save' | 'checking' | 'unsolved';
+export type Clock = 'manual' | 'gan';
+/** checking: conferindo o cubo. flagged: não deu para conferir; o usuário decide o resultado. */
+export type Review = 'checking' | 'flagged';
+export type Verdict = Exclude<FinalState, 'invalid'>;
+/** Por que a conferência falhou: cubo desconectado, sincronização perdida ou estado impossível. */
+export type Flag = 'disconnected' | 'sync' | 'invalid';
 export interface Core {
   phase: Phase; clock: Clock | null; review: Review | null; armed: boolean;
   inspAt: number | null; holdAt: number; t0: number; endAt: number;
   ms: number | null; pen: Penalty;
-  /** Scramble e sessão capturados no início: mudanças durante o solve não o afetam. */
-  scr: string; sid: string;
-  note: 'cube-lost' | 'gan-lost' | null;
+  /** Scramble, sessão e método capturados no início: mudanças durante o solve não o afetam. */
+  scr: string; sid: string; judge: boolean;
+  verdict: Verdict | null; flag: Flag | null;
+  /** blocked: tentou iniciar com o início impedido (ver Config.blocked). */
+  note: 'gan-lost' | 'blocked' | null;
 }
-export interface Config { insp: boolean; inspMs: number; hold: number; ganOwns: boolean; scr: string; sid: string }
+export interface Config {
+  insp: boolean; inspMs: number; hold: number;
+  /** quem mede: teclado/toque ou GAN Smart Timer. A outra fonte é ignorada. */
+  source: 'keys' | 'gan';
+  /** método Cubo Smart: a penalidade vem do estado final do cubo */ judge: boolean;
+  /** início impedido (no Cubo Smart: cubo desconectado ou scramble não conferido) */ blocked: boolean;
+  scr: string; sid: string;
+}
 export interface Result { ms: number; pen: Penalty; clock: Clock; scr: string; sid: string }
 export type CoreEvent =
-  | { type: 'press' | 'release' | 'abort' | 'cancel' | 'cubeStart' | 'cubeLost' | 'accept' | 'discard' | 'clear'; at: number }
-  | { type: 'cubeSolved'; at: number; ms: number | null; auto: boolean }
+  | { type: 'press' | 'release' | 'abort' | 'cancel' | 'discard' | 'clear'; at: number }
   | { type: 'gan'; at: number; phase: GanPhase; /** tempo do dispositivo, presente uma única vez por solve */ ms?: number }
-  | { type: 'check'; at: number; verdict: 'pending' | 'ok' | 'unsolved' };
-export const INITIAL: Core = { phase: 'idle', clock: null, review: null, armed: false, inspAt: null, holdAt: 0, t0: 0, endAt: -Infinity, ms: null, pen: 0, scr: '', sid: '', note: null };
+  | { type: 'judged'; at: number; verdict: Verdict }
+  | { type: 'flag'; at: number; flag: Flag }
+  | { type: 'resolve'; at: number; pen: Penalty };
+export const INITIAL: Core = { phase: 'idle', clock: null, review: null, armed: false, inspAt: null, holdAt: 0, t0: 0, endAt: -Infinity, ms: null, pen: 0, scr: '', sid: '', judge: false, verdict: null, flag: null, note: null };
 /** Após parar, ignora novos toques por um instante: bater com a mão toda no teclado não inicia outra tentativa. */
 export const STOP_GUARD = 500;
 /** WCA: acima do limite é +2; mais de 2 s acima é DNF. */
 export const inspectionPenalty = (elapsed: number, limit: number): Penalty => (elapsed > limit + 2000 ? 'DNF' : elapsed > limit ? 2 : 0);
+/** Estado final → penalidade: resolvido, a uma rotação de face (90°) ou mais longe. */
+export const VERDICT_PENALTY: Record<Verdict, Penalty> = { solved: 0, one: 2, far: 'DNF' };
+/** Duas penalidades na mesma tentativa: vale a mais grave. */
+const worst = (a: Penalty, b: Penalty): Penalty => (a === 'DNF' || b === 'DNF' ? 'DNF' : a === 2 || b === 2 ? 2 : 0);
 
 type Step = { s: Core; record?: Result };
 export function step(s: Core, e: CoreEvent, c: Config): Step {
   const same: Step = { s }, to = (p: Partial<Core>): Step => ({ s: { ...s, ...p } });
-  const fresh = { review: null, armed: false, note: null } as const;
-  const begin = (clock: Clock) => to({ ...fresh, phase: 'running', clock, t0: e.at, ms: null, pen: s.inspAt == null ? 0 : inspectionPenalty(e.at - s.inspAt, c.inspMs), inspAt: null, scr: c.scr, sid: c.sid });
+  const fresh = { review: null, armed: false, note: null, verdict: null, flag: null } as const;
+  const record = (x: Core): Step => ({ s: x, record: { ms: x.ms!, pen: x.pen, clock: x.clock!, scr: x.scr, sid: x.sid } });
+  const begin = (clock: Clock) => to({ ...fresh, phase: 'running', clock, t0: e.at, ms: null, pen: s.inspAt == null ? 0 : inspectionPenalty(e.at - s.inspAt, c.inspMs), inspAt: null, scr: c.scr, sid: c.sid, judge: c.judge });
   const finish = (clock: Clock, raw: number): Step => {
-    const ms = Math.floor(raw), run = s.phase === 'running' ? { pen: s.pen, scr: s.scr, sid: s.sid } : { pen: 0 as Penalty, scr: c.scr, sid: c.sid };
-    return { s: { ...s, ...fresh, ...run, phase: 'done', clock, ms, inspAt: null, endAt: e.at }, record: { ms, clock, ...run } };
+    const run = s.phase === 'running' ? { pen: s.pen, scr: s.scr, sid: s.sid, judge: s.judge } : { pen: 0 as Penalty, scr: c.scr, sid: c.sid, judge: c.judge };
+    const x: Core = { ...s, ...fresh, ...run, phase: 'done', clock, ms: Math.floor(raw), inspAt: null, endAt: e.at };
+    return run.judge ? { s: { ...x, phase: 'review', review: 'checking' } } : record(x);
   };
   const stop = (p: Partial<Core> = {}) => to({ ...fresh, phase: 'idle', clock: null, inspAt: null, ms: null, ...p });
   /** Desiste da preparação: volta à inspeção em andamento ou ao último resultado. */
-  const rest = () => to(s.inspAt != null ? { phase: 'inspecting', clock: null, armed: false } : { phase: s.ms != null ? 'done' : 'idle', armed: false });
-  const free = s.phase === 'idle' || s.phase === 'done' || s.review === 'unsolved';
-  const manualHold = s.phase === 'holding' && s.clock === 'manual', cubeRun = s.phase === 'running' && s.clock === 'cube';
+  const rest = (p: Partial<Core> = {}) => to({ ...(s.inspAt != null ? { phase: 'inspecting', clock: null } : { phase: s.ms != null ? 'done' : 'idle' }), armed: false, ...p });
+  const free = s.phase === 'idle' || s.phase === 'done';
+  const refuse = () => (free ? to({ note: 'blocked' }) : same);
+  const manualHold = s.phase === 'holding' && s.clock === 'manual';
   switch (e.type) {
     case 'press':
       if (s.phase === 'running') return s.clock === 'manual' ? finish('manual', e.at - s.t0) : same;
       if ((!free && s.phase !== 'inspecting') || e.at - s.endAt < STOP_GUARD) return same;
-      if (c.ganOwns) return c.insp && s.phase !== 'inspecting' ? to({ ...fresh, phase: 'inspecting', clock: null, inspAt: e.at }) : same;
-      return to({ ...fresh, phase: 'holding', clock: 'manual', holdAt: e.at });
+      if (c.source === 'gan') return c.insp && s.phase !== 'inspecting' ? to({ ...fresh, phase: 'inspecting', clock: null, inspAt: e.at }) : same;
+      return c.blocked ? refuse() : to({ ...fresh, phase: 'holding', clock: 'manual', holdAt: e.at });
     case 'release':
       if (!manualHold) return same;
       if (s.inspAt == null && c.insp) return to({ phase: 'inspecting', clock: null, inspAt: e.at });
-      return e.at - s.holdAt >= c.hold ? begin('manual') : rest();
+      if (e.at - s.holdAt < c.hold) return rest();
+      return c.blocked ? rest({ note: 'blocked' }) : begin('manual');
     case 'abort': return manualHold ? rest() : same;
-    case 'cancel': return s.phase === 'inspecting' || manualHold || cubeRun ? stop() : same;
-    case 'cubeStart': return !c.ganOwns && (free || s.phase === 'inspecting') ? begin('cube') : same;
-    case 'cubeSolved':
-      if (!cubeRun) return same;
-      if (e.auto && e.ms != null) return finish('cube', e.ms);
-      return to({ phase: 'review', review: 'save', ms: e.ms == null ? null : Math.floor(e.ms), endAt: e.at });
-    case 'cubeLost': return cubeRun ? stop({ note: 'cube-lost' }) : same;
-    case 'accept':
-      if (s.review === 'unsolved') return to({ phase: 'done', review: null });
-      return s.review === 'save' && s.ms != null ? { s: { ...s, phase: 'done', review: null }, record: { ms: s.ms, pen: s.pen, clock: 'cube', scr: s.scr, sid: s.sid } } : same;
-    case 'discard': return s.review === 'save' ? stop() : same;
+    case 'cancel': return s.phase === 'inspecting' || manualHold ? stop() : same;
     case 'clear': return free ? stop() : same;
-    case 'check':
-      if (e.verdict === 'pending') return s.phase === 'done' ? to({ phase: 'review', review: 'checking' }) : same;
-      if (s.review !== 'checking') return same;
-      return e.verdict === 'ok' ? to({ phase: 'done', review: null }) : to({ review: 'unsolved' });
+    case 'judged': return s.review === 'checking' ? record({ ...s, phase: 'done', review: null, verdict: e.verdict, pen: worst(s.pen, VERDICT_PENALTY[e.verdict]) }) : same;
+    case 'flag': return s.review === 'checking' ? to({ review: 'flagged', flag: e.flag }) : same;
+    case 'resolve': return s.review === 'flagged' ? record({ ...s, phase: 'done', review: null, pen: e.pen }) : same;
+    case 'discard': return s.review === 'flagged' ? stop() : same;
     case 'gan': {
       const mine = s.clock === 'gan', holding = s.phase === 'holding', running = s.phase === 'running';
-      if (e.ms != null) return finish('gan', e.ms); // vale mesmo se o pacote "running" se perdeu: o tempo é do dispositivo
-      if (e.phase === 'running') return running && mine ? same : begin('gan');
+      if (!mine && c.source !== 'gan') return same; // a fonte do tempo é o teclado: o GAN Timer só é exibido
+      if (e.ms != null) {
+        if (running && mine) return finish('gan', e.ms);
+        // O pacote de início se perdeu: o tempo ainda vale, se a tentativa podia ter começado.
+        return (free || holding) && !c.blocked ? finish('gan', e.ms) : same;
+      }
+      if (e.phase === 'running') return running && mine ? same : c.blocked ? refuse() : begin('gan');
       if (e.phase === 'hands_on' || e.phase === 'get_set') {
         const armed = e.phase === 'get_set';
         if (holding && mine) return s.armed === armed ? same : to({ armed });
-        return free || holding || s.phase === 'inspecting' ? to({ ...fresh, phase: 'holding', clock: 'gan', armed }) : same;
+        if (!free && !holding && s.phase !== 'inspecting') return same;
+        return c.blocked ? refuse() : to({ ...fresh, phase: 'holding', clock: 'gan', armed });
       }
       if (!mine) return same;
       if (holding) return rest(); // mãos retiradas cedo, ou desconexão

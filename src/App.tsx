@@ -29,13 +29,13 @@ function Shell() {
   const battle = useMemo(() => battleRound(room.room, room.me, a.sessions), [room.room, room.me, a.sessions]);
   const inRound = !!battle && !battle.sent && !battle.solve && battle.event === a.session.event;
   const scr: Scr = { ...own, ...(inRound ? { scramble: battle.scramble, loading: false, failed: false } : {}), locked: inRound };
-  const at = useAttempt({ app: a, scr, trainable, cube: { connected: cube.status === 'connected', facelets: cube.facelets, sync: cube.resync }, ganReady: timer.status === 'connected' && timer.reading });
+  const at = useAttempt({ app: a, scr, trainable, cube: { connected: cube.status === 'connected', facelets: cube.facelets, sync: cube.sync, request: cube.resync }, ganReady: timer.status === 'connected' && timer.reading });
   attempt.current = at;
   const playRound = () => { if (battle) { a.goToEvent(battle.event); setView('timer'); } };
   const submitRound = () => { if (battle?.solve) void room.submit(battle.round, battle.solve.t, battle.solve.pen); };
   const nav = (v: V, label: string, extra?: React.ReactNode, short?: string) => <button className={view === v ? 'on' : ''} aria-current={view === v ? 'page' : undefined} onClick={() => setView(v)}>{extra}{short ? <><span className="lg">{label}</span><span className="sm">{short}</span></> : label}</button>;
   const linked = cube.status === 'connected' || timer.status === 'connected', trouble = cube.lost || timer.lost || (timer.status === 'connected' && !timer.reading);
-  const away = view !== 'timer' && (at.running || at.core.phase === 'inspecting' || at.core.review === 'save');
+  const away = view !== 'timer' && (at.running || at.core.phase === 'inspecting' || at.core.review != null);
   return (<>
     <nav aria-label="Principal"><div className="logo">CUBING</div>
       <div className="modes">{nav('timer', 'Timer')}{nav('battles', 'Online Battle', room.room && <span className="dot" data-on="on" title={`Na sala ${room.room.code}`} />, 'Battle')}</div>

@@ -49,15 +49,16 @@ Conteúdo levantado do código em 2026-12-20. Se o código divergir deste texto,
 - `src/cube`: lógica pura e `CubeView`. `src/hooks`: ligação com React. `src/lib`: funções puras. `src/views` e `src/components`: telas.
 - `vite.config.ts` exclui `cubing` do pré-bundle e usa workers ES. As opções de `build` e o import dinâmico em `services/scrambles.ts` mantêm o worker de scrambles longe de código com DOM. Não altere nada disso sem gerar um scramble no app compilado: a falha não aparece no build nem nos testes.
 
-## 2. Timer (`src/timer/core.ts`, `src/hooks/useAttempt.ts`)
+## 2. Timer (`src/timer`, `src/hooks/useAttempt.ts`)
 
-Um núcleo puro recebe eventos do teclado/toque, do GAN Timer e do cubo: `idle → inspecting → holding → running → done`, mais `review` (resultado aguardando conferência). Estados, fonte do tempo e conflitos estão em `docs/timer.md`.
+Um núcleo puro (`core.ts`) recebe eventos do teclado/toque e do GAN Timer: `idle → holding → running → done`, mais `review` (`checking`, `flagged`). Métodos por sessão (`mode.ts`): Cronômetro, Digitar tempo e Cubo Smart, que tem fonte do tempo própria (Teclado ou Timer Smart). Estados, regras e conflitos em `docs/timer.md`.
 
 - `step` devolve o mesmo objeto quando o evento não se aplica, e no máximo um registro por transição.
-- `useAttempt` vive no `Shell`, então a tentativa sobrevive à troca de página. Scramble e sessão são capturados no início.
-- O tempo é gravado na parada. A conferência com o cubo vem depois, anexa movimentos atrasados e nunca descarta nem penaliza.
+- `Config.blocked` impede o início; no Cubo Smart, vale enquanto o cubo estiver desconectado ou o scramble não estiver conferido. A fonte que não foi escolhida é ignorada.
+- No Cubo Smart, a parada leva a `checking`: `useAttempt` pede um FACELETS e `cube/judge.ts` transforma o estado final em penalidade. Sem conferência confiável, a tentativa fica `flagged` e a pessoa decide.
+- `useAttempt` vive no `Shell`, então a tentativa sobrevive à troca de página. Scramble, sessão e método são capturados no início.
+- Inspeção: desligada por `INSPECTION` em `mode.ts`; o núcleo ainda a suporta.
 - `useTimerInput` só existe com a página do Timer aberta. A barra de espaço é sempre do timer, mesmo com um botão focado; com um `<dialog>` aberto, o teclado é ignorado.
-- `TimerDisplay` desenha por rAF só enquanto algo muda; parado, mostra o valor gravado.
 
 ## 3. Smart Cube GAN e movimentos
 
@@ -84,7 +85,7 @@ Um núcleo puro recebe eventos do teclado/toque, do GAN Timer e do cubo: `idle �
 - `status` é a conexão física, e `reading`, a leitura de eventos. Com a leitura parada, o cronômetro manual é liberado.
 - O tempo oficial é `recordedTime.asTimestamp` do dispositivo. O cronômetro na tela durante `running` é só visual.
 - `save` é emitido apenas ao receber `stopped`, e não se repete para o mesmo tempo já em `stopped`. `addSolve` é a segunda proteção contra duplicados.
-- A inspeção do app se aplica: o espaço a inicia e o aparelho começa o solve. A penalidade usa o horário em que o início chegou ao navegador.
+- No Cronômetro, ele mede sempre que estiver conectado; no Cubo Smart, só se for a fonte do tempo escolhida.
 
 ## 6. Multiplayer
 
@@ -109,11 +110,12 @@ Um núcleo puro recebe eventos do teclado/toque, do GAN Timer e do cubo: `idle �
 | `tests/persistence.test.ts` | gravação concorrente entre abas, migração, dados ilegíveis, falha de cota |
 | `tests/ganTimer.test.ts` | biblioteca GAN real sobre Web Bluetooth simulado, pacotes inválidos |
 | `tests/moveTimes.test.ts` | tempo do solve com horários ausentes ou inválidos |
-| `tests/timerCore.test.ts` | núcleo do timer: três fontes, inspeção, conflitos, sequência aleatória |
+| `tests/timerCore.test.ts` | núcleo do timer: fontes, bloqueio do Cubo Smart, penalidade, conferência, sequência aleatória |
+| `tests/judge.test.ts` | estado final do cubo → penalidade, estados impossíveis |
 | `tests/widgets.test.ts` | ordem e visibilidade dos widgets |
 | `tests/battle.test.ts` | regras da rodada no cliente e classificação |
 
-Referência em 2026-12-20: 99 testes passando e typecheck limpo.
+Referência em 2026-12-20: 109 testes passando e typecheck limpo.
 
 **Sem teste automatizado:** hooks (inclusive `useAttempt` e `useRoom`), views, `CubeView`, `AppStore` (a persistência tem), conexão Bluetooth. O typecheck não cobre `server/`.
 
@@ -147,7 +149,6 @@ Referência em 2026-12-20: 99 testes passando e typecheck limpo.
 ### Problemas reproduzidos (app com biblioteca GAN simulada, 2026-12-20)
 - Se o pacote com o tempo final do GAN Timer chegar corrompido, o solve não é gravado; o app só avisa. A biblioteca tem `getRecordedTimes()`, que poderia recuperá-lo, mas isso não foi testado em hardware.
 - Se o primeiro ou o último movimento vier sem horário (recuperado, Gen3/Gen4), o solve é detectado, mas sem tempo, e não é gravado.
-- Se o último movimento do solve se perder, o solve só é reconhecido ao sincronizar, e fica sem tempo.
 
 ### Vistos na leitura, não reproduzidos
 - `connectCube` não informa um provedor de MAC. Se o navegador não obtiver o MAC por `watchAdvertisements`, a conexão falha, sem entrada manual.

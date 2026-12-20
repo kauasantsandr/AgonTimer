@@ -6,17 +6,18 @@ Atualizado: 2026-12-20
 - Sem push, sem reescrever o histórico do Git, sem apagar dados salvos, sem trocar a biblioteca GAN. Não declarar teste físico sem confirmação do usuário.
 
 ## Etapa atual e próximo passo concreto
-Código concluído e commitado. O usuário validou solves com o cubo e o timer juntos, sem erro de contabilização, e considera o timer funcional por ora. Restam as outras etapas de `docs/validacao-fisica.md`, quando ele quiser.
+Método Cubo Smart com fonte do tempo selecionável (Teclado ou Timer Smart), início só com o scramble conferido e penalidade pelo estado final. Inspeção desativada. Código e testes concluídos. Próximo passo: o usuário faz as etapas 8 a 10 de `docs/validacao-fisica.md`.
 
 ## Decisões
 - Fonte do tempo, estados e conflitos: `docs/timer.md`.
 - A página Histórico foi substituída pelo painel esquerdo e pelos detalhes do solve, com as mesmas ações. Estatísticas segue como página, aberta por "Gráfico".
 - Trocar a modalidade vai para a sessão dela, em vez de mudar a modalidade da sessão atual, para não misturar tempos.
 - Excluir sessão guarda o id em `Data.del`, para outra aba não a recolocar.
-- O app nunca aplica +2 ou DNF por conta do estado do cubo; só sugere.
+- Cubo Smart: penalidade automática pelo estado final (pedido do usuário). A meia volta conta como DNF, a confirmar. Sem conferência confiável, a pessoa decide.
+- O cubo deixou de medir tempo e o ajuste de salvar automaticamente o solve do cubo saiu, porque o pedido define só Teclado e Timer Smart como fontes.
 
 ## Verificação
-- `npm test`: 99 passaram. `npm run typecheck` e `npm run build`: sem erros.
+- `npm test`: 109 passaram. `npm run typecheck` e `npm run build`: sem erros.
 - Navegador (Edge, build com dispositivos simulados): teclado, inspeção, sessões, widgets, GAN Timer, cubo, os dois juntos, Battle com duas pessoas e layouts de 360 a 1920 px, sem falhas nem erros de console. Os scripts ficaram fora do repositório.
 - Hardware: solves com cubo e timer juntos confirmados pelo usuário. Não executado: as demais etapas físicas, celular físico, Chrome, duas redes diferentes, deploy.
 

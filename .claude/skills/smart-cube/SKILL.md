@@ -25,12 +25,11 @@ Wired in `Shell`, `src/App.tsx`:
 
 ## Which device owns the solve
 
-- `useTraining` only reports start, solved and lost. `src/timer/core.ts` decides who measures and `useAttempt` saves; see `docs/timer.md`.
-- With a GAN timer connected, its own time is the official measurement; cube moves are attached to that solve and the keyboard does not time.
-- Without one, whoever started the attempt measures it. A cube-timed solve is saved directly only if `cubeAuto` is set; otherwise it waits in `review`.
-- If the timer stops before the cube reports solved, `useAttempt` requests one FACELETS after 350 ms and settles within 1.3 s.
-- `onFacelets` ends a solve when the last move was lost, with `ms: null`.
-- For how solves are saved and deduplicated, see the `solves-data` skill.
+- `useTraining` only follows the cube; `src/timer/core.ts` decides who measures and `useAttempt` saves. See `docs/timer.md`.
+- The cube never measures time. In the Cubo Smart method it gates the start, records the solve moves and sets the penalty from the final state (`cube/judge.ts`); the time comes from the chosen source (keyboard or GAN timer).
+- `TrainingMachine.gated` (Cubo Smart): in `ready`, a move is a deviation from the scramble, not a solve start. `start()` is called when the timer starts (or when the GAN timer is armed, because its start packet may arrive after the first move); `unstart()` undoes it if no move happened.
+- On stop, `useAttempt` requests one FACELETS and judges the reply. A disconnected cube, a pending resync after 1.5 s or an impossible state flag the attempt instead of guessing a penalty.
+- `SolveResult.ms` (cube clock) is no longer used for saving.
 
 ## Hardware
 

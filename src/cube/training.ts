@@ -11,6 +11,8 @@ const MIN_MOVES = 3;
  * (idle → scrambling → ready → solving → solved). Estado "resolvido" fora de `solving` nunca conta.
  */
 export class TrainingMachine {
+  /** Cubo Smart: em `ready`, um giro antes de `start()` é desvio do scramble, não início do solve. */
+  gated = false;
   phase: Phase = 'idle'; tracker: ScrambleTracker | null = null; result: SolveResult | null = null; private raw: (Stamp & { m: string })[] = [];
   get length() { return this.raw.length; }
   get moves(): TimedMove[] { const { at } = moveTimes(this.raw); return this.raw.map((x, i) => ({ m: x.m, t: at[i] })); }
@@ -26,7 +28,7 @@ export class TrainingMachine {
   onMove(move: string, facelets: string, at: number | Stamp): SolveResult | null {
     const stamp: Stamp = typeof at === 'number' ? { cube: at, local: null } : at;
     if (this.phase === 'scrambling' || this.phase === 'ready') {
-      if (this.phase === 'ready') { this.raw = [{ m: move, ...stamp }]; this.phase = 'solving'; return null; }
+      if (this.phase === 'ready' && !this.gated) { this.raw = [{ m: move, ...stamp }]; this.phase = 'solving'; return null; }
       this.tracker!.onState(facelets, move); this.sync(); return null;
     }
     if (this.phase === 'solving') {
@@ -37,6 +39,10 @@ export class TrainingMachine {
     }
     return null;
   }
+  /** O timer iniciou com o scramble conferido: os giros seguintes são do solve. */
+  start(): boolean { if (this.phase !== 'ready') return false; this.phase = 'solving'; this.raw = []; return true; }
+  /** Desfaz `start()` se nenhum giro aconteceu; com giros, retorna false e o scramble precisa ser refeito. */
+  unstart(): boolean { if (this.phase !== 'solving' || this.raw.length) return this.phase !== 'solving'; this.phase = 'ready'; return true; }
   /** Ressincronização (FACELETS) ou divergência corrigida. Se o último movimento se perdeu, conclui o solve sem tempo: o instante é desconhecido. */
   onFacelets(facelets: string): SolveResult | null {
     if (this.phase === 'scrambling' || this.phase === 'ready') { this.tracker!.onState(facelets); this.sync(); }
