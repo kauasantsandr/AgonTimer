@@ -21,6 +21,8 @@ Wired in `Shell`, `src/App.tsx`:
 
 - A scramble may exist before the cube connects. `useTraining` uses the cube state as the scramble base only after the first FACELETS of the connection (`synced`).
 
+- Solve time comes from `lib/moveTimes.ts`. Cube and browser clocks are never mixed; if the first or last move has no timestamp, `SolveResult.ms` is `null` and must not be saved. Missing timestamps in the middle are interpolated.
+
 ## Which device owns the solve
 
 - With a GAN timer connected, its own time is the official measurement. Cube moves are attached to that solve, a cube-detected solve is only offered (not auto-saved), and manual input is disabled.

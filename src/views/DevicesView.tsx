@@ -30,10 +30,12 @@ export function DevicesView({ cube, timer, training }: { cube: C; timer: T; trai
         {st.moves} recebidos · {st.duplicates} duplicados ignorados · {st.stale} fora de ordem · {st.missed} perdidos · {st.divergences} divergências corrigidas</p>}
       {on && <p className="k">Treino: {PH[training.phase]}{training.phase === 'scrambling' && training.tokens.length ? ` (${training.progress}/${training.tokens.length})` : ''}</p>}
       <h3>Smart Timer</h3>
-      <div className="row"><span className="tag">{timer.status === 'connecting' ? 'conectando…' : timer.status === 'connected' ? 'conectado' : 'desconectado'}{timer.status === 'connected' ? ' · ' + PHASE[timer.view.phase] : ''}{timer.view.ms != null && timer.status === 'connected' ? ' · último ' + fmt(timer.view.ms) : ''}</span>
+      <div className="row"><span className="tag">{timer.status === 'connecting' ? 'conectando…' : timer.status === 'connected' ? 'conectado' : 'desconectado'}{timer.status === 'connected' ? ' · ' + (timer.reading ? PHASE[timer.view.phase] : 'leitura parada') : ''}{timer.view.ms != null && timer.status === 'connected' ? ' · último ' + fmt(timer.view.ms) : ''}</span>
         {timer.status === 'connected' ? <button className="btn" onClick={timer.disconnect}>Desconectar</button> : <button className="btn" disabled={!bt || timer.status === 'connecting'} onClick={timer.connect}>{timer.lost ? 'Reconectar timer' : 'Buscar Smart Timer'}</button>}</div>
       {timer.lost && <div className="note">O timer desconectou inesperadamente. Reconecte para continuar registrando tempos.</div>}
       {timer.error && <div className="note">{timer.error}</div>}
+      {timer.warning && <div className="note">{timer.warning}</div>}
+      {timer.invalid > 0 && <p className="k">{timer.invalid} {timer.invalid === 1 ? 'pacote inválido ignorado' : 'pacotes inválidos ignorados'}</p>}
       <p className="hint">O tempo medido pelo GAN Timer é gravado automaticamente na sessão atual, uma única vez por resolução.</p>
       <table style={{ marginTop: 16 }}><thead><tr><th>Dispositivo</th><th>Tipo</th><th>Compatibilidade</th></tr></thead><tbody>{DEV.map((d) => <tr key={d[0]}><td>{d[0]}</td><td>{d[1]}</td><td>{d[2]}</td></tr>)}</tbody></table></div>
     <div><CubeView facelets={on ? cube.facelets : SOLVED} height={360} /><div className="hint">{on ? 'Cubo físico ao vivo' : 'Cubo demonstrativo (simulação): conecte um Smart Cube'}</div></div></div></>);

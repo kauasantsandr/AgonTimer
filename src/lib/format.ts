@@ -1,7 +1,7 @@
 import type { Solve } from '../types';
 export const INF = Infinity;
 /** Valor efetivo do solve em ms (Infinity para DNF). */
-export const val = (s: Solve) => (s.pen === 'DNF' ? INF : s.t + (s.pen === 2 ? 2000 : 0));
+export const val = (s: Pick<Solve, 't' | 'pen'>) => (s.pen === 'DNF' ? INF : s.t + (s.pen === 2 ? 2000 : 0));
 export function fmt(v: number | null): string {
   if (v == null) return '–';
   if (v === INF) return 'DNF';

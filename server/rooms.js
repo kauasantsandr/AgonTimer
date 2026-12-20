@@ -27,9 +27,10 @@ export function snapshot(r) {
   return { code: r.code, name: r.name, event: r.event, mode: r.mode, isPublic: r.isPublic, host: r.host, round: r.round, scramble: r.scramble,
     members: [...r.members.values()].map(({ facelets, ...m }) => m), results: r.results, chat: r.chat.slice(-50) };
 }
-export function submitResult(r, sid, { ms, pen }) {
+export function submitResult(r, sid, { ms, pen, round }) {
   const m = r.members.get(sid);
   if (!m || m.spectator || !Number.isFinite(ms) || ms < 0) return null;
+  if (!r.scramble || round !== r.round) return null; // só vale para a rodada em andamento
   if (r.results.some((x) => x.round === r.round && x.user === sid)) return null; // um resultado por rodada
   const res = { round: r.round, user: sid, name: m.name, ms: Math.round(ms), pen: pen === 2 || pen === 'DNF' ? pen : 0 };
   r.results.push(res); return res;

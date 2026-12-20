@@ -1,16 +1,19 @@
 import { isSolved } from './facelets';
 import { ScrambleTracker } from './scrambleTracker';
+import { moveTimes, type Stamp } from '../lib/moveTimes';
 export type Phase = 'idle' | 'scrambling' | 'ready' | 'solving' | 'solved';
 export interface TimedMove { m: string; t: number }
-export interface SolveResult { ms: number; moves: TimedMove[]; scramble: string }
+/** ms null: solve real, mas sem horário confiável no início ou no fim; não pode ser gravado como tempo. */
+export interface SolveResult { ms: number | null; moves: TimedMove[]; scramble: string }
 const MIN_MOVES = 3;
 /**
  * Contexto do treino com Smart Cube. Um solve só é detectado se o scramble foi executado e validado
  * (idle → scrambling → ready → solving → solved). Estado "resolvido" fora de `solving` nunca conta.
  */
 export class TrainingMachine {
-  phase: Phase = 'idle'; tracker: ScrambleTracker | null = null; moves: TimedMove[] = []; result: SolveResult | null = null; private t0 = 0;
-  reset() { this.phase = 'idle'; this.tracker = null; this.moves = []; this.result = null; }
+  phase: Phase = 'idle'; tracker: ScrambleTracker | null = null; result: SolveResult | null = null; private raw: (Stamp & { m: string })[] = [];
+  get moves(): TimedMove[] { const { at } = moveTimes(this.raw); return this.raw.map((x, i) => ({ m: x.m, t: at[i] })); }
+  reset() { this.phase = 'idle'; this.tracker = null; this.raw = []; this.result = null; }
   /** Carrega o scramble; o estado atual do cubo é o ponto de partida. */
   load(scramble: string, base: string | null) {
     this.reset(); if (!base || !scramble) return;
@@ -18,16 +21,17 @@ export class TrainingMachine {
     this.tracker = t; this.phase = 'scrambling'; this.sync();
   }
   private sync() { if (this.phase === 'scrambling' && this.tracker?.done) this.phase = 'ready'; else if (this.phase === 'ready' && !this.tracker?.done) this.phase = 'scrambling'; }
-  /** `at` = tempo do movimento em ms (relógio do cubo quando disponível). Retorna o resultado uma única vez. */
-  onMove(move: string, facelets: string, at: number): SolveResult | null {
+  /** `at` = horário do movimento (um número equivale ao relógio do cubo). Retorna o resultado uma única vez. */
+  onMove(move: string, facelets: string, at: number | Stamp): SolveResult | null {
+    const stamp: Stamp = typeof at === 'number' ? { cube: at, local: null } : at;
     if (this.phase === 'scrambling' || this.phase === 'ready') {
-      if (this.phase === 'ready') { this.t0 = at; this.moves = [{ m: move, t: 0 }]; this.phase = 'solving'; return null; }
+      if (this.phase === 'ready') { this.raw = [{ m: move, ...stamp }]; this.phase = 'solving'; return null; }
       this.tracker!.onState(facelets, move); this.sync(); return null;
     }
     if (this.phase === 'solving') {
-      this.moves.push({ m: move, t: at - this.t0 });
-      if (isSolved(facelets) && this.moves.length >= MIN_MOVES) {
-        this.phase = 'solved'; this.result = { ms: at - this.t0, moves: this.moves.slice(), scramble: this.tracker!.scramble }; return this.result;
+      this.raw.push({ m: move, ...stamp });
+      if (isSolved(facelets) && this.raw.length >= MIN_MOVES) {
+        this.phase = 'solved'; this.result = { ms: moveTimes(this.raw).ms, moves: this.moves, scramble: this.tracker!.scramble }; return this.result;
       }
     }
     return null;
@@ -35,6 +39,6 @@ export class TrainingMachine {
   /** Ressincronização (FACELETS) ou divergência corrigida. */
   onFacelets(facelets: string) {
     if (this.phase === 'scrambling' || this.phase === 'ready') { this.tracker!.onState(facelets); this.sync(); }
-    else if (this.phase === 'solving' && isSolved(facelets) && this.moves.length >= MIN_MOVES) { /* aguarda o próximo MOVE; não finaliza sem movimento */ }
+    else if (this.phase === 'solving' && isSolved(facelets) && this.raw.length >= MIN_MOVES) { /* aguarda o próximo MOVE; não finaliza sem movimento */ }
   }
 }

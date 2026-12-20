@@ -26,7 +26,7 @@ Recorded as `Solve.src`, all ending in `addSolve` in `store/AppStore.tsx`:
 
 ## Persistence
 
-All app data is in localStorage under `cubing.v2` (with migration from `cubing.v1`). `load()` merges defaults shallowly, so a newly added `Settings` field will be `undefined` for existing users; make it optional or handle the default. Times are in ms; use `val()` from `lib/format.ts` to apply penalties (DNF = `Infinity`).
+All app data is in localStorage under `cubing.v2` (with migration from `cubing.v1`). `store/persistence.ts` is shared by all open tabs: every change must go through `commit(f)`, which applies `f` to what is stored now, never to the tab's in-memory copy. New solves are registered with `own` so they are restored if another tab overwrites them. The selected session is per tab. Unreadable data is copied to `cubing.v2.ilegivel` before being replaced. `addSolve` rejects negative or non-finite times. Reading merges defaults shallowly, so a newly added `Settings` field will be `undefined` for existing users; make it optional or handle the default. Times are in ms; use `val()` from `lib/format.ts` to apply penalties (DNF = `Infinity`).
 
 ## Tests
 

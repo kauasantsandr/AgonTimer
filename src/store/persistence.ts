@@ -1,0 +1,58 @@
+import type { Session, Settings, Solve } from '../types';
+export const KEY = 'cubing.v2';
+/** Cópia do conteúdo original quando ele não pôde ser lido, para nunca apagar um histórico. */
+export const BACKUP_KEY = 'cubing.v2.ilegivel';
+/** Por quanto tempo um solve recém-criado é recolocado se outra aba gravar por cima dele. */
+const OWN_MS = 5000;
+export interface Data { sessions: Session[]; cur: string; set: Settings }
+type Storage_ = Pick<Storage, 'getItem' | 'setItem'>;
+export const uid = () => Math.random().toString(36).slice(2, 10);
+const withCur = (d: Data, cur: string): Data => ({ ...d, cur: d.sessions.some((s) => s.id === cur) ? cur : d.sessions[0].id });
+
+/** Acrescenta a `stored` as sessões locais ausentes (o app não exclui sessões) e os solves ausentes aceitos por `keep`. */
+export function mergeMissing(stored: Data, local: Data, keep: (s: Solve) => boolean): Data {
+  let changed = false;
+  const sessions = stored.sessions.map((s) => {
+    const l = local.sessions.find((x) => x.id === s.id); if (!l) return s;
+    const ids = new Set(s.solves.map((x) => x.id)), missing = l.solves.filter((x) => keep(x) && !ids.has(x.id));
+    if (!missing.length) return s;
+    changed = true; return { ...s, solves: [...s.solves, ...missing].sort((a, b) => a.ts - b.ts) };
+  });
+  for (const l of local.sessions) if (!stored.sessions.some((s) => s.id === l.id)) { changed = true; sessions.push(l); }
+  return changed ? { ...stored, sessions } : stored;
+}
+
+/**
+ * Dados do app em localStorage, compartilhados entre abas. Cada alteração é aplicada sobre o que está gravado AGORA,
+ * não sobre a cópia em memória da aba, então uma aba não desfaz o que a outra gravou. A sessão selecionada é de cada aba.
+ */
+export function openStore(storage: Storage_, def: Data, now: () => number = Date.now) {
+  const own = new Map<string, number>(); let unsaved = false; // unsaved: a última gravação falhou (ex.: cota)
+  const keep = (s: Solve) => unsaved || now() - (own.get(s.id) ?? -Infinity) < OWN_MS;
+  const read = (): Data | null => {
+    const raw = storage.getItem(KEY); if (!raw) return null;
+    try {
+      const d = { ...def, ...JSON.parse(raw) } as Data;
+      if (!Array.isArray(d.sessions) || !d.sessions.length || !d.sessions.every((s) => s && Array.isArray(s.solves))) throw new Error('formato');
+      return withCur(d, d.cur);
+    } catch { try { if (!storage.getItem(BACKUP_KEY)) storage.setItem(BACKUP_KEY, raw); } catch { /* cota */ } return null; }
+  };
+  const write = (d: Data) => { try { storage.setItem(KEY, JSON.stringify(d)); unsaved = false; } catch { unsaved = true; } };
+  const migrateV1 = (): Data | null => { // dados do protótipo
+    try {
+      const v1 = storage.getItem('cubing.v1'); if (!v1) return null; const o = JSON.parse(v1);
+      return { sessions: o.sessions.map((s: any) => ({ id: 's' + s.id, name: s.name, event: '333', solves: s.solves.map((x: any) => ({ id: uid(), c: '', ...x })) })), cur: 's' + o.cur, set: { ...def.set, ...o.set } };
+    } catch { return null; }
+  };
+  let data = read()!;
+  if (!data) { const v1 = migrateV1(); data = v1 ?? def; if (v1) write(v1); }
+  /** Estado gravado + o que é desta aba e ainda não está lá. */
+  const latest = () => { const stored = read(); if (!stored) return { stored, next: data }; return { stored, next: mergeMissing(stored, data, keep) }; };
+  return {
+    get: () => data,
+    commit(f: (d: Data) => Data): Data { data = f(withCur(latest().next, data.cur)); write(data); return data; },
+    /** Outra aba gravou: adota o estado dela e recoloca um solve recém-criado aqui que ela não tenha visto. */
+    sync(): Data { const { stored, next } = latest(); data = withCur(next, data.cur); if (stored && next !== stored) write(data); return data; },
+    own: (id: string) => { own.set(id, now()); }, disown: (id: string) => { own.delete(id); },
+  };
+}
