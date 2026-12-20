@@ -40,6 +40,7 @@ Orientação por giroscópio (não usada; o estado por facelets independe da ori
 ## Timer e Smart Cube
 - O cronômetro manual funciona mesmo sem dispositivos conectados (barra de espaço ou botões Iniciar/Parar).
 - Os scrambles são gerados em todas as modalidades, com ou sem dispositivos. O treino guiado exige Smart Cube conectado e modalidade com cubo 3x3 (3x3 ou 3x3 OH); vale também nas Battles.
+- Battles: durante uma rodada, o Timer usa o scramble da sala, e só o solve feito com ele pode ser enviado.
 - Entrada manual de tempo: cronômetro (teclado, toque ou botão) ou digitação (`1234` = 12.34), para quem usa um timer sem conexão.
 - Com o GAN Smart Timer conectado, o cronômetro manual fica desabilitado e os tempos reais recebidos do dispositivo são registrados na sessão.
 - O backend expõe `GET /health` para verificar se a porta 3001 está ativa.

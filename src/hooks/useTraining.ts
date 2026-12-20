@@ -10,15 +10,15 @@ export function useTraining(p: P) {
   const synced = useRef(false); // o scramble pode existir antes do cubo: só vale como base um estado recebido dele (primeiro FACELETS)
   const load = (facelets: string) => { const q = P_.current, on = q.trainable && q.cubeConnected && synced.current; m.current.load(on ? q.scramble : '', on ? facelets : null); setDetected(null); tick(); };
   useEffect(() => { load(P_.current.facelets); }, [p.scramble, p.cubeConnected, p.trainable]); // eslint-disable-line
-  const saveCube = (r: SolveResult) => { if (P_.current.save(Math.round(r.ms), r.scramble, 'smart-cube', encodeMoves(r.moves))) P_.current.advance(); setDetected(null); };
+  const saveCube = (r: SolveResult) => { if (r.ms == null) return; if (P_.current.save(Math.round(r.ms), r.scramble, 'smart-cube', encodeMoves(r.moves))) P_.current.advance(); setDetected(null); };
   const onCube = (e: CubeUpdate) => {
     if (e.type === 'disconnect') { synced.current = false; m.current.reset(); setDetected(null); tick(); return; }
     if (!e.facelets) return;
     if (e.type === 'facelets' && !synced.current) { synced.current = true; load(e.facelets); }
     else if (e.type === 'facelets') { m.current.onFacelets(e.facelets); tick(); }
     else if (e.type === 'move') {
-      const r = m.current.onMove(e.move, e.facelets, e.cubeTs ?? e.at ?? performance.now()); tick();
-      if (r) { if (P_.current.timerConnected) setDetected(r); else if (P_.current.cubeAuto && !P_.current.manualRunning.current) saveCube(r); else setDetected(r); }
+      const r = m.current.onMove(e.move, e.facelets, { cube: e.cubeTs, local: e.localTs }); tick();
+      if (r) { if (P_.current.timerConnected) setDetected(r); else if (P_.current.cubeAuto && r.ms != null && !P_.current.manualRunning.current) saveCube(r); else setDetected(r); }
     }
   };
   /** Tempo recebido do GAN Smart Timer: é a medição oficial; os movimentos do cubo são anexados quando houver. */

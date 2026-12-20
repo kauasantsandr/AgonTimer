@@ -14,5 +14,6 @@ export default defineConfig({
   host: '0.0.0.0',
   port: 5173,
           },
-  test: { environment: 'node' },
+  // inline: a biblioteca GAN importa o aes-js (CommonJS) de um jeito que o Node puro não aceita.
+  test: { environment: 'node', server: { deps: { inline: ['gan-web-bluetooth'] } } },
 });

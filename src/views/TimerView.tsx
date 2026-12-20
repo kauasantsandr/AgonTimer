@@ -20,7 +20,7 @@ const GAN_LABEL: Record<string, string> = {
   hands_off: 'GAN Timer: mãos removidas cedo',
 };
 
-export function TimerView({ scr, manualRunning, cube, gan, training }: { scr: ReturnType<typeof useScramble>; manualRunning: { current: boolean }; cube: CubeLive; gan: { view: GanTimerView; ref: { current: GanTimerView } }; training: Training }) {
+export function TimerView({ scr, manualRunning, cube, gan, training }: { scr: ReturnType<typeof useScramble> & { /** scramble definido pela sala: não pode ser trocado */ locked: boolean }; manualRunning: { current: boolean }; cube: CubeLive; gan: { view: GanTimerView; ref: { current: GanTimerView }; warning?: string }; training: Training }) {
   const a = useApp(); const disp = useRef<HTMLDivElement>(null);
   const solves = a.session.solves, last = solves[solves.length - 1];
   const ev = EVENTS.find((e) => e.id === a.session.event)!;
@@ -64,10 +64,10 @@ export function TimerView({ scr, manualRunning, cube, gan, training }: { scr: Re
     <div className="timer" onPointerDown={manualPointerDown} onPointerUp={manualPointerUp}>
       <div onPointerDown={stop} onPointerUp={stop}>
         <ScrambleTrack t={training} plain={scr.loading ? 'gerando scramble…' : scr.failed ? 'Não foi possível gerar o scramble. Tente “Novo scramble”.' : scr.scramble} />
-        <div className="row" style={{ justifyContent: 'center', marginTop: -22, marginBottom: 22 }}>
+        {!scr.locked && <div className="row" style={{ justifyContent: 'center', marginTop: -22, marginBottom: 22 }}>
           <button className="btn" disabled={!scr.hasPrev || scr.loading} onClick={click(scr.prev)}>← anterior</button>
           <button className="btn" disabled={scr.loading} onClick={click(scr.next)}>Novo scramble</button>
-        </div>
+        </div>}
       </div>
       <div id="disp" ref={disp} style={{ display: typing ? 'none' : undefined }}>0.00</div>
       {typing && <form onSubmit={submit} className="typed" onPointerDown={stop} onPointerUp={stop}>
@@ -75,6 +75,7 @@ export function TimerView({ scr, manualRunning, cube, gan, training }: { scr: Re
         <button className="btn" disabled={parsed == null}>Salvar{parsed != null ? ' ' + fmt(parsed) : ''}</button>
       </form>}
       <div className="hint">{typing ? 'Digite o tempo e tecle Enter: 1234 = 12.34 · 10234 = 1:02.34' : manualEnabled ? `Espaço: ${a.set.insp ? 'inspeção 15s → segure e solte para iniciar' : 'segure e solte para iniciar'} · clique nos controles abaixo` : 'GAN Smart Timer conectado: use o timer físico para iniciar e parar'}</div>
+      {gan.warning && <div className="note" style={{ margin: '10px 0 0' }}>{gan.warning}</div>}
       {GAN_LABEL[gan.view.phase] && <div className="hint" style={{ marginTop: 6 }}>{GAN_LABEL[gan.view.phase]}</div>}
       <div className="row" style={{ justifyContent: 'center', marginTop: 18 }} onPointerDown={stop} onPointerUp={stop}>
         {manualEnabled && t.state === 'idle' && <select aria-label="Entrada de tempo" value={a.set.entry ?? 'keys'} onChange={(e) => { e.currentTarget.blur(); a.patchSettings({ entry: e.target.value as 'keys' | 'type' }); }}><option value="keys">Cronômetro</option><option value="type">Digitar tempo</option></select>}

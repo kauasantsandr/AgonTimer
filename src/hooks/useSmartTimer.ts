@@ -6,16 +6,22 @@ export function useSmartTimer(onStopped: (ms: number) => void) {
   const [status, setStatus] = useState<'disconnected' | 'connecting' | 'connected'>('disconnected'); const [error, setError] = useState<string>();
   const [view, setView] = useState<GanTimerView>(INITIAL); const viewRef = useRef<GanTimerView>(INITIAL); const [lost, setLost] = useState(false);
   const link = useRef<{ disconnect(): void } | null>(null); const cb = useRef(onStopped); cb.current = onStopped; const wanted = useRef(false);
+  /** Conexão física (status) e leitura dos eventos são coisas diferentes: `reading` só é falso se a leitura parou. */
+  const [reading, setReading] = useState(true); const [invalid, setInvalid] = useState(0); const [warning, setWarning] = useState<string>();
+  const clean = () => { setReading(true); setInvalid(0); setWarning(undefined); };
   const apply = (e: TimerEvent) => {
     const r = reduceTimer(viewRef.current, e, performance.now()); viewRef.current = r.view; setView(r.view);
-    if (r.save != null) cb.current(r.save);
+    if (e.type === 'invalid') setInvalid((n) => n + 1);
+    if (e.type === 'failed') { setReading(false); setWarning(`O timer segue pareado, mas a leitura parou (${e.message}). Desconecte e conecte de novo; enquanto isso, use o cronômetro manual.`); }
+    if (r.missed) setWarning('O timer parou, mas o tempo não chegou ao app. Este solve não foi gravado.');
+    if (r.save != null) { setWarning(undefined); cb.current(r.save); }
     if (e.type === 'state' && e.state === 'disconnect') { setStatus('disconnected'); link.current = null; setLost(wanted.current); wanted.current = false; }
   };
   const connect = useCallback(async () => {
-    setError(undefined); setLost(false); setStatus('connecting');
+    setError(undefined); setLost(false); setStatus('connecting'); clean();
     try { link.current = await connectTimer(apply); wanted.current = true; viewRef.current = { ...INITIAL, phase: 'idle' }; setView(viewRef.current); setStatus('connected'); }
     catch (e: any) { setStatus('disconnected'); setError(e?.message ?? String(e)); }
   }, []); // eslint-disable-line
-  const disconnect = () => { wanted.current = false; link.current?.disconnect(); link.current = null; viewRef.current = INITIAL; setView(INITIAL); setStatus('disconnected'); setLost(false); };
-  return { status, view, viewRef, error, lost, connect, disconnect };
+  const disconnect = () => { wanted.current = false; link.current?.disconnect(); link.current = null; viewRef.current = INITIAL; setView(INITIAL); setStatus('disconnected'); setLost(false); clean(); };
+  return { status, reading, invalid, warning, view, viewRef, error, lost, connect, disconnect };
 }

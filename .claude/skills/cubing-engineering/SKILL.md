@@ -88,6 +88,8 @@ Estados: `idle | hold | inspect | run`.
 `connectTimer` (`services/gan/timer.ts`) → `reduceTimer` (`timerState.ts`, função pura) → `useSmartTimer` → `useTraining.onGanStopped` → `addSolve`
 
 - Fases: `disconnected | idle | hands_on | hands_off | get_set | running | stopped`.
+- `connectTimer` troca o `error` do Subject da biblioteca: um pacote com CRC inválido encerraria a escuta para sempre. `tests/ganTimer.test.ts` prova isso com a biblioteca real; rode-o ao atualizar `gan-web-bluetooth`.
+- `status` é a conexão física, e `reading`, a leitura de eventos. Com a leitura parada, o cronômetro manual é liberado.
 - O tempo oficial é `recordedTime.asTimestamp` do dispositivo. O cronômetro na tela durante `running` é só visual.
 - `save` é emitido apenas ao receber `stopped`, e não se repete para o mesmo tempo já em `stopped`. `addSolve` é a segunda proteção contra duplicados.
 - A inspeção do app não se aplica: o solve é gravado sem penalidade.
@@ -101,7 +103,7 @@ Estados: `idle | hold | inspect | run`.
 | `rooms:list`, `room:create`, `room:join`, `room:leave`, `scramble:set`, `result:submit`, `latency:ping` (com ack) | `room:update` (snapshot completo) |
 | `chat:send`, `cube:share`, `cube:state`, `cube:move` (sem ack) | `result:new`, `chat:new`, `cube:state`, `cube:move`, `cube:stop` |
 
-- O host define o scramble, o que abre a rodada. Há um resultado por pessoa e rodada, e espectador não envia. Se o host sai, o membro mais antigo assume; sala vazia é apagada.
+- O host define o scramble, o que abre a rodada. Há um resultado por pessoa, só para a rodada em andamento, e espectador não envia. Durante a rodada, o Timer usa o scramble da sala (`lib/battle.ts`). Se o host sai, o membro mais antigo assume; sala vazia é apagada.
 - O cliente usa só o transporte `websocket`, com 5 tentativas de reconexão. Latência: ping a cada 3 s.
 - O servidor valida facelets e movimentos por regex e limita o tamanho dos textos.
 
@@ -111,11 +113,15 @@ Estados: `idle | hold | inspect | run`.
 |---|---|
 | `tests/core.test.ts` | motor de facelets, Ao5, scrambles reais das 17 modalidades, tempo digitado |
 | `tests/training.test.ts` | `CubeTracker`, `ScrambleTracker`, `TrainingMachine`, `reduceTimer`, `isDuplicate` |
-| `tests/server.test.mjs` | `/health` e o fluxo de uma sala com servidor e clientes reais |
+| `tests/server.test.mjs` | `/health`, fluxo de sala, mensagens malformadas e rodadas, com servidor e clientes reais |
+| `tests/persistence.test.ts` | gravação concorrente entre abas, migração, dados ilegíveis, falha de cota |
+| `tests/ganTimer.test.ts` | biblioteca GAN real sobre Web Bluetooth simulado, pacotes inválidos |
+| `tests/moveTimes.test.ts` | tempo do solve com horários ausentes ou inválidos |
+| `tests/battle.test.ts` | regras da rodada no cliente e classificação |
 
-Referência em 2026-12-20: 35 testes passando e typecheck limpo.
+Referência em 2026-12-20: 65 testes passando e typecheck limpo.
 
-**Sem teste automatizado:** hooks (inclusive `useTimer` e `useRoom`), views, `CubeView`, `AppStore` e migração, conexão Bluetooth. O typecheck não cobre `server/`.
+**Sem teste automatizado:** hooks (inclusive `useTimer` e `useRoom`), views, `CubeView`, `AppStore` (a persistência tem), conexão Bluetooth. O typecheck não cobre `server/`.
 
 ### Antes de declarar concluído
 
@@ -134,7 +140,7 @@ Referência em 2026-12-20: 35 testes passando e typecheck limpo.
 - Orientação por giroscópio, animação dos giros e prévia 3D de outros puzzles (inclusive 4x4+).
 - Contas, autenticação e banco: solves ficam no navegador, e salas somem ao reiniciar o servidor.
 - Vencedor e limite de rodadas: o `mode` da sala é só rótulo.
-- Reentrada automática na sala após queda de conexão.
+- Reentrada automática na sala após queda de conexão: o usuário só recebe um aviso com o código. A identidade é o `socket.id`, então quem volta entra como novo membro.
 - Resultado próprio de 333fm (nº de movimentos) e 333mbf (pontos e vários scrambles): hoje só registram tempo.
 - FTO: oficial na WCA a partir de 02/01/2027. O Clock sai após o Mundial de 2027.
 - Timers por cabo P2 (Speed Stacks, QiYi): planejado pelo usuário, sem código.
@@ -144,19 +150,17 @@ Referência em 2026-12-20: 35 testes passando e typecheck limpo.
 - GAN356 i4 e GAN16 ui Max não constam na lista da biblioteca 3.0.2.
 - Implantação em produção: não há configuração no repositório.
 
-### Problemas reproduzidos (servidor local, 2026-12-20)
-- Um cliente que envia valor não-função no lugar do ack (ex.: `rooms:list`) causa exceção não capturada, que derruba o processo do servidor.
-- `room:create` não sai da sala anterior (`room:join` sai): o membro fica nas duas. A UI atual não oferece esse caminho.
-- Quem entra tarde recebe o último `cube:state`, que não inclui os `cube:move` posteriores (`server/index.js:45-46`).
+### Problemas reproduzidos (app com biblioteca GAN simulada, 2026-12-20)
+- Se o pacote com o tempo final do GAN Timer chegar corrompido, o solve não é gravado; o app só avisa. A biblioteca tem `getRecordedTimes()`, que poderia recuperá-lo, mas isso não foi testado em hardware.
+- Se o primeiro ou o último movimento vier sem horário (recuperado, Gen3/Gen4), o solve é detectado, mas sem tempo, e não é gravado.
+- Se o último movimento do solve se perder, sincronizar não conclui o solve.
+- Espaço logo após clicar no menu, em "+2" ou em "DNF" aciona o botão focado, não o cronômetro.
+- Trocar de aba descarta o timer em andamento, e soltar o ponteiro fora da área o deixa preso em `hold`.
+- Se o GAN Timer terminar de conectar com o timer manual em `run`, não há como parar o manual.
+- Layout: o Histórico estoura em 375 px, e o Timer em cerca de 820 px.
 
-### Problemas vistos na leitura do código, não reproduzidos no app
-- `useRoom.ts:24` limpa `cubes` depois do ack de entrada, mas o servidor envia o `cube:state` antes do ack (ordem confirmada). O cubo inicial se perde, e o próximo `cube:move` parte de um cubo resolvido.
-- `BattlesView` guarda "compartilhando" em estado local: ao trocar de aba o botão volta ao inicial, com o envio ainda ativo em `useRoom`.
-- "Enviar último solve" usa o último solve da sessão, sem conferir scramble, evento ou rodada. A ordem dos resultados ignora +2 e DNF.
-- `useTraining.ts:17` usa `cubeTs ?? at`. Em movimentos recuperados com `cubeTs` nulo, isso mistura o relógio do cubo com o do navegador.
-- Se o GAN Timer conectar com o timer manual em `run`, os controles manuais ficam bloqueados e não há como pará-lo.
-- `connectTimer` não trata erro do observable, e a biblioteca emite erro em pacote inválido: a assinatura acaba e a tela segue "conectado".
+### Vistos na leitura, não reproduzidos
 - `connectCube` não informa um provedor de MAC. Se o navegador não obtiver o MAC por `watchAdvertisements`, a conexão falha, sem entrada manual.
-- `ts` em `cube:state` e `cube:move` é repassado sem validação, e não há limite de taxa no servidor.
+- Servidor sem limite de taxa ou de membros, aceita qualquer origem, e usa códigos de sala curtos gerados com `Math.random`.
 
 Ao resolver ou desmentir uma lacuna, atualize esta lista na mesma tarefa.
