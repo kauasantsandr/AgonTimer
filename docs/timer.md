@@ -38,8 +38,8 @@ Um evento que não cabe no estado atual é ignorado. Cada transição produz no 
 | Estado final | Resultado |
 |---|---|
 | resolvido | sem penalidade |
-| a uma rotação de face (90°) | +2 |
-| mais longe, incluindo meia volta (180°) | DNF |
+| a uma rotação de face, de 90° ou 180° | +2 |
+| mais longe | DNF |
 
 Nada é gravado até a resposta. A penalidade nunca é inventada:
 
@@ -52,7 +52,7 @@ Nada é gravado até a resposta. A penalidade nunca é inventada:
 
 Numa tentativa sinalizada, o tempo aparece na tela e a pessoa escolhe sem penalidade, +2, DNF ou descartar. Ela não pode iniciar outra tentativa antes de decidir.
 
-Decisão a confirmar com o usuário: a meia volta conta como duas rotações (DNF). Para tratá-la como +2, basta incluir os giros de 180° em `QUARTER` (`src/cube/judge.ts`).
+Decisão do usuário: a meia volta (180°) também vale +2.
 
 ## Outros conflitos
 

@@ -42,7 +42,7 @@ Faça 10 solves com os dois e compare cada tempo com o visor. Esperado: 10 regis
 2. Antes de terminar o scramble, aperte espaço. Esperado: não inicia e a tela diz o motivo.
 3. Termine o scramble, gire uma face de propósito e aperte espaço. Esperado: não inicia e pede para desfazer o giro.
 4. Desfaça o giro e faça um solve normal, parando pelo teclado. Esperado: um registro sem penalidade, com os giros nos detalhes.
-5. Faça um solve e pare deixando uma face girada 90°. Esperado: +2. Repita deixando uma face a 180°. Esperado: DNF.
+5. Faça um solve e pare deixando uma face girada 90°. Esperado: +2. Repita deixando uma face a 180°. Esperado: +2. Repita deixando duas faces giradas. Esperado: DNF.
 
 ## 9. Cubo Smart com Timer Smart
 1. Mude a fonte para Timer Smart, com o GAN Timer conectado.
