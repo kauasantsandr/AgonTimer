@@ -1,0 +1,36 @@
+---
+name: smart-cube
+description: Invariants of the GAN Smart Cube / Smart Timer pipeline, facelets engine, scramble tracking and training state machine. Use before changing or debugging src/cube, src/services/gan, useSmartCube, useSmartTimer, useTraining or CubeView.
+---
+
+# Smart Cube pipeline
+
+Wired in `Shell`, `src/App.tsx`:
+
+`connectCube` → `useSmartCube` → `CubeTracker` → `CubeUpdate` → `room.forward` (multiplayer relay) and `useTraining.onCube`
+
+`src/services/gan` emits normalized events: `CubeEvent` in `normalize.ts`, `TimerEvent` in `timer.ts`. The 3D view, training logic and multiplayer see only those.
+
+## Invariants
+
+- `cube/tracker.ts` rebuilds state from moves numbered with a circular 0-255 serial. It drops duplicate/stale events and flags missed moves, upon which the hook requests a FACELETS resync. Downstream code can assume events are already validated and carry the resulting state.
+- `cube/scrambleTracker.ts` compares *states*, not move sequences, so `R2` matches `R R` or `R' R'`. The base is the cube's current state, not necessarily solved.
+- `cube/training.ts` is the phase machine `idle → scrambling → ready → solving → solved`. A solved cube only counts as a solve in `solving`, i.e. after a validated scramble.
+- `applyMove` (`cube/facelets.ts`) supports only outer face turns (`URFDLB` with `2`/`'`). Wide moves, slices and rotations return `null`, which makes `ScrambleTracker.supported` false and leaves training in `idle`.
+- These classes are mutable and live in refs; `useTraining` forces re-renders with `tick()` after mutating them. Device callbacks read the latest props through refs (`P_`, `cb`) to avoid stale closures.
+
+## Which device owns the solve
+
+- With a GAN timer connected, its own time is the official measurement. Cube moves are attached to that solve, a cube-detected solve is only offered (not auto-saved), and manual input is disabled.
+- Without one, a cube-detected solve is saved automatically only if `cubeAuto` is set.
+- For how solves are saved and deduplicated, see the `solves-data` skill.
+
+## Hardware
+
+- Web Bluetooth only works in Chrome/Edge on localhost or HTTPS. The dev server listens on `0.0.0.0`, but Bluetooth will not work from another machine over plain HTTP.
+- The README has the compatibility table, separating models tested on hardware from those only listed by the library. GAN356 i4 and GAN16 ui Max are not listed by the library and may fail to connect. Do not mark a device as supported without a hardware test.
+- Nothing here exercises real Bluetooth. After touching `services/gan` or the device hooks, say that a hardware check is still needed.
+
+## Tests
+
+`tests/training.test.ts` covers the tracker, scramble tracker, training machine, GAN timer event sequence and dedupe. `tests/core.test.ts` covers the facelets engine.

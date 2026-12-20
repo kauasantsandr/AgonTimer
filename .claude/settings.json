@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "enabledPlugins": {
+    "remotion@synced": false,
+    "netlify-skills@synced": false,
+    "figma@synced": false,
+    "github@synced": false,
+    "code-review@synced": false
+  },
+  "skillOverrides": {
+    "context-optimization": "name-only",
+    "find-skills": "name-only",
+    "claude-api": "name-only",
+    "claude-approvals": "name-only",
+    "eval-builder": "name-only",
+    "anthropic-skills:android-widget-builder": "user-invocable-only",
+    "anthropic-skills:iphone-widget-builder": "user-invocable-only",
+    "anthropic-skills:import-memory": "user-invocable-only",
+    "anthropic-skills:morning": "user-invocable-only",
+    "anthropic-skills:google-workspace": "name-only",
+    "anthropic-skills:doc-coauthoring": "name-only",
+    "anthropic-skills:docs": "name-only",
+    "anthropic-skills:docx": "name-only",
+    "anthropic-skills:pdf": "name-only",
+    "anthropic-skills:pptx": "name-only",
+    "anthropic-skills:xlsx": "name-only"
+  }
+}

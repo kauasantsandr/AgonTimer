@@ -1,0 +1,7 @@
+# Lido pelo ripgrep (ferramenta Grep do Claude Code), mesmo sem git. O Glob não o respeita.
+# Não bloqueia nada: para investigar uma dependência, busque direto na pasta dela,
+# ex.: path = node_modules/gan-web-bluetooth/src
+node_modules/
+dist/
+coverage/
+package-lock.json
