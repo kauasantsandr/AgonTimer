@@ -9,7 +9,7 @@ description: Rules for recording solves, dedupe, scrambles, the timer core, stat
 
 Recorded as `Solve.src`, all ending in `addSolve` in `store/AppStore.tsx`:
 
-- `timer`: keyboard or touch. `gan-timer`: the device's own time. `smart-cube`: the cube's clock. All three go through `src/timer/core.ts` and `useAttempt`; see `docs/timer.md` for which one measures.
+- `timer`: keyboard or touch. `gan-timer`: the device's own time. Both go through `src/timer/core.ts` and `useAttempt`. `smart-cube` exists only in old data: the cube no longer measures. The method (`Session.method`) and Cubo Smart time source (`Session.clock`) are per session; see `docs/timer.md`.
 - `manual`: a time typed when `Settings.entry` is `'type'`, parsed by `lib/parseTime.ts`.
 
 The running time is drawn straight to the DOM with rAF (`TimerDisplay`); do not use `setInterval` or React state for it.

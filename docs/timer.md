@@ -1,47 +1,68 @@
 # Timer: decisões técnicas e conflitos
 
-Código: `src/timer/core.ts` (regras, função pura), `src/hooks/useAttempt.ts` (liga as fontes ao núcleo e grava), `src/timer/useTimerInput.ts` (teclado e toque), `src/timer/TimerDisplay.tsx` (mostrador).
+Código: `src/timer/core.ts` (regras, função pura), `src/timer/mode.ts` (método e fonte do tempo), `src/hooks/useAttempt.ts` (liga as fontes ao núcleo, confere o cubo e grava), `src/cube/judge.ts` (estado final → penalidade), `src/timer/useTimerInput.ts` (teclado e toque), `src/timer/TimerDisplay.tsx` (mostrador).
+
+## Métodos, escolhidos por sessão
+
+| Método | Quem mede | Papel do Smart Cube |
+|---|---|---|
+| Cronômetro | teclado ou toque; o GAN Timer, se estiver conectado | só exibição: 3D e scramble guiado |
+| Digitar tempo | o tempo digitado | só exibição |
+| Cubo Smart (só 3x3) | a fonte do tempo escolhida: Teclado ou Timer Smart | obrigatório: libera o início, registra os giros e define a penalidade |
+
+- No Cubo Smart, a fonte escolhida é a única que mede. Com Teclado, o GAN Timer conectado é ignorado; com Timer Smart, o teclado não cronometra.
+- A desconexão de um aparelho não muda as escolhas: o app avisa e impede o início até ele voltar.
+- Sessões antigas, sem escolha salva, usam o cronômetro.
 
 ## Estados
 
 | Estado | Na interface |
 |---|---|
 | `idle` | aguardando |
-| `inspecting` | inspeção (opcional) |
 | `holding` | preparação: tecla, toque ou mãos no GAN Timer |
-| `running` | em execução, com `clock` = `manual`, `gan` ou `cube` |
-| `review` | resultado aguardando conferência: `save`, `checking` ou `unsolved` |
+| `running` | em execução, com `clock` = `manual` ou `gan` |
+| `review` | parado e aguardando: `checking` (conferindo o cubo) ou `flagged` (a pessoa decide) |
 | `done` | concluído; a próxima tentativa parte daqui |
+| `inspecting` | inspeção (desativada nesta versão; ver abaixo) |
 
 Um evento que não cabe no estado atual é ignorado. Cada transição produz no máximo um registro.
 
-## Quem mede o tempo
+## Cubo Smart
 
-| Situação | Fonte do tempo | Por quê |
-|---|---|---|
-| GAN Timer conectado e com leitura | tempo enviado pelo aparelho | É medido no próprio aparelho, sem o atraso do Bluetooth |
-| Só o Smart Cube | relógio do cubo, do primeiro ao último giro | Mesmo relógio nas duas pontas |
-| Cubo conectado, mas iniciado pelo teclado | teclado | Vale quem iniciou a tentativa |
-| Sem dispositivos | teclado ou toque (`event.timeStamp`) | |
+**Início.** Só com o estado do cubo igual ao do scramble (`TrainingMachine` em `ready`). Antes disso, o teclado não inicia e o GAN Timer é ignorado, inclusive o tempo que ele enviar; a tela diz o motivo. Um giro depois da conferência e antes do início é tratado como desvio: o app pede para desfazê-lo.
 
-Os relógios do cubo, do aparelho e do navegador nunca são somados nem comparados. O número que corre na tela com o GAN Timer é só visual; ao parar, entra o valor do aparelho.
+**Giros do solve.** Contam a partir do início do timer. Com o Timer Smart, contam a partir do "pronto" (mãos no aparelho, luz verde): o pacote de início pode chegar depois do primeiro giro. Se as mãos saírem sem iniciar e o cubo tiver sido girado, o scramble recomeça do estado atual.
 
-## Casos de conflito
+**Penalidade pelo estado final.** Na parada, o app pede o estado ao cubo e decide pela resposta:
+
+| Estado final | Resultado |
+|---|---|
+| resolvido | sem penalidade |
+| a uma rotação de face (90°) | +2 |
+| mais longe, incluindo meia volta (180°) | DNF |
+
+Nada é gravado até a resposta. A penalidade nunca é inventada:
 
 | Caso | O que acontece |
 |---|---|
-| Cubo e GAN Timer juntos | Um registro, com o tempo do timer e os movimentos do cubo |
-| O timer para antes de chegarem os últimos giros | O tempo é gravado na hora. O app espera 350 ms, pede o estado ao cubo e conclui em até 1,3 s |
-| Passado esse prazo, o cubo não está resolvido | O tempo fica gravado e o app sugere +2 ou DNF. Nunca penaliza sozinho |
-| O cubo é resolvido com o timer ainda correndo | Nada é gravado até o timer parar |
-| O pacote de início do GAN Timer se perde | O tempo final ainda vale |
-| O tempo final do GAN Timer se perde | Nada é gravado; o app avisa |
-| Um aparelho desconecta durante o solve que ele mede | Nada é gravado; o app avisa |
-| O cubo desconecta com outra fonte medindo | O tempo continua valendo |
-| O GAN Timer conecta com o cronômetro manual rodando | O teclado ainda para. Se o GAN Timer iniciar, ele assume a tentativa |
-| O último giro do cubo se perde | O solve é reconhecido ao sincronizar, sem tempo, e não é gravado |
-| Troca de sessão, scramble da sala ou página durante o solve | Valem o scramble e a sessão do início |
+| Cubo desconectado na parada ou durante a conferência | tentativa sinalizada |
+| Sem resposta em 1,5 s, com a sincronização pendente | tentativa sinalizada |
+| Estado impossível (cores ou centros errados) | tentativa sinalizada |
+| Sem resposta, mas com a sincronização em dia | vale o estado acompanhado pelo app |
+
+Numa tentativa sinalizada, o tempo aparece na tela e a pessoa escolhe sem penalidade, +2, DNF ou descartar. Ela não pode iniciar outra tentativa antes de decidir.
+
+Decisão a confirmar com o usuário: a meia volta conta como duas rotações (DNF). Para tratá-la como +2, basta incluir os giros de 180° em `QUARTER` (`src/cube/judge.ts`).
+
+## Outros conflitos
+
+| Caso | O que acontece |
+|---|---|
+| O pacote de início do GAN Timer se perde | o tempo final ainda vale, se o início era permitido |
+| O tempo final do GAN Timer se perde | nada é gravado; o app avisa |
+| O GAN Timer desconecta durante o solve que ele mede | nada é gravado; o app avisa |
+| Troca de sessão, scramble da sala ou página durante o solve | valem o scramble, a sessão e o método do início |
 
 ## Inspeção
 
-Vale para as três fontes: espaço ou toque inicia a inspeção, e o timer, o cubo ou o teclado iniciam o solve. Passar do limite vale +2; mais de 2 s além dele, DNF. O tempo do solve é guardado mesmo com DNF. Se a inspeção for abandonada, Esc cancela e nada é gravado.
+Desativada nesta versão (`INSPECTION` em `src/timer/mode.ts`). O núcleo continua com a inspeção e seus testes; ligar a constante traz de volta o ajuste em Perfil e ajustes. Ela não tem relação com a penalidade pelo estado final do cubo.

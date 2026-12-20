@@ -11,6 +11,7 @@ interface Ctx extends Data {
   /** Retorna o id gravado, ou null se for duplicado (evento repetido do dispositivo) ou se o tempo for inválido. `sid`: sessão de destino (padrão: a atual). */
   addSolve(t: number, pen: Penalty, scr: string, extra?: { src?: Source; mv?: string; sid?: string }): string | null;
   patchSolve(id: string, p: Partial<Solve>): void; removeSolve(id: string): void; restore(): void; dropTrash(): void;
+  /** Método e fonte do tempo da sessão atual. */ setTiming(p: Pick<Session, 'method' | 'clock'>): void;
   newSession(name: string, event: string): void; renameSession(name: string): void; selectSession(id: string): void; removeSession(id: string): void;
   /** Vai para a sessão da modalidade, sem misturar modalidades numa mesma sessão; cria uma se não houver. */ goToEvent(event: string): void;
   patchSettings(p: Partial<Settings>): void;
@@ -56,6 +57,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     dropTrash: () => setTrash(null),
     newSession: (name, event) => commit((p) => addSession(p, name, event)),
     renameSession: (name) => patchSession((s) => ({ ...s, name })),
+    setTiming: (p) => patchSession((s) => ({ ...s, ...p })),
     selectSession: (id) => commit((p) => ({ ...p, cur: id })),
     removeSession: (id) => {
       const x = store.get().sessions.find((s) => s.id === id); if (!x) return;
