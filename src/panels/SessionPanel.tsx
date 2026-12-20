@@ -1,0 +1,49 @@
+import { memo, useEffect, useMemo, useState } from 'react';
+import { useApp } from '../store/AppStore';
+import { EVENTS } from '../services/scrambles';
+import { fmt, fmtAvg, fmtSolve } from '../lib/format';
+import { AVERAGES, aoSeries, summary } from '../lib/stats';
+import { Ask, type Question } from '../components/Dialog';
+import { SolveDialog } from './SolveDialog';
+const PAGE = 100;
+/** Modalidade e sessão. O <select> perde o foco ao mudar, para a barra de espaço voltar a ser do timer. */
+export function SessionPicker() {
+  const a = useApp(); const [q, setQ] = useState<Question | null>(null); const s = a.session;
+  const used = EVENTS.filter((e) => a.sessions.some((x) => x.event === e.id));
+  return (<div className="picker">
+    <select aria-label="Modalidade" value={s.event} onChange={(e) => { e.currentTarget.blur(); a.goToEvent(e.target.value); }}>{EVENTS.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}</select>
+    <select aria-label="Sessão" value={s.id} onChange={(e) => { e.currentTarget.blur(); a.selectSession(e.target.value); }}>
+      {used.map((e) => <optgroup key={e.id} label={e.label}>{a.sessions.filter((x) => x.event === e.id).map((x) => <option key={x.id} value={x.id}>{x.name} ({x.solves.length})</option>)}</optgroup>)}
+    </select>
+    <div className="row tight">
+      <button className="btn" onClick={() => setQ({ title: 'Nova sessão', value: `Sessão ${a.sessions.filter((x) => x.event === s.event).length + 1}`, ok: 'Criar', onOk: (n) => a.newSession(n, s.event) })}>Nova</button>
+      <button className="btn" onClick={() => setQ({ title: 'Renomear sessão', value: s.name, ok: 'Salvar', onOk: a.renameSession })}>Renomear</button>
+      <button className="btn" onClick={() => setQ({ title: `Excluir a sessão "${s.name}"?`, text: s.solves.length ? `Ela tem ${s.solves.length} ${s.solves.length === 1 ? 'solve' : 'solves'}, e tudo será excluído junto. Você pode desfazer logo em seguida.` : 'A sessão está vazia.', ok: 'Excluir sessão', danger: true, onOk: () => a.removeSession(s.id) })}>Excluir</button>
+    </div>
+    {q && <Ask q={q} onClose={() => setQ(null)} />}
+  </div>);
+}
+/** Painel esquerdo: sessão, estatísticas e histórico. */
+export const SessionPanel = memo(function SessionPanel({ onStats }: { onStats(): void }) {
+  const a = useApp(), list = a.session.solves; const [open, setOpen] = useState<string | null>(null); const [shown, setShown] = useState(PAGE);
+  const st = useMemo(() => summary(list), [list]), a5 = useMemo(() => aoSeries(list, 5), [list]);
+  useEffect(() => setShown(PAGE), [a.session.id]);
+  return (<>
+    <SessionPicker />
+    <section aria-label="Estatísticas da sessão">
+      <table className="stats"><thead><tr><th></th><th>Atual</th><th>Melhor</th></tr></thead><tbody>
+        <tr><th>Tempo</th><td>{fmt(st.single)}</td><td className="best">{fmt(st.best)}</td></tr>
+        {AVERAGES.map((n) => <tr key={n}><th>Ao{n}</th><td>{fmtAvg(st.avg[n].now)}</td><td className="best">{fmtAvg(st.avg[n].best)}</td></tr>)}
+      </tbody></table>
+      <div className="line"><span>Média <b>{fmtAvg(st.mean)}</b></span><span title="Solves válidos / total">Solves <b>{st.ok}/{st.count}</b></span><button className="link" onClick={onStats}>Gráfico</button></div>
+    </section>
+    <section className="hist" aria-label="Histórico">
+      {!list.length ? <p className="sub">Os tempos desta sessão aparecem aqui.</p> : <ol>
+        {list.slice(-shown).map((s, k, v) => { const i = list.length - v.length + k; return (
+          <li key={s.id}><button onClick={() => setOpen(s.id)} aria-label={`Solve ${i + 1}: ${fmtSolve(s)}`}><span className="n">{i + 1}</span><span className={s.pen === 'DNF' ? 't dnf' : 't'}>{fmtSolve(s)}{s.c && <i title={s.c}> ✎</i>}</span><span className="a">{a5[i] == null ? '' : fmtAvg(a5[i])}</span></button></li>); }).reverse()}
+      </ol>}
+      {list.length > shown && <button className="btn full" onClick={() => setShown(shown + PAGE)}>Mostrar mais ({list.length - shown})</button>}
+    </section>
+    {open && <SolveDialog id={open} onClose={() => setOpen(null)} />}
+  </>);
+});

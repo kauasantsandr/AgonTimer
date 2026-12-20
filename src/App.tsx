@@ -1,50 +1,60 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AppProvider, useApp } from './store/AppStore';
 import { useScramble } from './hooks/useScramble';
 import { useSmartCube } from './hooks/useSmartCube';
 import { useSmartTimer } from './hooks/useSmartTimer';
 import { useRoom } from './hooks/useRoom';
-import { useTraining } from './hooks/useTraining';
-import { EVENTS, usesSmartCube } from './services/scrambles';
+import { useAttempt, type Attempt, type Scr } from './hooks/useAttempt';
+import { usesSmartCube } from './services/scrambles';
 import { battleRound } from './lib/battle';
 import { BattleBar } from './components/BattleBar';
-import type { CubeUpdate } from './hooks/useSmartCube';
-import { TimerView } from './views/TimerView'; import { StatsView } from './views/StatsView'; import { HistoryView } from './views/HistoryView';
-import { DevicesView } from './views/DevicesView'; import { BattlesView } from './views/BattlesView'; import { SettingsView } from './views/SettingsView';
-const NAV = [['timer', 'Timer'], ['battles', 'Battles'], ['stats', 'Estatísticas'], ['hist', 'Histórico'], ['dev', 'Smart Devices'], ['cfg', 'Perfil']] as const;
-type V = (typeof NAV)[number][0];
+import { TimerPage } from './views/TimerPage';
+import { StatsView } from './views/StatsView';
+import { DevicesView } from './views/DevicesView';
+import { BattlesView } from './views/BattlesView';
+import { SettingsView } from './views/SettingsView';
+type V = 'timer' | 'battles' | 'stats' | 'dev' | 'cfg';
+/**
+ * Aqui vivem as conexões (cubo, timer, sala) e a tentativa em andamento: as páginas só as exibem, então trocar de página não derruba nada.
+ */
 function Shell() {
   const a = useApp(); const [view, setView] = useState<V>('timer');
   const trainable = usesSmartCube(a.session.event);
   const room = useRoom(a.set.serverUrl, a.set.name);
-  const tRef = useRef<{ onCube(e: CubeUpdate): void; onGanStopped(ms: number): void } | null>(null);
-  const cube = useSmartCube((e) => { room.forward(e); tRef.current?.onCube(e); });
-  const timer = useSmartTimer((ms) => tRef.current?.onGanStopped(ms));
+  const attempt = useRef<Attempt | null>(null);
+  const cube = useSmartCube((e) => { room.forward(e); attempt.current?.onCube(e); });
+  const timer = useSmartTimer((e) => attempt.current?.onGan(e));
   const own = useScramble(a.session.event);
   // Durante uma rodada, o Timer usa o scramble da sala até existir um solve com ele; depois volta aos scrambles próprios.
-  const battle = battleRound(room.room, room.me, a.sessions);
+  const battle = useMemo(() => battleRound(room.room, room.me, a.sessions), [room.room, room.me, a.sessions]);
   const inRound = !!battle && !battle.sent && !battle.solve && battle.event === a.session.event;
-  const scr = { ...own, ...(inRound ? { scramble: battle.scramble, loading: false, failed: false } : {}), locked: inRound };
-  const playRound = () => {
-    if (!battle) return;
-    if (a.session.event !== battle.event) { const s = a.sessions.find((x) => x.event === battle.event); if (s) a.selectSession(s.id); else a.newSession('Battle ' + (EVENTS.find((e) => e.id === battle.event)?.label ?? battle.event), battle.event); }
-    setView('timer');
-  };
+  const scr: Scr = { ...own, ...(inRound ? { scramble: battle.scramble, loading: false, failed: false } : {}), locked: inRound };
+  const at = useAttempt({ app: a, scr, trainable, cube: { connected: cube.status === 'connected', facelets: cube.facelets, sync: cube.resync }, ganReady: timer.status === 'connected' && timer.reading });
+  attempt.current = at;
+  const playRound = () => { if (battle) { a.goToEvent(battle.event); setView('timer'); } };
   const submitRound = () => { if (battle?.solve) void room.submit(battle.round, battle.solve.t, battle.solve.pen); };
-  const manualRunning = useRef(false); // cronômetro manual em andamento: a medição é dele, não do cubo
-  const ganScramble = useRef<string | null>(null); // scramble vigente quando o GAN Timer começou a contar
-  useEffect(() => { if (timer.view.phase === 'running') ganScramble.current = scr.scramble; }, [timer.view.phase]); // eslint-disable-line
-  const training = useTraining({ scramble: scr.scramble, trainable, cubeConnected: cube.status === 'connected', facelets: cube.facelets, timerConnected: timer.status === 'connected' && timer.reading, cubeAuto: !!a.set.cubeAuto, manualRunning, ganScramble,
-    save: (t, s, src, mv) => a.addSolve(t, 0, s, { src, mv }), advance: () => void scr.advance() });
-  tRef.current = training;
+  const nav = (v: V, label: string, extra?: React.ReactNode, short?: string) => <button className={view === v ? 'on' : ''} aria-current={view === v ? 'page' : undefined} onClick={() => setView(v)}>{extra}{short ? <><span className="lg">{label}</span><span className="sm">{short}</span></> : label}</button>;
+  const linked = cube.status === 'connected' || timer.status === 'connected', trouble = cube.lost || timer.lost || (timer.status === 'connected' && !timer.reading);
+  const away = view !== 'timer' && (at.running || at.core.phase === 'inspecting' || at.core.review === 'save');
   return (<>
-    <nav><div className="logo">CUBING</div>{NAV.map(([k, l]) => <button key={k} className={view === k ? 'on' : ''} onClick={() => setView(k)}>{l}</button>)}</nav>
-    <main>
-      {view === 'timer' && battle && <BattleBar b={battle} event={a.session.event} onPlay={playRound} onSubmit={submitRound} onBack={() => setView('battles')} />}
-      {view === 'timer' && <TimerView scr={scr} manualRunning={manualRunning} cube={{ connected: cube.status === 'connected', supported: trainable, facelets: cube.facelets, name: cube.name }} gan={{ view: timer.view, ref: timer.viewRef, warning: timer.warning }} training={training} />}
-      {view === 'battles' && <BattlesView r={room} cube={cube} battle={battle} onPlay={playRound} onSubmit={submitRound} />}
-      {view === 'stats' && <StatsView />}{view === 'hist' && <HistoryView />}
-      {view === 'dev' && <DevicesView cube={cube} timer={timer} training={training} />}{view === 'cfg' && <SettingsView />}
-    </main></>);
+    <nav aria-label="Principal"><div className="logo">CUBING</div>
+      <div className="modes">{nav('timer', 'Timer')}{nav('battles', 'Online Battle', room.room && <span className="dot" data-on="on" title={`Na sala ${room.room.code}`} />, 'Battle')}</div>
+      {away && <button className="resume" onClick={() => setView('timer')}>{at.running ? 'Solve em andamento' : at.core.review ? 'Solve a confirmar' : 'Inspeção em andamento'}: voltar</button>}
+      <div className="tools">{nav('dev', 'Dispositivos', <span className="dot" data-on={trouble ? 'bad' : linked ? 'on' : 'off'} />)}{nav('cfg', 'Perfil e ajustes', null, 'Perfil')}</div></nav>
+    {view === 'timer' ? <TimerPage ctx={{ at, scr, cube, timer, openDevices: () => setView('dev') }} onStats={goStats}
+      bar={battle ? <BattleBar b={battle} event={a.session.event} onPlay={playRound} onSubmit={submitRound} onBack={() => setView('battles')} /> : null} />
+      : <main>
+        {view === 'battles' && <BattlesView r={room} cube={cube} battle={battle} onPlay={playRound} onSubmit={submitRound} />}
+        {view === 'stats' && <StatsView onBack={() => setView('timer')} />}
+        {view === 'dev' && <DevicesView cube={cube} timer={timer} training={at.training} />}{view === 'cfg' && <SettingsView />}
+      </main>}
+    {a.trash && <Undo key={'session' in a.trash ? a.trash.session.id : a.trash.solve.id} label={'session' in a.trash ? `Sessão "${a.trash.session.name}" excluída` : 'Solve excluído'} onUndo={a.restore} onClose={a.dropTrash} />}
+  </>);
+  function goStats() { setView('stats'); }
+}
+function Undo({ label, onUndo, onClose }: { label: string; onUndo(): void; onClose(): void }) {
+  const close = useRef(onClose); close.current = onClose;
+  useEffect(() => { const t = setTimeout(() => close.current(), 12000); return () => clearTimeout(t); }, []);
+  return <div className="toast" role="status"><span>{label}</span><button className="link" onClick={onUndo}>Desfazer</button><button className="icon" aria-label="Dispensar" onClick={onClose}>✕</button></div>;
 }
 export default function App() { return <AppProvider><Shell /></AppProvider>; }

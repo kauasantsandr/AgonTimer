@@ -22,7 +22,8 @@ There is no linter. `server/` is plain JS and is not covered by `typecheck`. Tes
 ## Architecture rules
 
 - Only `src/services/gan` knows about `gan-web-bluetooth`. Everything else sees normalized events, 54-character facelet strings (Kociemba order, URFDLB) and standard move notation.
-- Device, room and training hooks live in `Shell` (`src/App.tsx`) so connections survive navigation. Views unmount when switching tabs, so state kept in a view is lost.
+- Device, room and attempt hooks live in `Shell` (`src/App.tsx`) so connections and a running solve survive navigation. Views unmount when switching pages, so state kept in a view is lost.
+- Timing rules live in `src/timer/core.ts`, a pure state machine fed by keyboard, GAN timer and cube through `useAttempt`. Don't start, stop or save a timed solve anywhere else. Decisions and conflict cases: `docs/timer.md`.
 - All solves end in `addSolve` (`src/store/AppStore.tsx`), which rejects duplicates. Times are in ms.
 - The running time is drawn with rAF straight to the DOM; do not use `setInterval` or React state for it.
 - `server/rooms.js` snapshots and the types in `src/services/multiplayer.ts` are mirrored by hand; change both together.
@@ -37,7 +38,7 @@ Then load the matching area skill before changing or debugging it; each holds in
 | Area | Skill |
 |---|---|
 | `src/cube`, `src/services/gan`, `useSmartCube`, `useSmartTimer`, `useTraining`, `CubeView` | `smart-cube` |
-| `AppStore`, `lib/`, `useTimer`, `useScramble`, scrambles, settings, localStorage | `solves-data` |
+| `AppStore`, `lib/`, `src/timer`, `useAttempt`, `useScramble`, scrambles, settings, localStorage | `solves-data` |
 | `server/`, `useRoom`, `services/multiplayer.ts`, `BattlesView` | `multiplayer` |
 | Pausing, resuming or compacting long work | `handoff` |
 

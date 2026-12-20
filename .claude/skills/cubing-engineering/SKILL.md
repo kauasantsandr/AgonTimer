@@ -43,33 +43,25 @@ Conteúdo levantado do código em 2026-12-20. Se o código divergir deste texto,
 | Tempo real | socket.io e socket.io-client 4.8.4 | `server/index.js`, `src/services/multiplayer.ts` |
 | Testes | vitest 5.1.2, ambiente node | `tests/` |
 
-- `src/App.tsx`: `Shell` cria os hooks de dispositivo, sala, scramble e treino e troca as views por `useState` (não há roteador).
+- `src/App.tsx`: `Shell` cria os hooks de dispositivo, sala, scramble e tentativa e troca as páginas por `useState` (não há roteador). `TimerPage` junta `panels` (sessão), `timer` (centro) e `widgets`.
+- `src/widgets/registry.tsx`: lista `WIDGETS`. A ordem e a visibilidade ficam em `Settings.widgets`; `layout.ts` tolera dados antigos ou inválidos.
 - `src/store/AppStore.tsx`: contexto React com sessões, solves e ajustes, persistido em localStorage.
 - `src/cube`: lógica pura e `CubeView`. `src/hooks`: ligação com React. `src/lib`: funções puras. `src/views` e `src/components`: telas.
 - `vite.config.ts` exclui `cubing` do pré-bundle e usa workers ES. As opções de `build` e o import dinâmico em `services/scrambles.ts` mantêm o worker de scrambles longe de código com DOM. Não altere nada disso sem gerar um scramble no app compilado: a falha não aparece no build nem nos testes.
 
-## 2. Timer manual (`src/hooks/useTimer.ts`)
+## 2. Timer (`src/timer/core.ts`, `src/hooks/useAttempt.ts`)
 
-Estados: `idle | hold | inspect | run`.
+Um núcleo puro recebe eventos do teclado/toque, do GAN Timer e do cubo: `idle → inspecting → holding → running → done`, mais `review` (resultado aguardando conferência). Estados, fonte do tempo e conflitos estão em `docs/timer.md`.
 
-| De | Evento | Para |
-|---|---|---|
-| `idle` ou `inspect` | `down` | `hold` (guarda o estado anterior) |
-| `hold` vindo de `idle`, com inspeção ligada | `up` | `inspect`, sem exigir tempo mínimo |
-| `hold`, nos demais casos | `up` após ≥ `hold` ms | `run` |
-| `hold`, nos demais casos | `up` antes disso | estado anterior |
-| `run` | `down` | `idle`, chamando `onFinish` |
-| `inspect` | mais de 17 s | `idle`, gravando DNF com tempo 0 |
-
-- Penalidade de inspeção: acima de 15 s é +2, acima de 17 s é DNF.
-- Os botões usam `toggle`, que inicia direto, sem `hold` nem inspeção.
-- O tempo vem de `event.timeStamp`/`performance.now()`; o rAF desenha direto no DOM e também detecta o estouro da inspeção.
-- Com `Settings.entry` em `'type'`, o tempo é digitado (`lib/parseTime.ts`) e gravado com origem `manual`.
-- `TimerView` liga teclado e ponteiro, e bloqueia a entrada manual quando a fase do GAN Timer não é `disconnected`.
+- `step` devolve o mesmo objeto quando o evento não se aplica, e no máximo um registro por transição.
+- `useAttempt` vive no `Shell`, então a tentativa sobrevive à troca de página. Scramble e sessão são capturados no início.
+- O tempo é gravado na parada. A conferência com o cubo vem depois, anexa movimentos atrasados e nunca descarta nem penaliza.
+- `useTimerInput` só existe com a página do Timer aberta. A barra de espaço é sempre do timer, mesmo com um botão focado; com um `<dialog>` aberto, o teclado é ignorado.
+- `TimerDisplay` desenha por rAF só enquanto algo muda; parado, mostra o valor gravado.
 
 ## 3. Smart Cube GAN e movimentos
 
-`connectCube` (`services/gan/cube.ts`) → `useSmartCube` → `CubeTracker` → `CubeUpdate` → `room.forward` e `useTraining.onCube`
+`connectCube` (`services/gan/cube.ts`) → `useSmartCube` → `CubeTracker` → `CubeUpdate` → `room.forward` e `useAttempt.onCube` → `useTraining`
 
 - A conexão assina `events$` e só então pede HARDWARE, BATTERY e FACELETS. Eventos tratados: FACELETS, MOVE, HARDWARE, BATTERY e DISCONNECT.
 - `CubeTracker` usa `(serial - last) & 255`: 0 é duplicado, ≥ 128 é antigo, > 1 indica movimentos perdidos. A perda dispara pedido de FACELETS, limitado a um a cada 500 ms.
@@ -81,18 +73,18 @@ Estados: `idle | hold | inspect | run`.
 
 - **Estado lógico** (`cube/facelets.ts`): string de 54 caracteres. As permutações são calculadas da geometria (`STICKERS`), a mesma usada pelo 3D; mudar uma afeta a outra. Aceita só giros de faces externas.
 - **Orientação física**: não existe no app. A biblioteca emite `GYRO`, mas `connectCube` o ignora. Os centros são fixos no modelo.
-- **3D** (`cube/CubeView.tsx`): 27 cubos com `MeshBasicMaterial`. Cada novo `facelets` apenas recolore os adesivos, sem animar o giro. Arrastar e rolar movem a câmera, não o cubo. Só recebe `facelets` e `height`: mantenha-o sem conhecer Bluetooth ou rede.
+- **3D** (`cube/CubeView.tsx`): 27 cubos com `MeshBasicMaterial`. Cada novo `facelets` apenas recolore os adesivos, sem animar o giro. Arrastar e rolar movem a câmera, não o cubo. Só redesenha quando algo muda. Só recebe `facelets`, `height` e `zoom`: mantenha-o sem conhecer Bluetooth ou rede.
 
 ## 5. GAN Smart Timer
 
-`connectTimer` (`services/gan/timer.ts`) → `reduceTimer` (`timerState.ts`, função pura) → `useSmartTimer` → `useTraining.onGanStopped` → `addSolve`
+`connectTimer` (`services/gan/timer.ts`) → `reduceTimer` (`timerState.ts`, função pura) → `useSmartTimer` → `useAttempt.onGan` → núcleo → `addSolve`
 
 - Fases: `disconnected | idle | hands_on | hands_off | get_set | running | stopped`.
 - `connectTimer` troca o `error` do Subject da biblioteca: um pacote com CRC inválido encerraria a escuta para sempre. `tests/ganTimer.test.ts` prova isso com a biblioteca real; rode-o ao atualizar `gan-web-bluetooth`.
 - `status` é a conexão física, e `reading`, a leitura de eventos. Com a leitura parada, o cronômetro manual é liberado.
 - O tempo oficial é `recordedTime.asTimestamp` do dispositivo. O cronômetro na tela durante `running` é só visual.
 - `save` é emitido apenas ao receber `stopped`, e não se repete para o mesmo tempo já em `stopped`. `addSolve` é a segunda proteção contra duplicados.
-- A inspeção do app não se aplica: o solve é gravado sem penalidade.
+- A inspeção do app se aplica: o espaço a inicia e o aparelho começa o solve. A penalidade usa o horário em que o início chegou ao navegador.
 
 ## 6. Multiplayer
 
@@ -117,11 +109,13 @@ Estados: `idle | hold | inspect | run`.
 | `tests/persistence.test.ts` | gravação concorrente entre abas, migração, dados ilegíveis, falha de cota |
 | `tests/ganTimer.test.ts` | biblioteca GAN real sobre Web Bluetooth simulado, pacotes inválidos |
 | `tests/moveTimes.test.ts` | tempo do solve com horários ausentes ou inválidos |
+| `tests/timerCore.test.ts` | núcleo do timer: três fontes, inspeção, conflitos, sequência aleatória |
+| `tests/widgets.test.ts` | ordem e visibilidade dos widgets |
 | `tests/battle.test.ts` | regras da rodada no cliente e classificação |
 
-Referência em 2026-12-20: 65 testes passando e typecheck limpo.
+Referência em 2026-12-20: 99 testes passando e typecheck limpo.
 
-**Sem teste automatizado:** hooks (inclusive `useTimer` e `useRoom`), views, `CubeView`, `AppStore` (a persistência tem), conexão Bluetooth. O typecheck não cobre `server/`.
+**Sem teste automatizado:** hooks (inclusive `useAttempt` e `useRoom`), views, `CubeView`, `AppStore` (a persistência tem), conexão Bluetooth. O typecheck não cobre `server/`.
 
 ### Antes de declarar concluído
 
@@ -146,18 +140,14 @@ Referência em 2026-12-20: 65 testes passando e typecheck limpo.
 - Timers por cabo P2 (Speed Stacks, QiYi): planejado pelo usuário, sem código.
 
 ### Não comprovado
-- Hardware: o README registra teste só do GAN356 i Carry S (conexão, bateria, movimentos) e do GAN Smart Timer (conexão). Não há registro para "Marcar como resolvido", perda real de movimentos ou gravação de tempo pelo timer físico.
+- Hardware: o README registra teste só do GAN356 i Carry S (conexão, bateria, movimentos) e do GAN Smart Timer (conexão). Não há registro para "Marcar como resolvido", perda real de movimentos ou gravação de tempo pelo timer físico. O roteiro está em `docs/validacao-fisica.md`.
 - GAN356 i4 e GAN16 ui Max não constam na lista da biblioteca 3.0.2.
 - Implantação em produção: não há configuração no repositório.
 
 ### Problemas reproduzidos (app com biblioteca GAN simulada, 2026-12-20)
 - Se o pacote com o tempo final do GAN Timer chegar corrompido, o solve não é gravado; o app só avisa. A biblioteca tem `getRecordedTimes()`, que poderia recuperá-lo, mas isso não foi testado em hardware.
 - Se o primeiro ou o último movimento vier sem horário (recuperado, Gen3/Gen4), o solve é detectado, mas sem tempo, e não é gravado.
-- Se o último movimento do solve se perder, sincronizar não conclui o solve.
-- Espaço logo após clicar no menu, em "+2" ou em "DNF" aciona o botão focado, não o cronômetro.
-- Trocar de aba descarta o timer em andamento, e soltar o ponteiro fora da área o deixa preso em `hold`.
-- Se o GAN Timer terminar de conectar com o timer manual em `run`, não há como parar o manual.
-- Layout: o Histórico estoura em 375 px, e o Timer em cerca de 820 px.
+- Se o último movimento do solve se perder, o solve só é reconhecido ao sincronizar, e fica sem tempo.
 
 ### Vistos na leitura, não reproduzidos
 - `connectCube` não informa um provedor de MAC. Se o navegador não obtiver o MAC por `watchAdvertisements`, a conexão falha, sem entrada manual.

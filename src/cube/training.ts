@@ -12,6 +12,7 @@ const MIN_MOVES = 3;
  */
 export class TrainingMachine {
   phase: Phase = 'idle'; tracker: ScrambleTracker | null = null; result: SolveResult | null = null; private raw: (Stamp & { m: string })[] = [];
+  get length() { return this.raw.length; }
   get moves(): TimedMove[] { const { at } = moveTimes(this.raw); return this.raw.map((x, i) => ({ m: x.m, t: at[i] })); }
   reset() { this.phase = 'idle'; this.tracker = null; this.raw = []; this.result = null; }
   /** Carrega o scramble; o estado atual do cubo é o ponto de partida. */
@@ -36,9 +37,12 @@ export class TrainingMachine {
     }
     return null;
   }
-  /** Ressincronização (FACELETS) ou divergência corrigida. */
-  onFacelets(facelets: string) {
+  /** Ressincronização (FACELETS) ou divergência corrigida. Se o último movimento se perdeu, conclui o solve sem tempo: o instante é desconhecido. */
+  onFacelets(facelets: string): SolveResult | null {
     if (this.phase === 'scrambling' || this.phase === 'ready') { this.tracker!.onState(facelets); this.sync(); }
-    else if (this.phase === 'solving' && isSolved(facelets) && this.raw.length >= MIN_MOVES) { /* aguarda o próximo MOVE; não finaliza sem movimento */ }
+    else if (this.phase === 'solving' && isSolved(facelets) && this.raw.length >= MIN_MOVES) {
+      this.phase = 'solved'; this.result = { ms: null, moves: this.moves, scramble: this.tracker!.scramble }; return this.result;
+    }
+    return null;
   }
 }
