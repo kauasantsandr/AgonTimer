@@ -140,7 +140,7 @@ Referência em 2026-12-20: 99 testes passando e typecheck limpo.
 - Timers por cabo P2 (Speed Stacks, QiYi): planejado pelo usuário, sem código.
 
 ### Não comprovado
-- Hardware: o README registra teste só do GAN356 i Carry S (conexão, bateria, movimentos) e do GAN Smart Timer (conexão). Não há registro para "Marcar como resolvido", perda real de movimentos ou gravação de tempo pelo timer físico. O roteiro está em `docs/validacao-fisica.md`.
+- Hardware: o README registra teste só do GAN356 i Carry S (conexão, bateria, movimentos) e do GAN Smart Timer (conexão). Em 2026-12-20 o usuário confirmou solves com o cubo e o timer juntos, sem erro de contabilização. Não há registro para "Marcar como resolvido", perda real de movimentos, desconexão durante o solve nem cubo sozinho. O roteiro está em `docs/validacao-fisica.md`.
 - GAN356 i4 e GAN16 ui Max não constam na lista da biblioteca 3.0.2.
 - Implantação em produção: não há configuração no repositório.
 

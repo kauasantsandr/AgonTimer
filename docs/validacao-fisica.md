@@ -1,6 +1,6 @@
 # Validação com o GAN356 i Carry S e o GAN Smart Timer
 
-**Situação: pendente.** Nada abaixo foi executado em hardware. Os testes automáticos usam dispositivos simulados e não substituem este roteiro.
+**Situação:** em 2026-12-20, o usuário fez solves com o cubo e o timer juntos (etapa 5) e não houve problema de contabilização. As outras etapas ainda não foram relatadas. Os testes automáticos usam dispositivos simulados e não substituem este roteiro.
 
 Preparação: Chrome ou Edge no computador, `npm run dev:all` e http://localhost:5173. Use uma sessão nova de 3x3. Se algo falhar, anote o passo, o que apareceu na tela e a mensagem do widget Dispositivos.
 

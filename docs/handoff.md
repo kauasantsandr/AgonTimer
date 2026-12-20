@@ -6,7 +6,7 @@ Atualizado: 2026-12-20
 - Sem push, sem reescrever o histórico do Git, sem apagar dados salvos, sem trocar a biblioteca GAN. Não declarar teste físico sem confirmação do usuário.
 
 ## Etapa atual e próximo passo concreto
-Código concluído e commitado localmente. Próximo passo: o usuário executa `docs/validacao-fisica.md` com o GAN356 i Carry S e o GAN Smart Timer. Corrigir o que falhar.
+Código concluído e commitado. O usuário validou solves com o cubo e o timer juntos, sem erro de contabilização, e considera o timer funcional por ora. Restam as outras etapas de `docs/validacao-fisica.md`, quando ele quiser.
 
 ## Decisões
 - Fonte do tempo, estados e conflitos: `docs/timer.md`.
@@ -18,7 +18,7 @@ Código concluído e commitado localmente. Próximo passo: o usuário executa `d
 ## Verificação
 - `npm test`: 99 passaram. `npm run typecheck` e `npm run build`: sem erros.
 - Navegador (Edge, build com dispositivos simulados): teclado, inspeção, sessões, widgets, GAN Timer, cubo, os dois juntos, Battle com duas pessoas e layouts de 360 a 1920 px, sem falhas nem erros de console. Os scripts ficaram fora do repositório.
-- Não executado: hardware real, celular físico, Chrome, duas redes diferentes, deploy.
+- Hardware: solves com cubo e timer juntos confirmados pelo usuário. Não executado: as demais etapas físicas, celular físico, Chrome, duas redes diferentes, deploy.
 
 ## Pendências e riscos
 - `services/gan` não mudou. O único pedido novo ao cubo é um FACELETS após a parada do timer, quando ele ainda não consta como resolvido.
