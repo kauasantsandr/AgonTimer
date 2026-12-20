@@ -27,7 +27,7 @@ Web Bluetooth exige Chrome/Edge em localhost ou HTTPS.
 | GAN356 i Carry, i 3 (Gen2), i Carry 2 (Gen3) | listados pela biblioteca; não testados em hardware |
 | GAN356 i4 | NÃO listado; o seletor (prefixo "GAN") o mostra, mas a conexão pode falhar. Requer teste e possível adaptador próprio |
 | GAN16 ui Max | NÃO listado; mesmo caso |
-| GAN Smart Timer | testado em hardware (conexão) |
+| GAN Smart Timer | testado em hardware (conexão; solves gravados corretamente junto com o i Carry S) |
 | GAN Halo Smart Timer | listado pela biblioteca; não testado em hardware |
 
 ## Treino com Smart Cube
