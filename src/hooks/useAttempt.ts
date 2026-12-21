@@ -7,9 +7,10 @@ import type { useScramble } from './useScramble';
 import { useTraining } from './useTraining';
 import { encodeMoves } from '../lib/moves';
 import { finalState } from '../cube/judge';
+import { startState } from '../cube/cfop';
 import { INSPECTION, methodOf, sourceOf } from '../timer/mode';
 import { INITIAL, step, type Core, type CoreEvent, type Flag, type Result } from '../timer/core';
-const SRC: Record<Result['clock'], Source> = { manual: 'timer', gan: 'gan-timer' };
+const SRC: Record<Result['clock'], Source> = { manual: 'timer', gan: 'gan-timer', cube: 'smart-cube' };
 /** Prazo para o cubo responder ao pedido de estado após a parada. */
 const VERDICT_MS = 1500;
 export type Scr = ReturnType<typeof useScramble> & { /** scramble definido pela sala: não pode ser trocado */ locked: boolean };
@@ -32,7 +33,7 @@ export function useAttempt(p: P) {
   const source = cubeMode ? sourceOf(s) : method === 'keys' && p.ganReady ? 'gan' : 'keys';
   const frozen = core.phase === 'running' || core.review != null;
   const scramble = frozen ? core.scr : p.scr.scramble;
-  const training = useTraining({ scramble, trainable: p.trainable, cubeConnected: p.cube.connected, facelets: p.cube.facelets, gated: cubeMode });
+  const training = useTraining({ scramble, trainable: p.trainable, cubeConnected: p.cube.connected, facelets: p.cube.facelets, gated: cubeMode && source !== 'cube' });
   const T = useRef(training); T.current = training;
   const M = useRef({ cubeMode, source }); M.current = { cubeMode, source };
   /** Calculado no instante do evento, com o estado mais recente do cubo. */
@@ -43,7 +44,8 @@ export function useAttempt(p: P) {
     if (M.current.source === 'gan' && !q.ganReady) return 'timer';
     // Com o GAN Timer pronto, o solve já pode ter começado (giro antes de o pacote de início chegar).
     const armedGan = c.phase === 'holding' && c.clock === 'gan' && c.armed && m.phase === 'solving';
-    return m.phase === 'ready' || armedGan ? null : 'scramble';
+    // Fonte Cubo: o 1º giro do solve já colocou o acompanhamento em `solving` antes de o tempo começar.
+    return m.phase === 'ready' || armedGan || (M.current.source === 'cube' && m.phase === 'solving') ? null : 'scramble';
   };
   const apply = (e: CoreEvent) => {
     const { app, scr } = P_.current, st = app.set, before = ref.current;
@@ -61,8 +63,9 @@ export function useAttempt(p: P) {
     if (b.review === 'checking' && a.review !== 'checking') check();
   };
   const save = (r: Result) => {
-    const m = T.current.machine.current, moves = ref.current.judge && m.length ? encodeMoves(m.moves) : undefined;
-    const added = P_.current.app.addSolve(r.ms, r.pen, r.scr, { src: SRC[r.clock], sid: r.sid, mv: moves });
+    const m = T.current.machine.current, timed = ref.current.judge && m.length ? m.moves : null, moves = timed ? encodeMoves(timed) : undefined;
+    const f0 = timed && final.current ? startState(final.current, timed) : undefined; final.current = null;
+    const added = P_.current.app.addSolve(r.ms, r.pen, r.scr, { src: SRC[r.clock], sid: r.sid, mv: moves, f0 });
     if (added) setLastId(added);
     void P_.current.scr.advance();
   };
@@ -78,7 +81,9 @@ export function useAttempt(p: P) {
       decide(q.facelets);
     }, VERDICT_MS);
   };
-  const decide = (f: string) => { clearTimeout(timer.current); const v = finalState(f); if (v === 'invalid') flag('invalid'); else send({ type: 'judged', at: performance.now(), verdict: v }); };
+  /** Estado final conferido: dele sai o estado inicial gravado para a reconstrução. */
+  const final = useRef<string | null>(null);
+  const decide = (f: string) => { clearTimeout(timer.current); final.current = f; const v = finalState(f); if (v === 'invalid') flag('invalid'); else send({ type: 'judged', at: performance.now(), verdict: v }); };
   const flag = (x: Flag) => { clearTimeout(timer.current); send({ type: 'flag', at: performance.now(), flag: x }); };
   useEffect(() => () => clearTimeout(timer.current), []);
   const at = () => performance.now();
@@ -86,7 +91,12 @@ export function useAttempt(p: P) {
     core, ref, training, scramble, frozen, lastId, method, source, running: core.phase === 'running',
     /** No Cubo Smart, o que impede o início agora (null: pode iniciar). */ block: cubeMode ? block() : null,
     onCube: (e: CubeUpdate) => {
+      const mc = T.current.machine.current, was = mc.phase;
       T.current.onCube(e);
+      if (M.current.source === 'cube' && M.current.cubeMode) {
+        if (was !== 'solving' && mc.phase === 'solving') send({ type: 'cube', at: at(), run: true });
+        else if (was === 'solving' && mc.phase === 'solved') send({ type: 'cube', at: at(), run: false, ms: mc.result?.ms ?? null });
+      }
       if (ref.current.review !== 'checking') return;
       if (e.type === 'disconnect') flag('disconnected'); else if (e.type === 'facelets' && e.facelets) decide(e.facelets);
     },

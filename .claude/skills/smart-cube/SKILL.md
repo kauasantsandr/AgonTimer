@@ -26,10 +26,11 @@ Wired in `Shell`, `src/App.tsx`:
 ## Which device owns the solve
 
 - `useTraining` only follows the cube; `src/timer/core.ts` decides who measures and `useAttempt` saves. See `docs/timer.md`.
-- The cube never measures time. In the Cubo Smart method it gates the start, records the solve moves and sets the penalty from the final state (`cube/judge.ts`); the time comes from the chosen source (keyboard or GAN timer).
+- The cube measures time only with the Cubo Smart source `cube` (core event `cube`: first move after `ready` starts, solved stops, `SolveResult.ms`; without it nothing is saved, note `cube-lost`). Otherwise, in the Cubo Smart method it gates the start, records the solve moves and sets the penalty from the final state (`cube/judge.ts`); the time comes from the chosen source (keyboard or GAN timer).
 - `TrainingMachine.gated` (Cubo Smart): in `ready`, a move is a deviation from the scramble, not a solve start. `start()` is called when the timer starts (or when the GAN timer is armed, because its start packet may arrive after the first move); `unstart()` undoes it if no move happened.
 - On stop, `useAttempt` requests one FACELETS and judges the reply. A disconnected cube, a pending resync after 1.5 s or an impossible state flag the attempt instead of guessing a penalty.
-- `SolveResult.ms` (cube clock) is no longer used for saving.
+- `SolveResult.ms` (cube clock) is used for saving only with the `cube` source.
+- `cube/cfop.ts`: CFOP analysis of a saved solve (stages, OLL/PLL case names, recognition/execution, TPS) from `Solve.f0` (start state, saved by `useAttempt`) and `Solve.mv`. Its OLL/PLL algorithm tables are verified by `tests/cfop.test.ts`.
 
 ## Hardware
 

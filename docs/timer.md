@@ -8,7 +8,7 @@ Código: `src/timer/core.ts` (regras, função pura), `src/timer/mode.ts` (méto
 |---|---|---|
 | Cronômetro | teclado ou toque; o GAN Timer, se estiver conectado | só exibição: 3D e scramble guiado |
 | Digitar tempo | o tempo digitado | só exibição |
-| Cubo Smart (só 3x3) | a fonte do tempo escolhida: Teclado ou Timer Smart | obrigatório: libera o início, registra os giros e define a penalidade |
+| Cubo Smart (só 3x3) | a fonte do tempo escolhida: Teclado, Timer Smart ou Cubo (do 1º giro após o scramble até o cubo ficar resolvido, pelo relógio do cubo) | obrigatório: libera o início, registra os giros e define a penalidade |
 
 - No Cubo Smart, a fonte escolhida é a única que mede. Com Teclado, o GAN Timer conectado é ignorado; com Timer Smart, o teclado não cronometra.
 - A desconexão de um aparelho não muda as escolhas: o app avisa e impede o início até ele voltar.

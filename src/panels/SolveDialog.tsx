@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { Reconstruction } from './Reconstruction';
 import { useApp } from '../store/AppStore';
 import { Dialog } from '../components/Dialog';
 import { fmt, fmtAvg, fmtSolve } from '../lib/format';
@@ -10,10 +11,11 @@ const SRC = { timer: 'Teclado ou toque', manual: 'Tempo digitado', 'gan-timer': 
 export function SolveDialog({ id, onClose }: { id: string; onClose(): void }) {
   const a = useApp(), list = a.session.solves, i = list.findIndex((s) => s.id === id), s = list[i];
   const [text, setText] = useState(s ? fmt(s.t) : ''); const [note, setNote] = useState(s?.c ?? '');
+  const moves = useMemo(() => decodeMoves(s?.mv), [s?.mv]);
   if (!s) return null;
-  const parsed = parseTime(text), changed = text !== fmt(s.t), moves = decodeMoves(s.mv), upTo = list.slice(Math.max(0, i - 99), i + 1);
+  const parsed = parseTime(text), changed = text !== fmt(s.t), upTo = list.slice(Math.max(0, i - 99), i + 1);
   const close = () => { if (note !== s.c) a.patchSolve(id, { c: note }); onClose(); };
-  return (<Dialog title={`Solve ${i + 1}`} onClose={close}>
+  return (<Dialog title={`Solve ${i + 1}`} wide={moves.length > 0} onClose={close}>
     <div className="solve-t">{fmtSolve(s)}</div>
     <div className="row">
       <div className="seg" role="group" aria-label="Penalidade">{([[0, 'Sem penalidade'], [2, '+2'], ['DNF', 'DNF']] as const).map(([p, l]) => <button key={l} className={s.pen === p ? 'on' : ''} aria-pressed={s.pen === p} onClick={() => a.patchSolve(id, { pen: p })}>{l}</button>)}</div>
@@ -30,6 +32,6 @@ export function SolveDialog({ id, onClose }: { id: string; onClose(): void }) {
       <div><dt>Medido por</dt><dd>{SRC[s.src ?? 'timer']}</dd></div><div><dt>Data</dt><dd>{new Date(s.ts).toLocaleString('pt-BR')}</dd></div>
       {moves.length > 0 && <div><dt>Movimentos</dt><dd>{moves.length}{s.t > 0 ? ` · ${(moves.length / (s.t / 1000)).toFixed(2)} por segundo` : ''}</dd></div>}
     </dl>
-    {moves.length > 0 && <details><summary>Ver movimentos</summary><div className="mono wrap">{moves.map((m) => m.m).join(' ')}</div></details>}
+    {moves.length > 0 && <Reconstruction solve={s} moves={moves} />}
   </Dialog>);
 }

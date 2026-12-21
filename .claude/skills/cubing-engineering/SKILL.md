@@ -51,7 +51,7 @@ Conteúdo levantado do código em 2026-12-20. Se o código divergir deste texto,
 
 ## 2. Timer (`src/timer`, `src/hooks/useAttempt.ts`)
 
-Um núcleo puro (`core.ts`) recebe eventos do teclado/toque e do GAN Timer: `idle → holding → running → done`, mais `review` (`checking`, `flagged`). Métodos por sessão (`mode.ts`): Cronômetro, Digitar tempo e Cubo Smart, que tem fonte do tempo própria (Teclado ou Timer Smart). Estados, regras e conflitos em `docs/timer.md`.
+Um núcleo puro (`core.ts`) recebe eventos do teclado/toque e do GAN Timer: `idle → holding → running → done`, mais `review` (`checking`, `flagged`). Métodos por sessão (`mode.ts`): Cronômetro, Digitar tempo e Cubo Smart, que tem fonte do tempo própria (Teclado, Timer Smart ou Cubo). Estados, regras e conflitos em `docs/timer.md`.
 
 - `step` devolve o mesmo objeto quando o evento não se aplica, e no máximo um registro por transição.
 - `Config.blocked` impede o início; no Cubo Smart, vale enquanto o cubo estiver desconectado ou o scramble não estiver conferido. A fonte que não foi escolhida é ignorada.

@@ -101,3 +101,10 @@ table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:8px 6px;
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .flaghelp{box-sizing:border-box;border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin:10px 0;max-width:min(68ch,100%);font-size:13px}.flaghelp ol{margin:6px 0 8px;padding-left:18px}.flaghelp li{margin:2px 0}
 .flagurl{display:flex;gap:6px}.flagurl input{flex:1;min-width:0;font:12px var(--mono)}
+.recon{display:flex;flex-direction:column;gap:12px;margin-top:8px}
+.recon-bar{display:flex;height:14px;border-radius:4px;overflow:hidden;gap:2px}.recon-bar span{position:relative;min-width:3px}.recon-bar i{position:absolute;inset:0 auto 0 0;background:rgba(0,0,0,.35)}
+.rb-cross{background:#7c8cff}.rb-p1{background:#3ddc97}.rb-p2{background:#2fbf82}.rb-p3{background:#24a36e}.rb-p4{background:#1a875a}.rb-oll{background:#ffc857}.rb-pll{background:#ff6b6b}
+.recon-t{width:100%;border-collapse:collapse;font:13px var(--mono)}.recon-t th{text-align:left;color:var(--mut);font-weight:500}.recon-t td,.recon-t th{padding:5px 6px;border-bottom:1px solid var(--line)}
+.recon-t .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+.recon-txt{margin:8px 0;user-select:text;-webkit-user-select:text}
+.replay{display:flex;flex-direction:column;gap:8px}

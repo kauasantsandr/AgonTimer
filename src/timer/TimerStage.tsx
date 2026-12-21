@@ -16,11 +16,13 @@ const VERDICT = { solved: 'Cubo resolvido: sem penalidade.', one: '+2: o cubo te
 /** O que está acontecendo agora, em uma frase. */
 function status(at: Attempt, gan: boolean, typing: boolean): string {
   const c = at.core, t = at.training, cube = at.method === 'cube', keys = at.source === 'keys';
+  if (c.phase === 'running' && c.clock === 'cube') return `Cronometrando pelo cubo: para quando ele ficar resolvido · ${t.solveMoves} movimentos · Esc cancela`;
   if (c.phase === 'running') return c.clock === 'gan' ? `Cronometrando no GAN Timer${cube ? ` · ${t.solveMoves} movimentos` : ''}` : `Toque ou aperte qualquer tecla para parar${cube ? ` · ${t.solveMoves} movimentos` : ''}`;
   if (c.phase === 'holding') return c.clock === 'gan' ? (c.armed ? 'Pronto: solte as mãos para iniciar' : 'Mãos no GAN Timer') : INSPECTION && c.inspAt == null ? 'Solte para iniciar a inspeção' : 'Solte quando ficar verde';
   if (c.phase === 'inspecting') return gan ? 'Inspeção: inicie pelo GAN Timer' : 'Inspeção: segure e solte para iniciar';
   if (c.review === 'checking') return 'Conferindo o estado final do cubo…';
   if (c.review === 'flagged') return `Não foi possível conferir o resultado: ${FLAG[c.flag!]}. Escolha a penalidade de ${fmt(c.ms)}, ou descarte.`;
+  if (c.note === 'cube-lost') return 'O cubo perdeu o horário do último giro: o tempo não pôde ser medido e nada foi gravado.';
   if (c.note === 'gan-lost') return 'O GAN Timer desconectou durante o solve. Nada foi gravado.';
   const why = (s: string) => (c.note === 'blocked' ? 'Não dá para iniciar: ' + s.charAt(0).toLowerCase() + s.slice(1) : s);
   if (cube) {
@@ -29,6 +31,7 @@ function status(at: Attempt, gan: boolean, typing: boolean): string {
     if (c.phase === 'done' && c.judge && c.verdict && !c.note && t.phase === 'scrambling' && t.progress === 0 && t.status === 'ok') return `${VERDICT[c.verdict]} Faça o próximo scramble.`;
     if (t.phase === 'scrambling') return why(t.status === 'wrong' ? `Movimento incorreto. Desfaça: ${t.undo.join(' ')}` : t.status === 'half' ? 'Complete o giro de 180°.' : t.status === 'unknown' ? 'O estado do cubo não corresponde ao scramble. Sincronize ou recomece daqui.' : 'Faça o scramble no cubo.');
     if (t.phase !== 'ready') return why('Aguardando o estado do cubo…');
+    if (at.source === 'cube') return 'Scramble conferido: o tempo começa no primeiro giro';
     return keys ? 'Scramble conferido: segure e solte espaço, ou a tela, para iniciar' : 'Scramble conferido: inicie pelo GAN Timer';
   }
   if (t.phase === 'scrambling') return t.status === 'wrong' ? `Movimento incorreto. Desfaça: ${t.undo.join(' ')}` : 'Faça o scramble no cubo';
@@ -77,7 +80,7 @@ export function TimerStage({ at, scr, timer }: { at: Attempt; scr: Scr; timer: R
       <div className="row center">
         <select aria-label="Método" value={at.method} onChange={(e) => { blur(e); a.setTiming({ method: e.target.value as 'keys' | 'type' | 'cube' }); }}>
           <option value="keys">Cronômetro</option><option value="type">Digitar tempo</option>{usesSmartCube(a.session.event) && <option value="cube">Cubo Smart</option>}</select>
-        {at.method === 'cube' && <label className="k inline">Fonte do tempo <select aria-label="Fonte do tempo" value={at.source} onChange={(e) => { blur(e); a.setTiming({ clock: e.target.value as 'keys' | 'gan' }); }}><option value="keys">Teclado</option><option value="gan">Timer Smart</option></select></label>}
+        {at.method === 'cube' && <label className="k inline">Fonte do tempo <select aria-label="Fonte do tempo" value={at.source} onChange={(e) => { blur(e); a.setTiming({ clock: e.target.value as 'keys' | 'gan' | 'cube' }); }}><option value="keys">Teclado</option><option value="gan">Timer Smart</option><option value="cube">Cubo (1º giro até resolver)</option></select></label>}
       </div>
     </div>
   </section>);

@@ -10,7 +10,7 @@ export type Trash = { solve: Solve; sid: string } | { session: Session };
 interface Ctx extends Data {
   session: Session; /** última exclusão, que pode ser desfeita */ trash: Trash | null;
   /** Retorna o id gravado, ou null se for duplicado (evento repetido do dispositivo) ou se o tempo for inválido. `sid`: sessão de destino (padrão: a atual). */
-  addSolve(t: number, pen: Penalty, scr: string, extra?: { src?: Source; mv?: string; sid?: string }): string | null;
+  addSolve(t: number, pen: Penalty, scr: string, extra?: { src?: Source; mv?: string; f0?: string; sid?: string }): string | null;
   patchSolve(id: string, p: Partial<Solve>): void; removeSolve(id: string): void; restore(): void; dropTrash(): void;
   /** Método e fonte do tempo da sessão atual. */ setTiming(p: Pick<Session, 'method' | 'clock'>): void;
   newSession(name: string, event: string): void; renameSession(name: string): void; selectSession(id: string): void; removeSession(id: string): void;
@@ -45,7 +45,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const to = p.sessions.find((s) => s.id === extra?.sid) ?? current(p);
       // O núcleo do timer já garante um registro por tentativa manual; a trava existe para eventos repetidos de dispositivos.
       if (src !== 'timer' && isDuplicate([...to.solves, ...recent.current], { t, scr, src }, now)) return null;
-      const solve: Solve = { id: uid(), t, pen, scr, c: '', ts: now, src, ...(extra?.mv ? { mv: extra.mv } : {}) };
+      const solve: Solve = { id: uid(), t, pen, scr, c: '', ts: now, src, ...(extra?.mv ? { mv: extra.mv } : {}), ...(extra?.f0 ? { f0: extra.f0 } : {}) };
       recent.current.push(solve); store.own(solve.id); patchSession((s) => ({ ...s, solves: [...s.solves, solve] }), to.id); return solve.id;
     },
     patchSolve: (id, p) => commit((x) => ({ ...x, sessions: x.sessions.map((s) => (s.solves.some((y) => y.id === id) ? { ...s, solves: s.solves.map((y) => (y.id === id ? { ...y, ...p } : y)) } : s)) })),

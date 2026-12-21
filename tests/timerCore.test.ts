@@ -80,3 +80,19 @@ it('eventos aleatórios: no máximo um registro por início, sempre válido', ()
   }
   expect(starts).toBeGreaterThan(100); expect(recs).toBeGreaterThan(20);
 });
+
+describe('Cubo Smart com o próprio cubo como fonte do tempo', () => {
+  const SRC: Partial<Config> = { judge: true, source: 'cube' }, cube = (run: boolean, at: number, ms?: number | null): CoreEvent => ({ type: 'cube', at, run, ms });
+  it('1º giro inicia, cubo resolvido para com o tempo do cubo e a conferência grava', () => {
+    const { s, rec } = run([cube(true, 100), press(500), cube(false, 9000, 8765.4), judged('solved')], SRC);
+    expect(rec).toEqual([{ ms: 8765, pen: 0, clock: 'cube', scr: 'R U', sid: 's1' }]); expect(s.phase).toBe('done');
+  });
+  it('teclado e GAN Timer não medem; bloqueado não inicia; Esc cancela; sem horário não grava', () => {
+    expect(run([press(0), release(400)], SRC).s.phase).toBe('idle');
+    expect(run([gan('running', 0)], SRC).s.phase).toBe('idle');
+    expect(run([cube(true, 0)], { ...SRC, blocked: true }).s.phase).toBe('idle');
+    expect(run([cube(true, 0), ev('cancel')], SRC).s.phase).toBe('idle');
+    const lost = run([cube(true, 0), cube(false, 5000, null)], SRC); expect(lost.rec).toEqual([]); expect(lost.s.note).toBe('cube-lost');
+    expect(run([cube(true, 0)], { judge: true }).s.phase).toBe('idle'); // fonte Teclado: o cubo não mede
+  });
+});

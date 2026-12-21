@@ -1,10 +1,11 @@
 export type Penalty = 0 | 2 | 'DNF';
 export type Source = 'timer' | 'manual' | 'gan-timer' | 'smart-cube';
 /** src: origem da medição (padrão 'timer'; 'manual' = tempo digitado); mv: movimentos do Smart Cube no formato "R@0 U'@120" (ms desde o 1º movimento). */
-export interface Solve { id: string; t: number; pen: Penalty; scr: string; c: string; ts: number; src?: Source; mv?: string }
+export interface Solve { id: string; t: number; pen: Penalty; scr: string; c: string; ts: number; src?: Source; mv?: string;
+  /** Smart Cube: estado (54 facelets) antes do 1º giro, para a reconstrução */ f0?: string }
 export interface Session { id: string; name: string; event: string; solves: Solve[];
   /** método de medição desta sessão (padrão: Settings.entry, depois o cronômetro) */ method?: 'keys' | 'type' | 'cube';
-  /** fonte do tempo no método Cubo Smart (padrão: teclado) */ clock?: 'keys' | 'gan' }
+  /** fonte do tempo no método Cubo Smart (padrão: teclado) */ clock?: 'keys' | 'gan' | 'cube' }
 export interface Settings { theme: 'dark' | 'light'; insp: boolean; hold: number; name: string; serverUrl: string; cubeAuto?: boolean; /** entrada manual: teclado/toque (padrão) ou digitação */ entry?: 'keys' | 'type';
   /** duração da inspeção em s (padrão 15) */ inspS?: number; /** esconder painéis durante o solve (padrão sim) */ focus?: boolean;
   /** painéis laterais abertos no desktop (padrão sim) */ left?: boolean; right?: boolean;
