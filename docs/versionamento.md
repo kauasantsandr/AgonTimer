@@ -24,7 +24,12 @@ A versão marca um marco de desenvolvimento ou distribuição. Não suba a cada 
 
 ## CHANGELOG
 
-- Durante o trabalho, registre cada mudança relevante em `## [Não lançado]`, na seção certa: Added, Changed, Fixed, Removed ou Known Issues.
+- Durante o trabalho, registre cada mudança relevante em `## [Não lançado]`, em uma destas seções:
+  - `### Major changes`: funcionalidades novas ou mudanças que a pessoa percebe de cara.
+  - `### Minor changes`: ajustes, correções, remoções e mudanças de texto.
+  - `### Known Issues`: problemas conhecidos e validações pendentes.
+- Uma funcionalidade é uma entrada só: junte tudo o que mudou nela em um item, em vez de listar cada detalhe.
+- As versões até a 1.0.0-beta.3 usam as seções antigas (Added, Changed, Fixed, Removed); não as reescreva.
 - Ao lançar, renomeie esse bloco para `## [X.Y.Z-…] - AAAA-MM-DD`, crie um `## [Não lançado]` vazio acima dele e atualize os links no fim do arquivo.
 - Não reescreva entradas de versões já lançadas. Uma correção posterior entra na versão seguinte.
 - Registre apenas o que está no código. Compatibilidade com aparelho só com teste em hardware.
@@ -37,6 +42,6 @@ A versão marca um marco de desenvolvimento ou distribuição. Não suba a cada 
 4. Commit: `git commit -am "Versão 1.0.0-beta.2"`.
 5. Tag anotada local: `git tag -a v1.0.0-beta.2 -m "CUBING 1.0.0-beta.2"`.
 6. Depois de revisar, publique: `git push origin main` e `git push origin v1.0.0-beta.2`.
-7. No GitHub, crie a release a partir da tag. Marque "Set as a pre-release" para beta e rc. A descrição pode copiar a seção da versão no CHANGELOG (novidades, correções e problemas conhecidos). Com o `gh`: `gh release create v1.0.0-beta.2 --prerelease --title "CUBING 1.0.0-beta.2" --notes-file <arquivo com a seção>`.
+7. No GitHub, crie a release a partir da tag. Marque "Set as a pre-release" para beta e rc. A descrição copia a seção da versão no CHANGELOG, com Major changes, Minor changes e Known Issues. Com o `gh`: `gh release create v1.0.0-beta.2 --prerelease --title "CUBING 1.0.0-beta.2" --notes-file <arquivo com a seção>`.
 
 Tags seguem o formato `vX.Y.Z[-pré]`, por exemplo `v1.0.0-beta.2`. Uma tag publicada não é movida nem apagada: um erro se corrige com uma versão nova.
