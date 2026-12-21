@@ -28,3 +28,14 @@ export function summary(solves: Solve[]): Summary {
     avg: Object.fromEntries(AVERAGES.map((n) => { const s = aoSeries(solves, n); return [n, { now: s.at(-1) ?? null, best: lowest(s) }]; })),
   };
 }
+/** Os N solves de uma média: a atual (os últimos N) ou a melhor da sessão (a primeira, em caso de empate). Antes de haver N solves, null. */
+export function aoWindow(solves: Solve[], n: number, which: 'now' | 'best'): { from: number; value: number } | null {
+  const s = aoSeries(solves, n); let end = s.length - 1;
+  if (which === 'best') { end = -1; s.forEach((v, i) => { if (v != null && (end < 0 || v < s[end]!)) end = i; }); }
+  return end < 0 || s[end] == null ? null : { from: end - n + 1, value: s[end]! };
+}
+/** Posições, dentro da janela, que a média WCA descarta: os k melhores e os k piores. Empate (não muda o valor): entre os melhores sai o mais antigo; entre os piores, o mais recente. */
+export function trimmed(win: Solve[]): Set<number> {
+  const n = win.length, k = Math.ceil(n * 0.05), order = win.map((s, i) => [val(s), i] as const).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  return new Set([...order.slice(0, k), ...order.slice(n - k)].map(([, i]) => i));
+}

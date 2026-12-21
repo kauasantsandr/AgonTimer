@@ -10,7 +10,7 @@ import { ScrambleTrack } from '../components/ScrambleTrack';
 import { TimerDisplay } from './TimerDisplay';
 import { useTimerInput } from './useTimerInput';
 import { INSPECTION } from './mode';
-const BLOCK = { cube: 'Conecte o Smart Cube para usar o Cubo Smart.', timer: 'Conecte o GAN Smart Timer, ou mude a fonte do tempo para Teclado.', scramble: '' };
+const BLOCK = { cube: 'Conecte o Smart Cube para usar o Cubo Smart.', timer: 'Conecte o Smart Timer, ou mude a fonte do tempo para Teclado.', scramble: '' };
 const FLAG = { disconnected: 'o cubo desconectou', sync: 'o cubo não confirmou o estado final', invalid: 'o cubo informou um estado impossível' };
 const VERDICT = { solved: 'Cubo resolvido: sem penalidade.', one: '+2: o cubo terminou a uma rotação de face de resolvido.', far: 'DNF: o cubo terminou a mais de uma rotação de face de resolvido.' };
 /** Guia do scramble no cubo, no modelo do ONCUBE Timer. */
@@ -25,13 +25,13 @@ function scrambleMsg(t: Attempt['training']): string {
 function status(at: Attempt, gan: boolean, typing: boolean): string {
   const c = at.core, t = at.training, cube = at.method === 'cube', keys = at.source === 'keys';
   if (c.phase === 'running' && c.clock === 'cube') return `Cronometrando pelo cubo: para quando ele ficar resolvido · ${t.solveMoves} movimentos · Esc cancela`;
-  if (c.phase === 'running') return c.clock === 'gan' ? `Cronometrando no GAN Timer${cube ? ` · ${t.solveMoves} movimentos` : ''}` : `Toque ou aperte qualquer tecla para parar${cube ? ` · ${t.solveMoves} movimentos` : ''}`;
-  if (c.phase === 'holding') return c.clock === 'gan' ? (c.armed ? 'Pronto: solte as mãos para iniciar' : 'Mãos no GAN Timer') : INSPECTION && c.inspAt == null ? 'Solte para iniciar a inspeção' : 'Solte quando ficar verde';
-  if (c.phase === 'inspecting') return gan ? 'Inspeção: inicie pelo GAN Timer' : 'Inspeção: segure e solte para iniciar';
+  if (c.phase === 'running') return c.clock === 'gan' ? `Cronometrando no Smart Timer${cube ? ` · ${t.solveMoves} movimentos` : ''}` : `Toque ou aperte qualquer tecla para parar${cube ? ` · ${t.solveMoves} movimentos` : ''}`;
+  if (c.phase === 'holding') return c.clock === 'gan' ? (c.armed ? 'Pronto: solte as mãos para iniciar' : 'Mãos no Smart Timer') : INSPECTION && c.inspAt == null ? 'Solte para iniciar a inspeção' : 'Solte quando ficar verde';
+  if (c.phase === 'inspecting') return gan ? 'Inspeção: inicie pelo Smart Timer' : 'Inspeção: segure e solte para iniciar';
   if (c.review === 'checking') return 'Conferindo o estado final do cubo…';
   if (c.review === 'flagged') return `Não foi possível conferir o resultado: ${FLAG[c.flag!]}. Escolha a penalidade de ${fmt(c.ms)}, ou descarte.`;
   if (c.note === 'cube-lost') return 'O cubo perdeu o horário do último giro: o tempo não pôde ser medido e nada foi gravado.';
-  if (c.note === 'gan-lost') return 'O GAN Timer desconectou durante o solve. Nada foi gravado.';
+  if (c.note === 'gan-lost') return 'O Smart Timer desconectou durante o solve. Nada foi gravado.';
   const why = (s: string) => (c.note === 'blocked' ? 'Não dá para iniciar: ' + s.charAt(0).toLowerCase() + s.slice(1) : s);
   if (cube) {
     if (at.block && at.block !== 'scramble') return why(BLOCK[at.block]);
@@ -40,11 +40,11 @@ function status(at: Attempt, gan: boolean, typing: boolean): string {
     if (t.phase === 'scrambling') return why(scrambleMsg(t));
     if (t.phase !== 'ready') return why('Aguardando o estado do cubo…');
     if (at.source === 'cube') return 'Scramble conferido: o tempo começa no primeiro giro';
-    return keys ? 'Scramble conferido: segure e solte espaço, ou a tela, para iniciar' : 'Scramble conferido: inicie pelo GAN Timer';
+    return keys ? 'Scramble conferido: segure e solte espaço, ou a tela, para iniciar' : 'Scramble conferido: inicie pelo Smart Timer';
   }
   if (t.phase === 'scrambling') return scrambleMsg(t);
   if (typing) return 'Digite e tecle Enter. 1234 = 12.34 · 10234 = 1:02.34';
-  if (gan) return 'Coloque as mãos no GAN Timer';
+  if (gan) return 'Coloque as mãos no Smart Timer';
   return 'Segure e solte espaço, ou a tela, para iniciar';
 }
 export function TimerStage({ at, scr, timer }: { at: Attempt; scr: Scr; timer: ReturnType<typeof useSmartTimer> }) {

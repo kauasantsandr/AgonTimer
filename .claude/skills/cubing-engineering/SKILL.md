@@ -115,9 +115,10 @@ Um núcleo puro (`core.ts`) recebe eventos do teclado/toque e do GAN Timer: `idl
 | `tests/judge.test.ts` | estado final do cubo → penalidade, estados impossíveis |
 | `tests/widgets.test.ts` | ordem e visibilidade dos widgets |
 | `tests/battle.test.ts` | regras da rodada no cliente e classificação |
+| `tests/share.test.ts` | janela da média atual e da melhor, solves descartados, textos para copiar |
 | `tests/ganCube.test.ts` | conexão do cubo com a biblioteca real e cubo Gen2 simulado: MAC pelo System ID, leitura errada descartada, caminho por anúncios intacto, mensagens de erro |
 
-Referência em 2026-12-20: 121 testes passando e typecheck limpo.
+Referência em 2026-12-21: 148 testes passando e typecheck limpo.
 
 **Sem teste automatizado:** hooks (inclusive `useAttempt` e `useRoom`), views, `CubeView`, `AppStore` (a persistência tem), conexão Bluetooth. O typecheck não cobre `server/`.
 

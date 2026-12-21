@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { analyze, STAGE_LABEL } from '../cube/cfop';
 import { decodeMoves } from '../lib/moves';
 import { startOf, caseName } from '../panels/Reconstruction';
@@ -12,7 +12,6 @@ import { SOLVED, applyAlg } from '../cube/facelets';
 import { fmt, fmtAvg, fmtSolve } from '../lib/format';
 import { summary } from '../lib/stats';
 import { usesSmartCube } from '../services/scrambles';
-import { ScrambleTrack } from '../components/ScrambleTrack';
 import { ScrambleDraw } from '../components/ScrambleDraw';
 import { EvolutionChart } from '../components/Chart';
 /** O que um widget pode usar. Os dados continuam no Shell: ocultar um widget não desconecta nem interrompe nada. */
@@ -20,13 +19,6 @@ export interface WidgetCtx { at: Attempt; scr: Scr; cube: ReturnType<typeof useS
 /** Para criar um widget, acrescente-o a WIDGETS. `big`: exibido ampliado numa janela. */
 export interface WidgetDef { id: string; title: string; about: string; body(p: { ctx: WidgetCtx; big: boolean }): ReactNode }
 
-function ScrambleBody({ ctx: { at, scr }, big }: { ctx: WidgetCtx; big: boolean }) {
-  const [copied, setCopied] = useState(''); const free = !scr.locked && !scr.loading && !at.frozen;
-  const copy = async () => { try { await navigator.clipboard.writeText(at.scramble); setCopied('Copiado'); } catch { setCopied('Sem permissão'); } setTimeout(() => setCopied(''), 1500); };
-  return (<div className={big ? 'w-scr big' : 'w-scr'}><ScrambleTrack at={at} scr={scr} />
-    <div className="row tight"><button className="btn" disabled={!at.scramble} onClick={copy}>{copied || 'Copiar'}</button>{!scr.locked && <><button className="btn" disabled={!free || !scr.hasPrev} onClick={scr.prev}>Anterior</button><button className="btn" disabled={!free} onClick={scr.next}>Próximo</button></>}</div>
-  </div>);
-}
 function CubeBody({ ctx: { at, cube }, big }: { ctx: WidgetCtx; big: boolean }) {
   const { session } = useApp(), ok = usesSmartCube(session.event), live = cube.status === 'connected' && ok;
   const preview = useMemo(() => (at.scramble ? applyAlg(SOLVED, at.scramble) : null), [at.scramble]);
@@ -49,7 +41,7 @@ function DevicesBody({ ctx: { cube, timer, openDevices } }: { ctx: WidgetCtx }) 
       (cube.needsFlag ? undefined : cube.error) ?? (cube.lost ? 'A conexão caiu. Conecte de novo.' : on && cube.battery != null && cube.battery <= 15 ? 'Bateria baixa' : SYNC[cube.sync] || undefined),
       on ? <button className="btn" onClick={cube.disconnect}>Desconectar</button> : <button className="btn" disabled={!bt || cube.status === 'connecting'} onClick={cube.connect}>Conectar</button>)}
     {cubeEvent && cube.needsFlag && <FlagHelp compact />}
-    {row(timer.name, ton ? (timer.reading ? `Conectado${GAN[timer.view.phase] ? ' · ' + GAN[timer.view.phase] : ''}` : 'Pareado, sem leitura') : label(timer.status), ton && !timer.reading ? 'bad' : state(timer.status, timer.lost),
+    {row(ton ? timer.name : 'Smart Timer', ton ? (timer.reading ? `Conectado${GAN[timer.view.phase] ? ' · ' + GAN[timer.view.phase] : ''}` : 'Pareado, sem leitura') : label(timer.status), ton && !timer.reading ? 'bad' : state(timer.status, timer.lost),
       timer.error ?? (timer.lost ? 'A conexão caiu. Conecte de novo.' : timer.warning),
       ton ? <button className="btn" onClick={timer.disconnect}>Desconectar</button> : <button className="btn" disabled={!bt || timer.status === 'connecting'} onClick={timer.connect}>Conectar</button>)}
     {!bt && <p className="k">Este navegador não tem Web Bluetooth. Use Chrome ou Edge.</p>}
@@ -87,9 +79,8 @@ function InfoBody({ big }: { big: boolean }) {
   return (<><dl className="facts mini">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>{big && <EvolutionChart solves={session.solves} />}</>);
 }
 export const WIDGETS: WidgetDef[] = [
-  { id: 'scramble', title: 'Scramble', about: 'Scramble atual, com cópia e progresso do cubo', body: (p) => <ScrambleBody {...p} /> },
   { id: 'cube', title: 'Cubo / desenho do scramble', about: 'Cubo ao vivo no 3x3, ou o desenho do scramble em qualquer modalidade', body: (p) => <CubeBody {...p} /> },
-  { id: 'devices', title: 'Dispositivos', about: 'Smart Cube (só no 3x3) e GAN Smart Timer ou Halo', body: (p) => <DevicesBody ctx={p.ctx} /> },
+  { id: 'devices', title: 'Dispositivos', about: 'Smart Cube (só no 3x3) e Smart Timer', body: (p) => <DevicesBody ctx={p.ctx} /> },
   { id: 'live', title: 'Solve ao vivo', about: 'Cubo Smart: giros e TPS durante a solve, e o resultado com as fases do CFOP', body: (p) => <LiveBody ctx={p.ctx} /> },
   { id: 'info', title: 'Resumo da sessão', about: 'Números principais; ampliado, mostra o gráfico', body: (p) => <InfoBody big={p.big} /> },
 ];

@@ -6,6 +6,13 @@ Novas versões entram no topo. Não reescreva entradas de versões já publicada
 
 ## [Não lançado]
 
+### Major changes
+- Detalhes das médias e do single: na tabela da sessão, o tempo e cada média (Ao5, Ao12, Ao50, Ao100, atual e melhor) abrem um modal. O da média mostra o valor, os solves com scramble (os descartados pela WCA entre parênteses), um gráfico de barras, melhor, pior, média simples e desvio padrão, e copia no estilo do csTimer. O do solve tem rodapé fixo com "Copiar tempo" (tempo e scramble) e, no Smart Cube, "Copiar com reconstrução"; solves sem Smart Cube ganham o desenho do scramble.
+
+### Minor changes
+- Widget Scramble removido: o scramble já aparece no timer.
+- Textos genéricos para aparelhos de outras marcas: "Smart Timer" e "Smart Cube" antes de conectar e nas mensagens do timer; o modelo real aparece depois de conectar.
+
 ## [1.0.0-beta.3] - 2026-12-21
 
 ### Changed

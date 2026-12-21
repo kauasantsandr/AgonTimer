@@ -16,8 +16,7 @@ export function Reconstruction({ solve, moves }: { solve: Solve; moves: TimedMov
   const a = useMemo(() => analyze(start, moves), [start, moves]);
   const states = useMemo(() => { const out = [start]; for (const m of moves) out.push(applyMove(out.at(-1)!, m.m) ?? out.at(-1)!); return out; }, [start, moves]);
   if (!a) return <p className="status">Os giros deste solve não puderam ser analisados.</p>;
-  const total = moves.at(-1)?.t ?? 0, secs = solve.t / 1000;
-  const text = [a.hold && `${a.hold} // cruz ${COLOR[a.cross]} embaixo`, ...a.stages.map((s) => `${s.moves.join(' ')} // ${STAGE_LABEL[s.key]}${s.case && s.case !== 'skip' ? ` (${s.case})` : s.case === 'skip' ? ' (pulou)' : ''}`)].filter(Boolean).join('\n');
+  const total = moves.at(-1)?.t ?? 0, secs = solve.t / 1000, text = textOf(a);
   return (<section className="recon">
     <dl className="facts">
       <div><dt>Cruz</dt><dd>{COLOR[a.cross]}</dd></div>
@@ -37,11 +36,14 @@ export function Reconstruction({ solve, moves }: { solve: Solve; moves: TimedMov
     {!a.complete && <p className="status">O cubo não terminou resolvido: as fases param na última concluída.</p>}
     <details><summary>Reconstrução em texto</summary>
       <pre className="mono wrap recon-txt">{text}</pre>
-      <button className="btn" onClick={() => void navigator.clipboard?.writeText(`${solve.scr}\n\n${text}`)}>Copiar com o scramble</button>
     </details>
     <Replay states={states} moves={moves} />
   </section>);
 }
+type Analysis = NonNullable<ReturnType<typeof analyze>>;
+const textOf = (a: Analysis) => [a.hold && `${a.hold} // cruz ${COLOR[a.cross]} embaixo`, ...a.stages.map((s) => `${s.moves.join(' ')} // ${STAGE_LABEL[s.key]}${s.case && s.case !== 'skip' ? ` (${s.case})` : s.case === 'skip' ? ' (pulou)' : ''}`)].filter(Boolean).join('\n');
+/** Reconstrução em texto, uma fase por linha; null se os giros não puderem ser analisados. */
+export function reconText(solve: Solve, moves: TimedMove[]): string | null { const a = analyze(startOf(solve, moves), moves); return a ? textOf(a) : null; }
 export const caseName = (c?: string | null) => (c === 'skip' ? 'pulou' : c ? c : c === null ? '?' : '–');
 /** Replay no tempo real dos giros, com velocidade ajustável. Só troca o estado a cada giro. */
 function Replay({ states, moves }: { states: string[]; moves: TimedMove[] }) {

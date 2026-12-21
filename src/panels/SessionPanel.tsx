@@ -1,10 +1,11 @@
 import { memo, useEffect, useMemo, useState } from 'react';
 import { useApp } from '../store/AppStore';
 import { EVENTS } from '../services/scrambles';
-import { fmt, fmtAvg, fmtSolve } from '../lib/format';
+import { fmt, fmtAvg, fmtSolve, val } from '../lib/format';
 import { AVERAGES, aoSeries, summary } from '../lib/stats';
 import { Ask, type Question } from '../components/Dialog';
 import { SolveDialog } from './SolveDialog';
+import { AverageDialog } from './AverageDialog';
 const PAGE = 100;
 /** Modalidade e sessão. O <select> perde o foco ao mudar, para a barra de espaço voltar a ser do timer. */
 export function SessionPicker() {
@@ -25,14 +26,18 @@ export function SessionPicker() {
 /** Painel esquerdo: sessão, estatísticas e histórico. */
 export const SessionPanel = memo(function SessionPanel({ onStats }: { onStats(): void }) {
   const a = useApp(), list = a.session.solves; const [open, setOpen] = useState<string | null>(null); const [shown, setShown] = useState(PAGE);
+  const [avg, setAvg] = useState<{ n: number; which: 'now' | 'best' } | null>(null);
   const st = useMemo(() => summary(list), [list]), a5 = useMemo(() => aoSeries(list, 5), [list]);
-  useEffect(() => setShown(PAGE), [a.session.id]);
+  const bestId = useMemo(() => list.find((s) => val(s) === st.best)?.id, [list, st.best]);
+  useEffect(() => { setShown(PAGE); setAvg(null); setOpen(null); }, [a.session.id]);
+  /** Célula clicável da tabela: abre o solve ou a média; vazia, fica inerte. */
+  const cell = (text: string, label: string, go: (() => void) | null, best?: boolean) => <td className={best ? 'best' : undefined}>{go ? <button className="cell" aria-label={`${label}: ${text}`} onClick={go}>{text}</button> : text}</td>;
   return (<>
     <SessionPicker />
     <section aria-label="Estatísticas da sessão">
       <table className="stats"><thead><tr><th></th><th>Atual</th><th>Melhor</th></tr></thead><tbody>
-        <tr><th>Tempo</th><td>{fmt(st.single)}</td><td className="best">{fmt(st.best)}</td></tr>
-        {AVERAGES.map((n) => <tr key={n}><th>Ao{n}</th><td>{fmtAvg(st.avg[n].now)}</td><td className="best">{fmtAvg(st.avg[n].best)}</td></tr>)}
+        <tr><th>Tempo</th>{cell(fmt(st.single), 'Último solve', list.length ? () => setOpen(list[list.length - 1].id) : null)}{cell(fmt(st.best), 'Melhor solve', bestId ? () => setOpen(bestId) : null, true)}</tr>
+        {AVERAGES.map((n) => <tr key={n}><th>Ao{n}</th>{cell(fmtAvg(st.avg[n].now), `Ao${n} atual`, st.avg[n].now == null ? null : () => setAvg({ n, which: 'now' }))}{cell(fmtAvg(st.avg[n].best), `Melhor Ao${n}`, st.avg[n].best == null ? null : () => setAvg({ n, which: 'best' }), true)}</tr>)}
       </tbody></table>
       <div className="line"><span>Média <b>{fmtAvg(st.mean)}</b></span><span title="Solves válidos / total">Solves <b>{st.ok}/{st.count}</b></span><button className="link" onClick={onStats}>Gráfico</button></div>
     </section>
@@ -43,6 +48,7 @@ export const SessionPanel = memo(function SessionPanel({ onStats }: { onStats():
       </ol>}
       {list.length > shown && <button className="btn full" onClick={() => setShown(shown + PAGE)}>Mostrar mais ({list.length - shown})</button>}
     </section>
-    {open && <SolveDialog id={open} onClose={() => setOpen(null)} />}
+    {avg && <AverageDialog n={avg.n} which={avg.which} onOpen={setOpen} onClose={() => setAvg(null)} />}
+    {open && <SolveDialog key={open} id={open} onClose={() => setOpen(null)} />}
   </>);
 });

@@ -109,3 +109,12 @@ table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:8px 6px;
 .recon-txt{margin:8px 0;user-select:text;-webkit-user-select:text}
 .replay{display:flex;flex-direction:column;gap:8px}
 .scr-draw{width:100%}
+/* rodapé fixo dos modais, tabela clicável e detalhes da média */
+.dlg-foot{position:sticky;bottom:0;z-index:1;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin:18px -20px -20px;padding:12px 20px calc(12px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--line);border-radius:0 0 12px 12px}
+.stats .cell{all:unset;cursor:pointer;padding:1px 5px;margin-right:-5px;border-radius:4px}.stats .cell:hover{background:var(--panel);color:var(--tx)}.stats .best .cell:hover{color:var(--ok)}.stats .cell:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+.solve-t.dnf,.avg-list .dnf{color:var(--bad)}.avg-top .solve-t{margin-bottom:2px}.avg-top .sub{margin:0 0 14px}
+.avg-bars{display:flex;align-items:flex-end;gap:3px;height:56px;padding:6px 0;border-bottom:1px solid var(--line)}.avg-bars span{flex:1;min-width:2px;border-radius:3px 3px 0 0;background:var(--ac);opacity:.85}.avg-bars [data-out]{background:var(--line);opacity:1}.avg-bars [data-best]{background:var(--ok)}.avg-bars [data-dnf]{background:var(--bad);opacity:.5}
+.facts.four{grid-template-columns:repeat(4,1fr)}.facts.four dd{font:500 15px var(--mono)}
+.avg-list{list-style:none;margin:10px 0 0;padding:0;border-top:1px solid var(--line)}.avg-list button{width:100%;display:grid;grid-template-columns:36px 86px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 8px;background:none;border:0;border-bottom:1px solid var(--line);color:inherit;cursor:pointer;text-align:left}
+.avg-list button:hover{background:var(--panel)}.avg-list .n{color:var(--mut);font-size:12px;font-variant-numeric:tabular-nums}.avg-list .t{font:500 15px var(--mono)}.avg-list .out{color:var(--mut)}.avg-list .s{font:12px var(--mono);color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.avg-list .m{display:flex;gap:6px;align-items:center;color:var(--mut)}.avg-list .m i{font-style:normal}
+@media(max-width:560px){.facts.four{grid-template-columns:1fr 1fr}.avg-list button{grid-template-columns:30px 76px minmax(0,1fr) auto}}

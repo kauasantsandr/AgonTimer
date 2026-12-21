@@ -6,7 +6,7 @@ import { INITIAL, reduceTimer, type GanPhase, type GanTimerView } from '../servi
 export function useSmartTimer(onEvent: (e: { phase: GanPhase; /** tempo final, uma única vez por solve */ ms?: number }) => void) {
   const [status, setStatus] = useState<'disconnected' | 'connecting' | 'connected'>('disconnected'); const [error, setError] = useState<string>();
   const [view, setView] = useState<GanTimerView>(INITIAL); const viewRef = useRef<GanTimerView>(INITIAL); const [lost, setLost] = useState(false);
-  const link = useRef<{ disconnect(): void } | null>(null); const cb = useRef(onEvent); cb.current = onEvent; const wanted = useRef(false); const [name, setName] = useState('GAN Smart Timer');
+  const link = useRef<{ disconnect(): void } | null>(null); const cb = useRef(onEvent); cb.current = onEvent; const wanted = useRef(false); const [name, setName] = useState('Smart Timer');
   /** Conexão física (status) e leitura dos eventos são coisas diferentes: `reading` só é falso se a leitura parou. */
   const [reading, setReading] = useState(true); const [invalid, setInvalid] = useState(0); const [warning, setWarning] = useState<string>();
   const clean = () => { setReading(true); setInvalid(0); setWarning(undefined); };

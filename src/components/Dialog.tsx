@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 /** Janela modal nativa: Esc, foco e fundo por conta do navegador. Com uma aberta, o timer ignora o teclado. */
-export function Dialog({ title, wide, onClose, children }: { title: string; wide?: boolean; onClose(): void; children: ReactNode }) {
+/** `footer`: ações que ficam sempre visíveis, presas ao pé da janela mesmo com rolagem. */
+export function Dialog({ title, wide, onClose, footer, children }: { title: string; wide?: boolean; onClose(): void; footer?: ReactNode; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   // showModal leva o foco ao primeiro botão (o de fechar): o React não repassa autoFocus ao navegador, então o campo marcado é focado aqui.
   useEffect(() => { const d = ref.current!; if (!d.open) d.showModal(); d.querySelector<HTMLElement>('[data-autofocus]')?.focus(); return () => d.close(); }, []);
   return (<dialog ref={ref} className={wide ? 'dlg wide' : 'dlg'} aria-label={title} onCancel={(e) => { e.preventDefault(); onClose(); }} onClick={(e) => { if (e.target === ref.current) onClose(); }}>
-    <div className="dlg-in"><header className="dlg-head"><h2>{title}</h2><button className="icon" aria-label="Fechar" onClick={onClose}>✕</button></header>{children}</div>
+    <div className="dlg-in"><header className="dlg-head"><h2>{title}</h2><button className="icon" aria-label="Fechar" onClick={onClose}>✕</button></header>{children}{footer && <footer className="dlg-foot">{footer}</footer>}</div>
   </dialog>);
 }
 export interface Question { title: string; text?: string; /** presente: pede um texto, com este valor inicial */ value?: string; ok: string; danger?: boolean; onOk(value: string): void }
