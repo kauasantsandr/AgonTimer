@@ -2,6 +2,8 @@
 
 React + TypeScript + Vite. Servidor multiplayer em Node + Socket.IO.
 
+Versão atual: definida no `package.json` (1.0.0-beta.1). Histórico em `CHANGELOG.md`; política de versões e lançamento em `docs/versionamento.md`.
+
 ## Rodar
 ```
 npm install
@@ -9,6 +11,12 @@ npm run dev:all     # cliente em http://localhost:5173 e servidor em http://loca
 npm test            # motor do cubo, médias, scrambles cubing.js, servidor Socket.IO
 ```
 Web Bluetooth exige Chrome/Edge em localhost ou HTTPS.
+
+### Bluetooth por plataforma
+- **GAN Smart Timer**: usa só a API estável (escolher o aparelho e conectar). Não depende de flag.
+- **GAN Smart Cube**: os dados vêm cifrados com uma chave derivada do MAC do cubo. A biblioteca lê o MAC dos anúncios Bluetooth por `watchAdvertisements()`, que no Chrome e no Edge (desktop e Android) está desativado por padrão, atrás de `chrome://flags/#enable-experimental-web-platform-features`. Sem ele, o cubo não conecta. A API estável não informa o MAC.
+- Firefox, Safari e todos os navegadores do iOS não têm Web Bluetooth.
+- Celular: nenhuma conexão foi testada em hardware.
 
 ## Estrutura
 - `src/App.tsx` conexões, tentativa em andamento e navegação (Timer, Online Battle, Dispositivos, Perfil e ajustes)

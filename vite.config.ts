@@ -1,7 +1,10 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import pkg from './package.json' with { type: 'json' };
 export default defineConfig({
   plugins: [react()],
+  // Versão do app (src/version.ts). A fonte é o package.json; não repita o número em outro arquivo.
+  define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   optimizeDeps: { exclude: ['cubing'] },
   worker: { format: 'es' },
   // O worker de scrambles do cubing.js não tem DOM. Sem estas duas opções ele carrega o pacote principal e a pré-carga do Vite,
