@@ -117,7 +117,7 @@ Um núcleo puro (`core.ts`) recebe eventos do teclado/toque e do GAN Timer: `idl
 | `tests/battle.test.ts` | regras da rodada no cliente e classificação |
 | `tests/ganCube.test.ts` | conexão do cubo com a biblioteca real e cubo Gen2 simulado: MAC pelo System ID, leitura errada descartada, caminho por anúncios intacto, mensagens de erro |
 
-Referência em 2026-12-20: 119 testes passando e typecheck limpo.
+Referência em 2026-12-20: 121 testes passando e typecheck limpo.
 
 **Sem teste automatizado:** hooks (inclusive `useAttempt` e `useRoom`), views, `CubeView`, `AppStore` (a persistência tem), conexão Bluetooth. O typecheck não cobre `server/`.
 
@@ -144,7 +144,7 @@ Referência em 2026-12-20: 119 testes passando e typecheck limpo.
 - Timers por cabo P2 (Speed Stacks, QiYi): planejado pelo usuário, sem código.
 
 ### Não comprovado
-- MAC do cubo sem flag: `connectCube` deixa a biblioteca tentar `watchAdvertisements()` (atrás de flag no Chrome/Edge) e, sem ele, lê o System ID (0x180A/0x2A23, API estável) e confere cada leitura (`mac.ts`) com um FACELETS válido. `tests/ganCube.test.ts` prova o fluxo com a biblioteca real e cubo Gen2 simulado. Que GAN Gen2/3/4 reais ponham o MAC no System ID é hipótese até o teste em hardware. Não acrescente entrada manual de MAC nem tentativa às cegas: o usuário recusou.
+- MAC do cubo: `connectCube` deixa a biblioteca tentar `watchAdvertisements()` (atrás de flag no Chrome/Edge) e, sem ele, lê o System ID (0x180A/0x2A23) e confere cada leitura (`mac.ts`). No GAN356 i Carry S real o System ID não veio (PC e Android, 2026-12-20): ele exige a flag. Decisão do usuário: manter a flag e mostrar `FlagHelp` (endereço para copiar) quando `CubeMacError.needsFlag`. Não acrescente entrada manual de MAC, tentativa às cegas nem app nativo sem novo pedido.
 - Hardware: o README registra teste só do GAN356 i Carry S (conexão, bateria, movimentos) e do GAN Smart Timer (conexão). Em 2026-12-20 o usuário confirmou solves com o cubo e o timer juntos, sem erro de contabilização. Não há registro para "Marcar como resolvido", perda real de movimentos, desconexão durante o solve nem cubo sozinho. O roteiro está em `docs/validacao-fisica.md`.
 - GAN356 i4 e GAN16 ui Max não constam na lista da biblioteca 3.0.2.
 - Implantação em produção: não há configuração no repositório.

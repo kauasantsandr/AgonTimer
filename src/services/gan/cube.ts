@@ -33,7 +33,7 @@ export async function connectCube(onEvent: (e: CubeEvent) => void, verifyMs = 30
       try { conn = await connectGanCube(provider); } catch (e) { throw cubeConnectError(e, systemId, detail); }
       if (!fromSystemId || await confirms(conn, verifyMs)) return wire(conn, onEvent);
       await conn.disconnect().catch(() => {});
-      if (attempt + 1 >= candidates!.length) throw new Error(`O cubo não respondeu com o endereço obtido do identificador que ele informa, então os dados dele não podem ser lidos. Gire uma face para acordar o cubo e tente de novo. Se continuar, este modelo precisa de suporte específico (System ID: ${hexBytes(systemId!)}).`);
+      if (attempt + 1 >= candidates!.length) throw macError(`System ID ${hexBytes(systemId!)} não levou a uma chave válida`);
       await sleep(300);
     }
   } finally { if (own) bt.requestDevice = original; else delete (bt as Partial<typeof bt>).requestDevice; }
@@ -61,11 +61,24 @@ async function wire(conn: GanCubeConnection, onEvent: (e: CubeEvent) => void): P
   await conn.sendCubeCommand({ type: 'REQUEST_FACELETS' });
   return { disconnect: () => { sub.unsubscribe(); conn.disconnect(); }, sync: () => conn.sendCubeCommand({ type: 'REQUEST_FACELETS' }), reset: () => conn.sendCubeCommand({ type: 'REQUEST_RESET' }) };
 }
+/** O navegador lê os anúncios Bluetooth (watchAdvertisements), o que no Chrome/Edge depende da flag experimental. */
+export const advertisementsEnabled = () => { const D = (globalThis as { BluetoothDevice?: { prototype: object } }).BluetoothDevice; return !!D && 'watchAdvertisements' in D.prototype; };
+/** Endereço da flag no navegador em uso. Sites não podem abrir esse endereço por link: a pessoa copia e cola. */
+export function flagsUrl(userAgent = typeof navigator !== 'undefined' ? navigator.userAgent : ''): string {
+  const scheme = /\bEdgA?\//.test(userAgent) ? 'edge' : /\bOPR\//.test(userAgent) ? 'opera' : 'chrome';
+  return `${scheme}://flags/#enable-experimental-web-platform-features`;
+}
+/** Falta o MAC do cubo. `needsFlag`: o navegador está sem a flag, e ativá-la resolve. */
+export class CubeMacError extends Error { constructor(message: string, readonly needsFlag: boolean) { super(message); this.name = 'CubeMacError'; } }
+function macError(detail: string, flag = advertisementsEnabled()): CubeMacError {
+  if (detail) console.info('[CUBING] MAC do cubo:', detail);
+  return flag
+    ? new CubeMacError('Não foi possível ler o endereço do cubo. Gire uma face para acordar o cubo, deixe-o perto do aparelho e tente de novo.', false)
+    : new CubeMacError('Para conectar o Smart Cube, ative um recurso do navegador (só uma vez).', true);
+}
 /** Troca a mensagem em inglês da biblioteca, quando nenhum caminho deu o MAC, por uma explicação. Os demais erros passam como vieram. */
-export function cubeConnectError(e: unknown, systemId: Uint8Array | null = null, detail = ''): Error {
+export function cubeConnectError(e: unknown, systemId: Uint8Array | null = null, detail = '', flag = advertisementsEnabled()): Error {
   const msg = e instanceof Error ? e.message : String(e);
-  if (/Unable to determine cube MAC address/i.test(msg)) return new Error(systemId
-    ? `O identificador que o cubo informa (System ID: ${hexBytes(systemId)}) não tem o formato esperado, então os dados dele não podem ser lidos. Este modelo precisa de suporte específico.`
-    : `O cubo não informou o identificador necessário para ler os dados dele. Gire uma face para acordar o cubo e tente de novo. Se continuar, este modelo precisa de suporte específico.${detail ? ` Detalhe: ${detail}.` : ''}`);
+  if (/Unable to determine cube MAC address/i.test(msg)) return macError(systemId ? `System ID ${hexBytes(systemId)} em formato desconhecido` : detail, flag);
   return e instanceof Error ? e : new Error(msg);
 }

@@ -3,6 +3,7 @@ import { useApp } from '../store/AppStore';
 import type { Attempt, Scr } from '../hooks/useAttempt';
 import type { useSmartCube } from '../hooks/useSmartCube';
 import type { useSmartTimer } from '../hooks/useSmartTimer';
+import { FlagHelp } from '../components/FlagHelp';
 import { CubeView } from '../cube/CubeView';
 import { SOLVED, applyAlg } from '../cube/facelets';
 import { fmt, fmtAvg } from '../lib/format';
@@ -39,8 +40,9 @@ function DevicesBody({ ctx: { cube, timer, openDevices } }: { ctx: WidgetCtx }) 
   const label = (s: string) => (s === 'connecting' ? 'Conectando…' : 'Desconectado');
   return (<>
     {row(on && cube.name ? cube.name : 'Smart Cube', on ? `Conectado${cube.battery != null ? ` · bateria ${cube.battery}%` : ''}` : label(cube.status), state(cube.status, cube.lost),
-      cube.error ?? (cube.lost ? 'A conexão caiu. Conecte de novo.' : on && cube.battery != null && cube.battery <= 15 ? 'Bateria baixa' : SYNC[cube.sync] || undefined),
+      (cube.needsFlag ? undefined : cube.error) ?? (cube.lost ? 'A conexão caiu. Conecte de novo.' : on && cube.battery != null && cube.battery <= 15 ? 'Bateria baixa' : SYNC[cube.sync] || undefined),
       on ? <button className="btn" onClick={cube.disconnect}>Desconectar</button> : <button className="btn" disabled={!bt || cube.status === 'connecting'} onClick={cube.connect}>Conectar</button>)}
+    {cube.needsFlag && <FlagHelp compact />}
     {row('GAN Smart Timer', ton ? (timer.reading ? `Conectado${GAN[timer.view.phase] ? ' · ' + GAN[timer.view.phase] : ''}` : 'Pareado, sem leitura') : label(timer.status), ton && !timer.reading ? 'bad' : state(timer.status, timer.lost),
       timer.error ?? (timer.lost ? 'A conexão caiu. Conecte de novo.' : timer.warning),
       ton ? <button className="btn" onClick={timer.disconnect}>Desconectar</button> : <button className="btn" disabled={!bt || timer.status === 'connecting'} onClick={timer.connect}>Conectar</button>)}
