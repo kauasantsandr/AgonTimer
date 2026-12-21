@@ -6,7 +6,7 @@ O CUBING segue o [Semantic Versioning](https://semver.org/lang/pt-BR/): `MAJOR.M
 
 - A única fonte é o campo `version` do `package.json`. O `package-lock.json` acompanha.
 - O `vite.config.ts` lê o `package.json` e define `__APP_VERSION__`; o app usa `src/version.ts`. Não escreva o número em nenhum outro arquivo.
-- Aparece em "Perfil e ajustes", no fim da página: `CUBING v1.0.0-beta.2`.
+- Aparece em "Perfil e ajustes", no fim da página: `CUBING v1.0.0-beta.3`.
 
 ## Quando subir cada parte
 

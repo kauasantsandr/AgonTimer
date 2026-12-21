@@ -6,11 +6,24 @@ Novas versões entram no topo. Não reescreva entradas de versões já publicada
 
 ## [Não lançado]
 
+## [1.0.0-beta.3] - 2026-12-21
+
 ### Changed
+- Sessões antigas com o nome da modalidade ("2x2", "3x3"…) são renomeadas para "Sessão N"; nomes escolhidos por você ficam como estão.
+- Sessões: a lista mostra só as sessões da modalidade escolhida, e as novas se chamam "Sessão N" (contadas na modalidade), também quando uma sessão vazia muda de modalidade.
+- Widget Dispositivos: fora do 3x3 só aparece o timer.
 - Scramble guiado no modelo do ONCUBE Timer: o scramble sempre parte do cubo resolvido; os giros errados se juntam (R R' some, D U D' vira U) e, até 2, viram a instrução de desfazer; com 3 ou mais erros (depois de meio segundo sem girar), ou com o cubo bagunçado mas com os giros conhecidos desde a última vez resolvido, o app calcula um caminho novo de onde o cubo está até o estado do scramble e o mostra no lugar dele, sozinho. Voltar a um ponto do scramble original o retoma. Sem saber como o cubo foi bagunçado, pede para resolvê-lo. Até 2 giros perdidos numa ressincronização são recuperados.
 
 ### Added
+- Desenho do scramble em todas as modalidades WCA (widget "Cubo / desenho do scramble"); o 3x3 com Smart Cube continua com o cubo 3D ao vivo.
+- Widget "Solve ao vivo" (Cubo Smart): giros e TPS durante a solve; ao terminar, tempo, giros, TPS e as fases do CFOP com os casos de OLL/PLL.
+- Nome comercial do cubo e do timer conectados (ex.: "GAN356 i Carry S" em vez de "icS"; "GAN Halo Smart Timer").
+- Compatibilidade: GAN356 i4 (conexão e giroscópio) e GAN Halo Smart Timer testados em hardware.
 - Giroscópio: nos cubos que o enviam, o 3D (Dispositivos e widget do cubo) segue a orientação física. Calibra sozinho na conexão, e há o botão "Calibrar giroscópio" (branco em cima, verde na frente).
+
+### Known Issues
+- Validação em hardware pendente para o widget "Solve ao vivo" e para o nome comercial dos cubos e do timer.
+- O replay da reconstrução troca o estado a cada giro, sem animar o giro.
 
 ## [1.0.0-beta.2] - 2026-12-21
 
@@ -62,6 +75,7 @@ Primeira versão numerada, que abre a geração 1.0 do CUBING. Ela registra o qu
 - Não implementado: orientação por giroscópio, animação dos giros no 3D, prévia 3D de 4x4+, contas e banco de dados, resultado próprio de Fewest Moves e Multi-Blind, reentrada automática na sala após queda.
 - O servidor multiplayer não limita taxa nem número de membros e aceita qualquer origem.
 
-[Não lançado]: https://github.com/kauasantsandr/Resenha-Timer/compare/v1.0.0-beta.2...HEAD
+[Não lançado]: https://github.com/kauasantsandr/Resenha-Timer/compare/v1.0.0-beta.3...HEAD
+[1.0.0-beta.3]: https://github.com/kauasantsandr/Resenha-Timer/compare/v1.0.0-beta.2...v1.0.0-beta.3
 [1.0.0-beta.2]: https://github.com/kauasantsandr/Resenha-Timer/compare/v1.0.0-beta.1...v1.0.0-beta.2
 [1.0.0-beta.1]: https://github.com/kauasantsandr/Resenha-Timer/releases/tag/v1.0.0-beta.1
