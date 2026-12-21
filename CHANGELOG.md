@@ -6,6 +6,10 @@ Novas versões entram no topo. Não reescreva entradas de versões já publicada
 
 ## [Não lançado]
 
+### Added
+- Deploy do multiplayer: `render.yaml` para o servidor no Render e `VITE_SERVER_URL` para o site apontar para ele. O endereço antigo salvo (`http://<site>:3001`) é trocado automaticamente.
+- `ALLOWED_ORIGINS` no servidor: só os sites da lista conectam, também por WebSocket.
+
 ## [1.0.0-beta.1] - 2026-12-20
 
 Primeira versão numerada, que abre a geração 1.0 do CUBING. Ela registra o que o projeto já tinha ao adotar o versionamento.

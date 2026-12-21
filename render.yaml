@@ -1,0 +1,14 @@
+# Servidor multiplayer (server/) no Render. O site continua na Vercel.
+# No Render: New → Blueprint → este repositório. Depois, na Vercel: VITE_SERVER_URL = endereço https deste serviço.
+services:
+  - type: web
+    name: cubing-server
+    runtime: node
+    plan: free          # dorme após ~15 min sem uso; a primeira conexão depois disso demora para acordar
+    region: virginia    # a mais próxima do Brasil entre as do Render
+    buildCommand: npm ci
+    startCommand: node server/index.js
+    healthCheckPath: /health
+    envVars:
+      - key: ALLOWED_ORIGINS
+        value: https://resenha-timer.vercel.app

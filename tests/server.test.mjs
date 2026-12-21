@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { io as ioc } from 'socket.io-client';
-import { start } from '../server/index.js';
+import { start, parseOrigins } from '../server/index.js';
 let srv; const url = () => 'http://localhost:' + srv.port;
 beforeAll(async () => { srv = await start(0); }); afterAll(() => { srv.io.close(); });
 const conn = () => new Promise((r) => { const s = ioc(url()); s.on('connect', () => r(s)); });
@@ -62,5 +62,19 @@ describe('multiplayer real', () => {
   it('criar outra sala sai da anterior', async () => {
     const a = await conn(), b = await conn(); const first = await emit(a, 'room:create', { isPublic: true }), second = await emit(a, 'room:create', { isPublic: true });
     const codes = (await emit(b, 'rooms:list')).map((r) => r.code); expect(codes).toContain(second.room.code); expect(codes).not.toContain(first.room.code); a.close(); b.close();
+  });
+});
+describe('origens autorizadas (ALLOWED_ORIGINS)', () => {
+  const tryConnect = (port, origin) => new Promise((r) => {
+    const s = ioc('http://localhost:' + port, { transports: ['websocket'], reconnection: false, extraHeaders: { origin } });
+    s.on('connect', () => { s.close(); r(true); }); s.on('connect_error', () => { s.close(); r(false); });
+  });
+  it('lê a lista separada por vírgulas', () => expect(parseOrigins(' https://a.app/, https://b.app ,')).toEqual(['https://a.app', 'https://b.app']));
+  it('aceita só os sites da lista, também por WebSocket', async () => {
+    const s = await start(0, ['https://resenha-timer.vercel.app']);
+    try {
+      expect(await tryConnect(s.port, 'https://resenha-timer.vercel.app')).toBe(true);
+      expect(await tryConnect(s.port, 'https://outro-site.example')).toBe(false);
+    } finally { s.io.close(); }
   });
 });

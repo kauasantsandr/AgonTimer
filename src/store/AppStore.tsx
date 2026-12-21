@@ -3,8 +3,9 @@ import type { Penalty, Session, Settings, Solve, Source } from '../types';
 import { EVENTS } from '../services/scrambles';
 import { isDuplicate } from '../lib/dedupe';
 import { KEY, openStore, uid, type Data } from './persistence';
+import { defaultServerUrl, migrateServerUrl } from '../lib/serverUrl';
 const DEF: Data = { sessions: [{ id: 's1', name: 'Sessão 1', event: '333', solves: [] }], cur: 's1',
-  set: { theme: 'dark', insp: true, hold: 300, name: 'Cubista', serverUrl: `http://${window.location.hostname}:3001` } };
+  set: { theme: 'dark', insp: true, hold: 300, name: 'Cubista', serverUrl: defaultServerUrl(import.meta.env.VITE_SERVER_URL, window.location.hostname) } };
 export type Trash = { solve: Solve; sid: string } | { session: Session };
 interface Ctx extends Data {
   session: Session; /** última exclusão, que pode ser desfeita */ trash: Trash | null;
@@ -23,6 +24,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [d, setD] = useState<Data>(store.get); const [trash, setTrash] = useState<Trash | null>(null);
   const commit = (f: (p: Data) => Data) => setD(store.commit(f));
   useEffect(() => { document.documentElement.dataset.theme = d.set.theme; }, [d.set.theme]);
+  useEffect(() => { // padrão antigo do servidor, salvo antes de VITE_SERVER_URL existir
+    const url = migrateServerUrl(store.get().set.serverUrl, DEF.set.serverUrl, window.location.hostname);
+    if (url) commit((x) => ({ ...x, set: { ...x.set, serverUrl: url } }));
+  }, [store]); // eslint-disable-line
   useEffect(() => { // outra aba gravou
     const on = (e: StorageEvent) => { if (e.key === KEY && e.newValue) setD(store.sync()); };
     addEventListener('storage', on); return () => removeEventListener('storage', on);

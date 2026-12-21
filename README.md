@@ -66,3 +66,11 @@ Orientação por giroscópio (não usada; o estado por facelets independe da ori
 - O backend expõe `GET /health` para verificar se a porta 3001 está ativa.
 
 Roteiro de validação com os aparelhos: `docs/validacao-fisica.md`.
+
+## Deploy
+O site (estático) fica na Vercel; o servidor multiplayer precisa de um serviço que mantenha um processo Node rodando, com HTTPS.
+1. **Servidor no Render:** New → Blueprint → este repositório (usa `render.yaml`: plano grátis, `node server/index.js`, `/health`). Anote o endereço `https://….onrender.com`. No plano grátis ele dorme após ~15 min sem uso, e a primeira conexão depois disso demora para acordar.
+2. **`ALLOWED_ORIGINS`** (no Render): sites autorizados, separados por vírgula. O `render.yaml` já traz `https://resenha-timer.vercel.app`. Sem a variável, o servidor aceita qualquer origem (desenvolvimento).
+3. **Vercel:** Settings → Environment Variables → `VITE_SERVER_URL` = endereço do Render, e faça um novo deploy. Quem já tinha o padrão antigo salvo (`http://<site>:3001`) passa para o novo automaticamente; um endereço digitado à mão fica.
+
+As salas ficam na memória do servidor: somem quando ele reinicia ou dorme. Um servidor só, sem escalar.

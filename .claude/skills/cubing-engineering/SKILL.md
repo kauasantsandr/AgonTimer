@@ -147,13 +147,13 @@ Referência em 2026-12-20: 121 testes passando e typecheck limpo.
 - MAC do cubo: `connectCube` deixa a biblioteca tentar `watchAdvertisements()` (atrás de flag no Chrome/Edge) e, sem ele, lê o System ID (0x180A/0x2A23) e confere cada leitura (`mac.ts`). No GAN356 i Carry S real o System ID não veio (PC e Android, 2026-12-20): ele exige a flag. Decisão do usuário: manter a flag e mostrar `FlagHelp` (endereço para copiar) quando `CubeMacError.needsFlag`. Não acrescente entrada manual de MAC, tentativa às cegas nem app nativo sem novo pedido.
 - Hardware: o README registra teste só do GAN356 i Carry S (conexão, bateria, movimentos) e do GAN Smart Timer (conexão). Em 2026-12-20 o usuário confirmou solves com o cubo e o timer juntos, sem erro de contabilização. Não há registro para "Marcar como resolvido", perda real de movimentos, desconexão durante o solve nem cubo sozinho. O roteiro está em `docs/validacao-fisica.md`.
 - GAN356 i4 e GAN16 ui Max não constam na lista da biblioteca 3.0.2.
-- Implantação em produção: não há configuração no repositório.
+- Implantação em produção: site na Vercel (https://resenha-timer.vercel.app); servidor previsto no Render (`render.yaml`, `VITE_SERVER_URL`), ainda não criado.
 
 ### Problemas reproduzidos (app com biblioteca GAN simulada, 2026-12-20)
 - Se o pacote com o tempo final do GAN Timer chegar corrompido, o solve não é gravado; o app só avisa. A biblioteca tem `getRecordedTimes()`, que poderia recuperá-lo, mas isso não foi testado em hardware.
 - Se o primeiro ou o último movimento vier sem horário (recuperado, Gen3/Gen4), o solve é detectado, mas sem tempo, e não é gravado.
 
 ### Vistos na leitura, não reproduzidos
-- Servidor sem limite de taxa ou de membros, aceita qualquer origem, e usa códigos de sala curtos gerados com `Math.random`.
+- Servidor sem limite de taxa ou de membros, aceita qualquer origem se `ALLOWED_ORIGINS` estiver vazia, e usa códigos de sala curtos gerados com `Math.random`.
 
 Ao resolver ou desmentir uma lacuna, atualize esta lista na mesma tarefa.

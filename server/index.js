@@ -5,12 +5,16 @@ import { Server } from 'socket.io';
 import * as R from './rooms.js';
 const isFacelets = (f) => typeof f === 'string' && /^[URFDLB]{54}$/.test(f);
 const num = (v) => (Number.isFinite(v) ? v : undefined);
-export function start(port = Number(process.env.PORT) || 3001) {
+/** ALLOWED_ORIGINS: sites autorizados, separados por vírgula (ex.: https://resenha-timer.vercel.app). Vazio: qualquer origem (desenvolvimento). */
+export const parseOrigins = (v) => (v ?? '').split(',').map((s) => s.trim().replace(/\/+$/, '')).filter(Boolean);
+export function start(port = Number(process.env.PORT) || 3001, origins = parseOrigins(process.env.ALLOWED_ORIGINS)) {
   const http = createServer((req, res) => {
     if (req.url === '/health') { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ ok: true, service: 'cubing-server' })); return; }
     res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' }); res.end('cubing-server ok');
   });
-  const io = new Server(http, { cors: { origin: true } });
+  // O CORS não vale para WebSocket (o único transporte do cliente), por isso a origem também é conferida em allowRequest.
+  const allowed = (o) => !origins.length || origins.includes(o);
+  const io = new Server(http, { cors: { origin: origins.length ? origins : true }, allowRequest: (req, cb) => cb(null, allowed(req.headers.origin)) });
   io.on('connection', (sock) => {
     let room = null;
     // Tudo que chega do cliente é não confiável: garante payload objeto e ack função, e um erro no tratamento não derruba o processo.
@@ -66,6 +70,6 @@ export function start(port = Number(process.env.PORT) || 3001) {
 }
 const isDirectExecution = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isDirectExecution) {
-  start().then((s) => console.log('cubing-server em http://localhost:' + s.port))
+  start().then((s) => console.log('cubing-server em http://localhost:' + s.port + (process.env.ALLOWED_ORIGINS ? ' · origens: ' + process.env.ALLOWED_ORIGINS : ' · qualquer origem')))
     .catch((error) => { console.error('Falha ao iniciar o servidor CUBING:', error); process.exitCode = 1; });
 }

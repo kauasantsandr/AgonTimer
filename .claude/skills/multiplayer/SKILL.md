@@ -14,6 +14,7 @@ description: Socket.IO server and client contract for rooms, rounds, results, ch
 - Whether a member is sharing comes from the snapshot (`member.sharing`), never from view state. A cube disconnect stops sharing.
 - Only the host sets the scramble, which starts a new round, and each member gets one result per round.
 - Client types in `src/services/multiplayer.ts` mirror the server's snapshot by hand, so change both together.
+- Deploy: the client reads the server from `VITE_SERVER_URL` (`lib/serverUrl.ts`, which also migrates the old saved default). The server checks `ALLOWED_ORIGINS` in `allowRequest`, because CORS does not apply to WebSocket.
 - The room `mode` (`bo3`, `ao5`…) is only a label: neither side limits rounds or computes a winner.
 - In Battles the host calls `generateScramble` directly, without `useScramble`. Sharing and viewing cubes is shown only in rooms where `usesSmartCube(room.event)`; the server does not enforce it.
 
