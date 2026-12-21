@@ -9,3 +9,6 @@ coverage/
 .env.*
 !.env.example
 .claude/settings.local.json
+
+# Certificados HTTPS de desenvolvimento (scripts/dev-cert.sh)
+.cert/

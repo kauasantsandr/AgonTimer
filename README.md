@@ -18,6 +18,13 @@ Web Bluetooth exige Chrome/Edge em localhost ou HTTPS.
 - Firefox, Safari e todos os navegadores do iOS não têm Web Bluetooth.
 - Celular: nenhuma conexão foi testada em hardware.
 
+### Testar no celular (HTTPS na rede local)
+1. `bash scripts/dev-cert.sh <IP desta máquina>` cria em `.cert/` (fora do Git) uma CA local, restrita a esse IP e a localhost, e o certificado do servidor. Refaça se o IP mudar.
+2. No Android, instale `.cert/cubing-dev-ca.crt` em Configurações → Segurança → Criptografia e credenciais → Instalar certificado → Certificado de CA.
+3. `npm run dev:all:https` e abra `https://<IP>:5173` no Chrome do celular, na mesma rede Wi-Fi.
+4. Online Battle nesse modo: em Perfil e ajustes, use como servidor o próprio endereço `https://<IP>:5173` (o Vite repassa `/socket.io` ao servidor da porta 3001).
+Depois dos testes, remova a CA do celular (Credenciais do usuário).
+
 ## Estrutura
 - `src/App.tsx` conexões, tentativa em andamento e navegação (Timer, Online Battle, Dispositivos, Perfil e ajustes)
 - `src/timer` núcleo da cronometragem (máquina de estados), entrada por teclado/toque e mostrador · `src/hooks/useAttempt` liga teclado, GAN Timer e Smart Cube ao núcleo. Decisões e conflitos: `docs/timer.md`

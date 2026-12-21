@@ -8,6 +8,8 @@
     "build": "tsc --noEmit && vite build",
     "server": "node ./server/index.js",
     "dev:all": "concurrently --kill-others-on-fail --names server,web \"npm run server\" \"npm run dev\"",
+    "dev:https": "vite --mode https",
+    "dev:all:https": "concurrently --kill-others-on-fail --names server,web \"npm run server\" \"npm run dev:https\"",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
