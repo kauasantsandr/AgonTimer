@@ -6,9 +6,25 @@ Novas versões entram no topo. Não reescreva entradas de versões já publicada
 
 ## [Não lançado]
 
+## [1.0.0-beta.2] - 2026-12-21
+
 ### Added
+- Reconstrução CFOP das solves com Smart Cube: cruz (cor detectada sozinha), F2L 1 a 4, OLL e PLL, com os giros de cada fase vistos com a cruz embaixo. Por fase: tempo, reconhecimento (parado antes do 1º giro), execução e TPS, além de giros e TPS totais.
+- Nome dos casos: as 57 OLL e as 21 PLL, e "pulou" quando a fase não precisou de algoritmo.
+- Tela da solve: linha do tempo das fases, tabela por fase, reconstrução em texto com botão para copiar junto com o scramble e replay 3D giro a giro (play/pause, posição e velocidades de 0.25x a 2x).
+- Nova fonte do tempo no Cubo Smart: "Cubo". O tempo começa no 1º giro depois do scramble conferido e para quando o cubo fica resolvido, pelo relógio do cubo. Esc cancela.
+- A solve com Smart Cube guarda o estado do cubo antes do 1º giro (`f0`), para a reconstrução ser exata.
+- Atalhos de teclado do csTimer: Ctrl+1/2/3 (sem penalidade, +2, DNF), Ctrl+Z ou Alt+Z (apaga o último), Alt+←/→ (scramble anterior/próximo) e Alt+1 a 7, C, M, P, S para trocar a modalidade WCA.
 - Deploy do multiplayer: `render.yaml` para o servidor no Render e `VITE_SERVER_URL` para o site apontar para ele. O endereço antigo salvo (`http://<site>:3001`) é trocado automaticamente.
 - `ALLOWED_ORIGINS` no servidor: só os sites da lista conectam, também por WebSocket.
+
+### Changed
+- Smart Cube: o MAC é lido dos anúncios Bluetooth como no csTimer, ignorando os anúncios sem dados do fabricante (no Windows o primeiro costuma vir vazio). O MAC encontrado fica salvo por cubo.
+
+### Known Issues
+- Validação em hardware pendente para a fonte "Cubo", a leitura do MAC pelos anúncios e a reconstrução.
+- O replay troca o estado a cada giro, sem animar o giro.
+- Solves antigas com +2 ou DNF, sem `f0`, são reconstruídas a partir do scramble aplicado ao cubo resolvido.
 
 ## [1.0.0-beta.1] - 2026-12-20
 
@@ -40,5 +56,6 @@ Primeira versão numerada, que abre a geração 1.0 do CUBING. Ela registra o qu
 - Não implementado: orientação por giroscópio, animação dos giros no 3D, prévia 3D de 4x4+, contas e banco de dados, resultado próprio de Fewest Moves e Multi-Blind, reentrada automática na sala após queda.
 - O servidor multiplayer não limita taxa nem número de membros e aceita qualquer origem.
 
-[Não lançado]: https://github.com/kauasantsandr/Resenha-Timer/compare/v1.0.0-beta.1...HEAD
+[Não lançado]: https://github.com/kauasantsandr/Resenha-Timer/compare/v1.0.0-beta.2...HEAD
+[1.0.0-beta.2]: https://github.com/kauasantsandr/Resenha-Timer/compare/v1.0.0-beta.1...v1.0.0-beta.2
 [1.0.0-beta.1]: https://github.com/kauasantsandr/Resenha-Timer/releases/tag/v1.0.0-beta.1

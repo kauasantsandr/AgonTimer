@@ -6,7 +6,7 @@ O CUBING segue o [Semantic Versioning](https://semver.org/lang/pt-BR/): `MAJOR.M
 
 - A única fonte é o campo `version` do `package.json`. O `package-lock.json` acompanha.
 - O `vite.config.ts` lê o `package.json` e define `__APP_VERSION__`; o app usa `src/version.ts`. Não escreva o número em nenhum outro arquivo.
-- Aparece em "Perfil e ajustes", no fim da página: `CUBING v1.0.0-beta.1`.
+- Aparece em "Perfil e ajustes", no fim da página: `CUBING v1.0.0-beta.2`.
 
 ## Quando subir cada parte
 
@@ -18,7 +18,7 @@ O CUBING segue o [Semantic Versioning](https://semver.org/lang/pt-BR/): `MAJOR.M
 | beta | Versão de desenvolvimento e validação, antes da estável | 1.0.0-beta.2 |
 | rc | Candidata à estável: só entram correções | 1.0.0-rc.1 |
 
-Sequência prevista até a 1.0: `1.0.0-beta.1` → `1.0.0-beta.2` → … → `1.0.0-rc.1` → `1.0.0`.
+Sequência prevista até a 1.0: `1.0.0-beta.2` → `1.0.0-beta.2` → … → `1.0.0-rc.1` → `1.0.0`.
 
 A versão marca um marco de desenvolvimento ou distribuição. Não suba a cada commit.
 
@@ -39,4 +39,4 @@ A versão marca um marco de desenvolvimento ou distribuição. Não suba a cada 
 6. Depois de revisar, publique: `git push origin main` e `git push origin v1.0.0-beta.2`.
 7. No GitHub, crie a release a partir da tag. Marque "Set as a pre-release" para beta e rc. A descrição pode copiar a seção da versão no CHANGELOG (novidades, correções e problemas conhecidos). Com o `gh`: `gh release create v1.0.0-beta.2 --prerelease --title "CUBING 1.0.0-beta.2" --notes-file <arquivo com a seção>`.
 
-Tags seguem o formato `vX.Y.Z[-pré]`, por exemplo `v1.0.0-beta.1`. Uma tag publicada não é movida nem apagada: um erro se corrige com uma versão nova.
+Tags seguem o formato `vX.Y.Z[-pré]`, por exemplo `v1.0.0-beta.2`. Uma tag publicada não é movida nem apagada: um erro se corrige com uma versão nova.
