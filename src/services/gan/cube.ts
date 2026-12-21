@@ -24,8 +24,9 @@ export async function connectCube(onEvent: (e: CubeEvent) => void, verifyMs = 30
     if (!candidates) { ({ id: systemId, detail } = await readSystemId(device)); candidates = systemId ? macCandidates(systemId) : []; }
     fromSystemId = attempt < candidates.length; return candidates[attempt] ?? null;
   };
-  // Na 1ª tentativa, a biblioteca tenta os anúncios antes da chamada final (fallback). Nas seguintes, já vai o próximo candidato.
-  const provider = async (device: BluetoothDevice, fallback?: boolean) => (fallback || attempt > 0 ? candidate(device) : null);
+  // Na 1ª tentativa vem o MAC dos anúncios (lido como no csTimer) ou o já salvo deste cubo; a biblioteca ainda tenta o dela
+  // antes da chamada final (fallback). Nas seguintes, já vai o próximo candidato do System ID.
+  const provider = async (device: BluetoothDevice, fallback?: boolean) => (fallback || attempt > 0 ? candidate(device) : advertisedMac(device));
   try {
     for (; ; attempt++) {
       fromSystemId = false;
@@ -37,6 +38,34 @@ export async function connectCube(onEvent: (e: CubeEvent) => void, verifyMs = 30
       await sleep(300);
     }
   } finally { if (own) bt.requestDevice = original; else delete (bt as Partial<typeof bt>).requestDevice; }
+}
+const MAC_KEY = 'cubing.ganMac';
+const savedMacs = (): Record<string, string> => { try { return JSON.parse(localStorage.getItem(MAC_KEY) ?? '{}'); } catch { return {}; } };
+/**
+ * Porte do `waitForAdvs` do csTimer. A diferença para a biblioteca: ignora anúncios sem dados do fabricante e segue
+ * escutando. No Windows o primeiro anúncio costuma vir vazio, e a biblioteca desiste nele. O MAC achado fica salvo por
+ * nome do cubo (como o `giiMacMap` do csTimer, sem o pedido manual).
+ */
+async function advertisedMac(device: BluetoothDevice, ms = 10000): Promise<string | null> {
+  const mac = await new Promise<string | null>((resolve) => {
+    const platform = (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform;
+    if (typeof device.watchAdvertisements !== 'function' || platform === 'Linux' || platform === 'Chrome OS') return resolve(null);
+    const ac = new AbortController();
+    const end = (m: string | null) => { device.removeEventListener('advertisementreceived', on); ac.abort(); clearTimeout(t); resolve(m); };
+    const on = (ev: Event) => {
+      for (const [, dv] of (ev as BluetoothAdvertisingEvent).manufacturerData ?? []) {
+        if (dv.byteLength < 6) continue;
+        const b = Array.from({ length: 6 }, (_, i) => dv.getUint8(dv.byteLength - 1 - i));
+        return end(b.map((x) => x.toString(16).padStart(2, '0')).join(':').toUpperCase());
+      }
+    };
+    const t = setTimeout(() => end(null), ms);
+    device.addEventListener('advertisementreceived', on);
+    device.watchAdvertisements({ signal: ac.signal }).catch(() => end(null));
+  });
+  const name = device.name ?? device.id, map = savedMacs();
+  if (mac) { if (map[name] !== mac) { map[name] = mac; try { localStorage.setItem(MAC_KEY, JSON.stringify(map)); } catch { /* cota */ } } return mac; }
+  return map[name] ?? null;
 }
 /** A chave só está certa se o cubo entende o pedido de estado e responde com um cubo possível. */
 function confirms(conn: GanCubeConnection, ms: number): Promise<boolean> {

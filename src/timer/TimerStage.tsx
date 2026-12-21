@@ -44,7 +44,7 @@ export function TimerStage({ at, scr, timer }: { at: Attempt; scr: Scr; timer: R
   const toggle = (pen: 2 | 'DNF') => () => { if (last) a.patchSolve(last.id, { pen: last.pen === pen ? 0 : pen }); };
   const remove = () => { if (last) a.removeSolve(last.id); };
   const next = () => { if (!scr.locked && !scr.loading) scr.next(); }, prev = () => { if (!scr.locked && scr.hasPrev && !scr.loading) scr.prev(); };
-  const input = useTimerInput(at, true, typing, { next, prev, plus2: toggle(2), dnf: toggle('DNF'), remove });
+  const input = useTimerInput(at, true, typing, { next, prev, plus2: toggle(2), dnf: toggle('DNF'), remove, ok: () => { if (last) a.patchSolve(last.id, { pen: 0 }); }, event: a.goToEvent });
   const [text, setText] = useState(''), parsed = parseTime(text);
   const submit = (e: React.FormEvent) => { e.preventDefault(); if (parsed == null) return; at.typed(parsed); setText(''); };
   const live = c.review ? fmt(c.ms) : recorded ? fmtSolve(recorded) : '0.00';
