@@ -114,8 +114,9 @@ Um núcleo puro (`core.ts`) recebe eventos do teclado/toque e do GAN Timer: `idl
 | `tests/judge.test.ts` | estado final do cubo → penalidade, estados impossíveis |
 | `tests/widgets.test.ts` | ordem e visibilidade dos widgets |
 | `tests/battle.test.ts` | regras da rodada no cliente e classificação |
+| `tests/ganCube.test.ts` | mensagem de erro quando o navegador não fornece o MAC do cubo |
 
-Referência em 2026-12-20: 109 testes passando e typecheck limpo.
+Referência em 2026-12-20: 111 testes passando e typecheck limpo.
 
 **Sem teste automatizado:** hooks (inclusive `useAttempt` e `useRoom`), views, `CubeView`, `AppStore` (a persistência tem), conexão Bluetooth. O typecheck não cobre `server/`.
 
@@ -141,6 +142,9 @@ Referência em 2026-12-20: 109 testes passando e typecheck limpo.
 - FTO: oficial na WCA a partir de 02/01/2027. O Clock sai após o Mundial de 2027.
 - Timers por cabo P2 (Speed Stacks, QiYi): planejado pelo usuário, sem código.
 
+### Limitação de plataforma (confirmada no código da biblioteca e na documentação do Web Bluetooth, 2026-12-20)
+- O cubo GAN cifra os dados com chave derivada do MAC. `connectCube` não informa provedor de MAC, então a biblioteca só o obtém por `watchAdvertisements()`, desativado por padrão no Chrome/Edge (desktop e Android, flag `enable-experimental-web-platform-features`). Sem ele a conexão falha com mensagem em português (`cubeConnectError`). O GAN Timer não precisa de MAC. Alternativas (entrada manual do MAC, leitura por GATT, app nativo) aguardam decisão do usuário; nenhuma foi implementada.
+
 ### Não comprovado
 - Hardware: o README registra teste só do GAN356 i Carry S (conexão, bateria, movimentos) e do GAN Smart Timer (conexão). Em 2026-12-20 o usuário confirmou solves com o cubo e o timer juntos, sem erro de contabilização. Não há registro para "Marcar como resolvido", perda real de movimentos, desconexão durante o solve nem cubo sozinho. O roteiro está em `docs/validacao-fisica.md`.
 - GAN356 i4 e GAN16 ui Max não constam na lista da biblioteca 3.0.2.
@@ -151,7 +155,6 @@ Referência em 2026-12-20: 109 testes passando e typecheck limpo.
 - Se o primeiro ou o último movimento vier sem horário (recuperado, Gen3/Gen4), o solve é detectado, mas sem tempo, e não é gravado.
 
 ### Vistos na leitura, não reproduzidos
-- `connectCube` não informa um provedor de MAC. Se o navegador não obtiver o MAC por `watchAdvertisements`, a conexão falha, sem entrada manual.
 - Servidor sem limite de taxa ou de membros, aceita qualquer origem, e usa códigos de sala curtos gerados com `Math.random`.
 
 Ao resolver ou desmentir uma lacuna, atualize esta lista na mesma tarefa.
