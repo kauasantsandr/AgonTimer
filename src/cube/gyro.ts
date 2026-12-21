@@ -1,0 +1,25 @@
+/**
+ * Orientação física do Smart Cube (giroscópio), fora do React: chega dezenas de vezes por segundo.
+ * O 3D assina e lê direto daqui. A calibração toma a pose atual como "branco em cima, verde na frente".
+ */
+export interface Quat { x: number; y: number; z: number; w: number }
+const ID: Quat = { x: 0, y: 0, z: 0, w: 1 };
+export const mul = (a: Quat, b: Quat): Quat => ({
+  w: a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z, x: a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y,
+  y: a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x, z: a.w * b.z + a.x * b.y - a.y * b.x + a.z * b.w,
+});
+const inv = (q: Quat): Quat => ({ x: -q.x, y: -q.y, z: -q.z, w: q.w });
+/** Eixos do GAN → eixos do 3D (y para cima), como no kitsune-cube. */
+export const fromGan = (q: Quat): Quat => ({ x: q.x, y: q.z, z: -q.y, w: q.w });
+let raw: Quat | null = null, offset: Quat | null = null, current: Quat | null = null;
+const subs = new Set<(q: Quat | null) => void>();
+const emit = () => subs.forEach((f) => f(current));
+export const gyro = {
+  /** Amostra crua do cubo. A primeira da conexão calibra sozinha. */
+  push(q: Quat) { raw = fromGan(q); offset ??= inv(raw); current = mul(offset, raw); emit(); },
+  calibrate() { if (!raw) return; offset = inv(raw); current = ID; emit(); },
+  /** Cubo desconectado: volta à vista fixa. */
+  clear() { raw = offset = current = null; emit(); },
+  get: () => current,
+  subscribe(f: (q: Quat | null) => void) { subs.add(f); return () => { subs.delete(f); }; },
+};

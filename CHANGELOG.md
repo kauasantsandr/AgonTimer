@@ -6,6 +6,9 @@ Novas versões entram no topo. Não reescreva entradas de versões já publicada
 
 ## [Não lançado]
 
+### Added
+- Giroscópio: nos cubos que o enviam, o 3D (Dispositivos e widget do cubo) segue a orientação física. Calibra sozinho na conexão, e há o botão "Calibrar giroscópio" (branco em cima, verde na frente).
+
 ## [1.0.0-beta.2] - 2026-12-21
 
 ### Added

@@ -74,7 +74,7 @@ Um núcleo puro (`core.ts`) recebe eventos do teclado/toque e do GAN Timer: `idl
 ## 4. Estado lógico, orientação e 3D
 
 - **Estado lógico** (`cube/facelets.ts`): string de 54 caracteres. As permutações são calculadas da geometria (`STICKERS`), a mesma usada pelo 3D; mudar uma afeta a outra. Aceita só giros de faces externas.
-- **Orientação física**: não existe no app. A biblioteca emite `GYRO`, mas `connectCube` o ignora. Os centros são fixos no modelo.
+- **Orientação física**: `GYRO` vira o evento `gyro`, que `useSmartCube` manda direto para `cube/gyro.ts` (fora do React, sem passar pelo tracker nem pelo multiplayer). `CubeView` com `gyro` gira o grupo. Os centros continuam fixos no modelo lógico. Validação em hardware com giroscópio pendente.
 - **3D** (`cube/CubeView.tsx`): 27 cubos com `MeshBasicMaterial`. Cada novo `facelets` apenas recolore os adesivos, sem animar o giro. Arrastar e rolar movem a câmera, não o cubo. Só redesenha quando algo muda. Só recebe `facelets`, `height` e `zoom`: mantenha-o sem conhecer Bluetooth ou rede.
 
 ## 5. GAN Smart Timer
@@ -135,7 +135,7 @@ Referência em 2026-12-20: 121 testes passando e typecheck limpo.
 ## Lacunas
 
 ### Não implementado
-- Orientação por giroscópio, animação dos giros e prévia 3D de outros puzzles (inclusive 4x4+).
+- Animação dos giros e prévia 3D de outros puzzles (inclusive 4x4+).
 - Contas, autenticação e banco: solves ficam no navegador, e salas somem ao reiniciar o servidor.
 - Vencedor e limite de rodadas: o `mode` da sala é só rótulo.
 - Reentrada automática na sala após queda de conexão: o usuário só recebe um aviso com o código. A identidade é o `socket.id`, então quem volta entra como novo membro.

@@ -4,4 +4,6 @@ export type CubeEvent =
   | { type: 'move'; move: string; serial: number; localTs: number | null; cubeTs: number | null; at?: number }
   | { type: 'hardware'; name?: string }
   | { type: 'battery'; level: number }
+  /** orientação (quaternion cru do cubo); só nos modelos com giroscópio */
+  | { type: 'gyro'; q: { x: number; y: number; z: number; w: number } }
   | { type: 'disconnect' };

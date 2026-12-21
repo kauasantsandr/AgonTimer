@@ -28,7 +28,7 @@ function CubeBody({ ctx: { at, cube }, big }: { ctx: WidgetCtx; big: boolean }) 
   const preview = useMemo(() => (at.scramble ? applyAlg(SOLVED, at.scramble) : null), [at.scramble]);
   if (!ok) return <p className="sub">A visualização 3D funciona apenas no 3x3.</p>;
   const shown = live ? cube.facelets : preview ?? SOLVED;
-  return (<><CubeView facelets={shown} height={big ? 440 : 190} zoom={big} />
+  return (<><CubeView facelets={shown} height={big ? 440 : 190} zoom={big} gyro={live} />
     <p className="k">{live ? `Cubo ao vivo${cube.facelets === SOLVED ? ' · resolvido' : ''}` : preview ? 'Como o cubo fica após o scramble' : 'Aguardando o scramble'}{big ? ' · arraste para girar, role para aproximar' : ''}</p></>);
 }
 const SYNC = { none: '', syncing: 'Sincronizando…', synced: '', diverged: '', missed: 'Movimentos perdidos, ressincronizando…' };

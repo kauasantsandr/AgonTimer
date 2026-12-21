@@ -83,6 +83,7 @@ async function wire(conn: GanCubeConnection, onEvent: (e: CubeEvent) => void): P
     else if (e.type === 'MOVE') onEvent({ type: 'move', move: e.move, serial: e.serial, localTs: e.localTimestamp, cubeTs: e.cubeTimestamp, at: e.timestamp });
     else if (e.type === 'HARDWARE') onEvent({ type: 'hardware', name: e.hardwareName });
     else if (e.type === 'BATTERY') onEvent({ type: 'battery', level: e.batteryLevel });
+    else if (e.type === 'GYRO' && e.quaternion) onEvent({ type: 'gyro', q: e.quaternion });
     else if (e.type === 'DISCONNECT') onEvent({ type: 'disconnect' });
   });
   await conn.sendCubeCommand({ type: 'REQUEST_HARDWARE' });

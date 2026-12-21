@@ -3,6 +3,7 @@ import { connectCube, CubeMacError, type CubeLink } from '../services/gan/cube';
 import type { CubeEvent } from '../services/gan/normalize';
 import { SOLVED } from '../cube/facelets';
 import { CubeTracker } from '../cube/tracker';
+import { gyro } from '../cube/gyro';
 export interface MoveLog { move: string; at?: number; cubeTs: number | null }
 export type LinkStatus = 'disconnected' | 'connecting' | 'connected';
 export type SyncState = 'none' | 'syncing' | 'synced' | 'diverged' | 'missed';
@@ -15,10 +16,11 @@ export function useSmartCube(onEvent?: (e: CubeUpdate) => void) {
   const [moves, setMoves] = useState<MoveLog[]>([]); const [sync, setSync] = useState<SyncState>('none'); const [lost, setLost] = useState(false);
   const [stats, setStats] = useState({ moves: 0, duplicates: 0, stale: 0, missed: 0, divergences: 0 });
   const link = useRef<CubeLink | null>(null); const tr = useRef(new CubeTracker()); const cb = useRef(onEvent); cb.current = onEvent;
-  const wanted = useRef(false); const lastSync = useRef(0);
+  const wanted = useRef(false); const lastSync = useRef(0); const hasGyro = useRef(false); const [gyroOn, setGyroOn] = useState(false);
   const requestSync = useCallback(() => { const now = Date.now(); if (now - lastSync.current < 500) return; lastSync.current = now; link.current?.sync().catch((e) => setError(String(e?.message ?? e))); }, []);
   const handle = useCallback((e: CubeEvent) => {
     const t = tr.current;
+    if (e.type === 'gyro') { if (!hasGyro.current) { hasGyro.current = true; setGyroOn(true); } gyro.push(e.q); return; } // fora do React: chega a todo instante
     if (e.type === 'facelets') {
       const r = t.facelets(e.facelets, e.serial); setStats({ ...t.stats }); if (r.kind === 'stale') return;
       setFacelets(r.state); setSync(r.diverged ? 'diverged' : 'synced'); cb.current?.({ ...e, facelets: r.state });
@@ -29,16 +31,16 @@ export function useSmartCube(onEvent?: (e: CubeUpdate) => void) {
       cb.current?.({ ...e, facelets: r.state });
     } else if (e.type === 'hardware') setName(e.name);
     else if (e.type === 'battery') setBattery(e.level);
-    else if (e.type === 'disconnect') { setStatus('disconnected'); setSync('none'); link.current = null; t.reset(); setLost(wanted.current); wanted.current = false; cb.current?.(e); }
+    else if (e.type === 'disconnect') { gyro.clear(); hasGyro.current = false; setGyroOn(false); setStatus('disconnected'); setSync('none'); link.current = null; t.reset(); setLost(wanted.current); wanted.current = false; cb.current?.(e); }
   }, [requestSync]);
   const connect = useCallback(async () => {
     setError(undefined); setNeedsFlag(false); setLost(false); setStatus('connecting'); tr.current.reset(); setSync('syncing');
     try { link.current = await connectCube(handle); wanted.current = true; setStatus('connected'); }
     catch (e: any) { setStatus('disconnected'); setSync('none'); setError(e?.message ?? String(e)); setNeedsFlag(e instanceof CubeMacError && e.needsFlag); }
   }, [handle]);
-  const disconnect = useCallback(() => { wanted.current = false; link.current?.disconnect(); link.current = null; tr.current.reset(); setStatus('disconnected'); setSync('none'); setLost(false); cb.current?.({ type: 'disconnect' }); }, []);
+  const disconnect = useCallback(() => { gyro.clear(); hasGyro.current = false; setGyroOn(false); wanted.current = false; link.current?.disconnect(); link.current = null; tr.current.reset(); setStatus('disconnected'); setSync('none'); setLost(false); cb.current?.({ type: 'disconnect' }); }, []);
   const resync = useCallback(() => { setSync('syncing'); requestSync(); }, [requestSync]);
   /** REQUEST_RESET: o cubo passa a considerar o estado atual como resolvido. */
   const markSolved = useCallback(async () => { try { await link.current?.reset(); setSync('syncing'); await link.current?.sync(); } catch (e: any) { setError(e?.message ?? String(e)); } }, []);
-  return { status, facelets, name, battery, error, needsFlag, moves, sync, stats, lost, connect, disconnect, resync, markSolved, clearMoves: () => setMoves([]) };
+  return { /** o cubo envia giroscópio */ gyroOn, calibrateGyro: gyro.calibrate, status, facelets, name, battery, error, needsFlag, moves, sync, stats, lost, connect, disconnect, resync, markSolved, clearMoves: () => setMoves([]) };
 }
