@@ -4,6 +4,7 @@ import type { Training } from '../hooks/useTraining';
 import { CubeView } from '../cube/CubeView';
 import { SOLVED } from '../cube/facelets';
 import { fmt } from '../lib/format';
+import { FlagHelp } from '../components/FlagHelp';
 const DEV = [
   ['GAN356 i Carry S', 'Cubo', 'Testado em hardware'], ['GAN356 i Carry, i 3 (Gen2), i Carry 2 (Gen3)', 'Cubo', 'Listados pela biblioteca; sem teste em hardware'],
   ['GAN356 i4', 'Cubo', 'NÃO listado pela biblioteca; requer teste'], ['GAN16 ui Max', 'Cubo', 'NÃO listado pela biblioteca; requer teste'],
@@ -23,7 +24,7 @@ export function DevicesView({ cube, timer, training }: { cube: C; timer: T; trai
         {on && SYNC[cube.sync] && <span className="tag" style={cube.sync === 'missed' ? { color: 'var(--warn)' } : undefined}>{SYNC[cube.sync]}</span>}
         {on ? <button className="btn" onClick={cube.disconnect}>Desconectar</button> : <button className="btn" disabled={!bt || cube.status === 'connecting'} onClick={cube.connect}>{cube.lost ? 'Reconectar cubo' : 'Buscar Smart Cube'}</button>}</div>
       {cube.lost && <div className="note">O cubo desconectou inesperadamente. O navegador exige escolher o dispositivo novamente; o treino foi pausado.</div>}
-      {cube.error && <div className="note">{cube.error}</div>}
+      {cube.needsFlag ? <FlagHelp /> : cube.error && <div className="note">{cube.error}</div>}
       {on && <div className="row" style={{ marginTop: 10 }}><button className="btn" onClick={cube.resync}>Sincronizar com o cubo</button>
         <button className="btn" onClick={() => { if (confirm('Usar somente com o cubo fisicamente resolvido. Isso redefine o estado interno do cubo para resolvido. Continuar?')) cube.markSolved(); }}>Marcar como resolvido</button></div>}
       {on && <p className="k" style={{ marginTop: 10 }}>Últimos movimentos: {cube.moves.slice(-14).map((m) => m.move).join(' ') || '—'}<br />

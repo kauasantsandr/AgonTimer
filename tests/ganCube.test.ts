@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ModeOfOperation } from 'aes-js'; // dependência da própria gan-web-bluetooth
-import { connectCube, cubeConnectError } from '../src/services/gan/cube';
+import { connectCube, cubeConnectError, CubeMacError, flagsUrl } from '../src/services/gan/cube';
 import { isGenuineFacelets, macCandidates } from '../src/services/gan/mac';
 import type { CubeEvent } from '../src/services/gan/normalize';
 import { SOLVED } from '../src/cube/facelets';
@@ -62,12 +62,12 @@ describe('Smart Cube sem recurso experimental (biblioteca real, cubo Gen2 simula
     const { ev } = await open();
     expect(ev).toContainEqual(expect.objectContaining({ type: 'facelets', facelets: SOLVED })); expect(requests).toHaveLength(1);
   });
-  it('System ID que não leva ao MAC certo: erro em português e nenhum evento', async () => {
+  it('System ID que não leva ao MAC certo: pede a flag e não emite eventos', async () => {
     cube([1, 2, 3, 4, 5, 6, 7, 8]); const ev: CubeEvent[] = [];
-    await expect(connectCube((e) => ev.push(e), 50)).rejects.toThrow(/System ID: 01 02 03 04 05 06 07 08/); expect(ev).toEqual([]);
+    await expect(connectCube((e) => ev.push(e), 50)).rejects.toMatchObject({ name: 'CubeMacError', needsFlag: true }); expect(ev).toEqual([]);
   });
-  it('cubo sem System ID: erro em português', async () => {
-    cube(null); await expect(connectCube(() => {}, 50)).rejects.toThrow(/não informou o identificador.*Detalhe: o cubo não tem o serviço Device Information \(serviços: GAN Gen2\)/);
+  it('cubo sem System ID e navegador sem a flag: pede a flag', async () => {
+    cube(null); await expect(connectCube(() => {}, 50)).rejects.toMatchObject({ name: 'CubeMacError', needsFlag: true, message: expect.stringMatching(/ative um recurso do navegador/) });
   });
   it('com watchAdvertisements disponível, o caminho da biblioteca segue igual e o System ID nem é lido', async () => {
     cube([1, 2, 3, 4, 5, 6, 7, 8], { advertise: true });
@@ -95,14 +95,21 @@ describe('macCandidates e isGenuineFacelets', () => {
   });
 });
 
-describe('cubeConnectError', () => {
-  it('explica em português a falta do MAC do cubo', () => {
-    expect(cubeConnectError(new Error('Unable to determine cube MAC address, connection is not possible!')).message).toMatch(/não informou o identificador/);
-    expect(cubeConnectError(new Error('Unable to determine cube MAC address'), new Uint8Array([1, 2])).message).toMatch(/System ID: 01 02/);
-  });
+describe('cubeConnectError e flagsUrl', () => {
+  const lib = new Error('Unable to determine cube MAC address, connection is not possible!');
+  it('sem a flag, pede para ativá-la', () => { const e = cubeConnectError(lib, null, '', false); expect(e).toBeInstanceOf(CubeMacError); expect(e).toMatchObject({ needsFlag: true }); });
+  it('com a flag ativa, o problema é o cubo: não pede a flag', () => { const e = cubeConnectError(lib, null, '', true); expect(e).toMatchObject({ needsFlag: false, message: expect.stringMatching(/acordar o cubo/) }); });
   it('mantém os outros erros como vieram', () => {
     const original = new Error('User cancelled the requestDevice() chooser.');
     expect(cubeConnectError(original)).toBe(original);
     expect(cubeConnectError('falhou').message).toBe('falhou');
+  });
+  it('endereço da flag conforme o navegador', () => {
+    const f = '://flags/#enable-experimental-web-platform-features';
+    expect(flagsUrl('Mozilla/5.0 (Windows NT 10.0) Chrome/150.0 Safari/537.36')).toBe('chrome' + f);
+    expect(flagsUrl('Mozilla/5.0 (Linux; Android 14) Chrome/150.0 Mobile Safari/537.36')).toBe('chrome' + f);
+    expect(flagsUrl('Mozilla/5.0 (Windows NT 10.0) Chrome/150.0 Safari/537.36 Edg/150.0')).toBe('edge' + f);
+    expect(flagsUrl('Mozilla/5.0 (Linux; Android 14) Chrome/150.0 Mobile Safari/537.36 EdgA/150.0')).toBe('edge' + f);
+    expect(flagsUrl('Mozilla/5.0 (Windows NT 10.0) Chrome/150.0 Safari/537.36 OPR/120.0')).toBe('opera' + f);
   });
 });

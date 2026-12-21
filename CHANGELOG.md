@@ -23,11 +23,13 @@ Primeira versão numerada, que abre a geração 1.0 do CUBING. Ela registra o qu
 - Ajustes salvos no navegador (tema, nome nas salas, tempo segurando, servidor).
 - Smart Cube sem recurso experimental: quando o navegador não lê os anúncios Bluetooth (`watchAdvertisements()`, atrás de flag no Chrome e no Edge), o app obtém o MAC do System ID que o próprio cubo informa e confere a chave com um estado de cubo válido antes de aceitar a conexão. O caminho anterior, pelos anúncios, continua sendo tentado primeiro.
 
+- Smart Cube: quando o navegador está sem a flag necessária, o app mostra como ativá-la, com o endereço (`chrome://`, `edge://` ou `opera://flags/#enable-experimental-web-platform-features`) e um botão para copiar.
+
 ### Changed
-- Smart Cube: falhas para obter o MAC agora têm mensagem em português, com o System ID lido quando houver.
+- Smart Cube: falhas para obter o MAC agora têm mensagem em português.
 
 ### Known Issues
-- A conexão do Smart Cube sem flag (pelo System ID) não foi testada com cubo real. Se um modelo não informar o MAC no System ID, ele não conecta sem a flag, e a mensagem mostra o System ID lido para análise.
+- O Smart Cube precisa da flag `enable-experimental-web-platform-features` no Chrome/Edge. O GAN356 i Carry S não informa o MAC pelo System ID (testado no PC e no Android), então o caminho sem flag não vale para ele.
 - Web Bluetooth não existe no Firefox, no Safari nem em navegadores do iOS.
 - Testado em hardware apenas o GAN356 i Carry S e o GAN Smart Timer, só em computador. A conexão em celular não foi testada.
 - Se o pacote com o tempo final do GAN Smart Timer chegar corrompido, o solve não é gravado; o app só avisa.

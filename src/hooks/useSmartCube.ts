@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import { connectCube, type CubeLink } from '../services/gan/cube';
+import { connectCube, CubeMacError, type CubeLink } from '../services/gan/cube';
 import type { CubeEvent } from '../services/gan/normalize';
 import { SOLVED } from '../cube/facelets';
 import { CubeTracker } from '../cube/tracker';
@@ -11,7 +11,7 @@ export type CubeUpdate = CubeEvent & { facelets?: string };
 /** Estado do Smart Cube físico, reconstruído com controle de sequência. A comunicação Bluetooth está em services/gan/cube.ts. */
 export function useSmartCube(onEvent?: (e: CubeUpdate) => void) {
   const [status, setStatus] = useState<LinkStatus>('disconnected'); const [facelets, setFacelets] = useState(SOLVED);
-  const [name, setName] = useState<string>(); const [battery, setBattery] = useState<number>(); const [error, setError] = useState<string>();
+  const [name, setName] = useState<string>(); const [battery, setBattery] = useState<number>(); const [error, setError] = useState<string>(); const [needsFlag, setNeedsFlag] = useState(false);
   const [moves, setMoves] = useState<MoveLog[]>([]); const [sync, setSync] = useState<SyncState>('none'); const [lost, setLost] = useState(false);
   const [stats, setStats] = useState({ moves: 0, duplicates: 0, stale: 0, missed: 0, divergences: 0 });
   const link = useRef<CubeLink | null>(null); const tr = useRef(new CubeTracker()); const cb = useRef(onEvent); cb.current = onEvent;
@@ -32,13 +32,13 @@ export function useSmartCube(onEvent?: (e: CubeUpdate) => void) {
     else if (e.type === 'disconnect') { setStatus('disconnected'); setSync('none'); link.current = null; t.reset(); setLost(wanted.current); wanted.current = false; cb.current?.(e); }
   }, [requestSync]);
   const connect = useCallback(async () => {
-    setError(undefined); setLost(false); setStatus('connecting'); tr.current.reset(); setSync('syncing');
+    setError(undefined); setNeedsFlag(false); setLost(false); setStatus('connecting'); tr.current.reset(); setSync('syncing');
     try { link.current = await connectCube(handle); wanted.current = true; setStatus('connected'); }
-    catch (e: any) { setStatus('disconnected'); setSync('none'); setError(e?.message ?? String(e)); }
+    catch (e: any) { setStatus('disconnected'); setSync('none'); setError(e?.message ?? String(e)); setNeedsFlag(e instanceof CubeMacError && e.needsFlag); }
   }, [handle]);
   const disconnect = useCallback(() => { wanted.current = false; link.current?.disconnect(); link.current = null; tr.current.reset(); setStatus('disconnected'); setSync('none'); setLost(false); cb.current?.({ type: 'disconnect' }); }, []);
   const resync = useCallback(() => { setSync('syncing'); requestSync(); }, [requestSync]);
   /** REQUEST_RESET: o cubo passa a considerar o estado atual como resolvido. */
   const markSolved = useCallback(async () => { try { await link.current?.reset(); setSync('syncing'); await link.current?.sync(); } catch (e: any) { setError(e?.message ?? String(e)); } }, []);
-  return { status, facelets, name, battery, error, moves, sync, stats, lost, connect, disconnect, resync, markSolved, clearMoves: () => setMoves([]) };
+  return { status, facelets, name, battery, error, needsFlag, moves, sync, stats, lost, connect, disconnect, resync, markSolved, clearMoves: () => setMoves([]) };
 }
