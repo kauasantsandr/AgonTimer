@@ -19,9 +19,9 @@ export async function connectCube(onEvent: (e: CubeEvent) => void, verifyMs = 30
   // A biblioteca chama requestDevice sozinha. Aqui ela também pede o serviço Device Information e, ao tentar outra
   // leitura do System ID, recebe o aparelho já escolhido, sem abrir o seletor de novo.
   bt.requestDevice = async (o?: RequestDeviceOptions) => chosen ??= await original.call(bt, { ...o, optionalServices: [...(o?.optionalServices ?? []), DEVICE_INFO_SERVICE] } as RequestDeviceOptions);
-  let systemId: Uint8Array | null = null, candidates: string[] | null = null, attempt = 0, fromSystemId = false;
+  let systemId: Uint8Array | null = null, detail = '', candidates: string[] | null = null, attempt = 0, fromSystemId = false;
   const candidate = async (device: BluetoothDevice) => {
-    if (!candidates) { systemId = await readSystemId(device); candidates = systemId ? macCandidates(systemId) : []; }
+    if (!candidates) { ({ id: systemId, detail } = await readSystemId(device)); candidates = systemId ? macCandidates(systemId) : []; }
     fromSystemId = attempt < candidates.length; return candidates[attempt] ?? null;
   };
   // Na 1ª tentativa, a biblioteca tenta os anúncios antes da chamada final (fallback). Nas seguintes, já vai o próximo candidato.
@@ -30,10 +30,10 @@ export async function connectCube(onEvent: (e: CubeEvent) => void, verifyMs = 30
     for (; ; attempt++) {
       fromSystemId = false;
       let conn: GanCubeConnection;
-      try { conn = await connectGanCube(provider); } catch (e) { throw cubeConnectError(e, systemId); }
+      try { conn = await connectGanCube(provider); } catch (e) { throw cubeConnectError(e, systemId, detail); }
       if (!fromSystemId || await confirms(conn, verifyMs)) return wire(conn, onEvent);
       await conn.disconnect().catch(() => {});
-      if (attempt + 1 >= candidates!.length) throw new Error(`O cubo não respondeu com o endereço obtido do identificador que ele informa, então os dados dele não podem ser lidos. Desligue e ligue o cubo e tente de novo. Se continuar, este modelo precisa de suporte específico (System ID: ${hexBytes(systemId!)}).`);
+      if (attempt + 1 >= candidates!.length) throw new Error(`O cubo não respondeu com o endereço obtido do identificador que ele informa, então os dados dele não podem ser lidos. Gire uma face para acordar o cubo e tente de novo. Se continuar, este modelo precisa de suporte específico (System ID: ${hexBytes(systemId!)}).`);
       await sleep(300);
     }
   } finally { if (own) bt.requestDevice = original; else delete (bt as Partial<typeof bt>).requestDevice; }
@@ -62,10 +62,10 @@ async function wire(conn: GanCubeConnection, onEvent: (e: CubeEvent) => void): P
   return { disconnect: () => { sub.unsubscribe(); conn.disconnect(); }, sync: () => conn.sendCubeCommand({ type: 'REQUEST_FACELETS' }), reset: () => conn.sendCubeCommand({ type: 'REQUEST_RESET' }) };
 }
 /** Troca a mensagem em inglês da biblioteca, quando nenhum caminho deu o MAC, por uma explicação. Os demais erros passam como vieram. */
-export function cubeConnectError(e: unknown, systemId: Uint8Array | null = null): Error {
+export function cubeConnectError(e: unknown, systemId: Uint8Array | null = null, detail = ''): Error {
   const msg = e instanceof Error ? e.message : String(e);
   if (/Unable to determine cube MAC address/i.test(msg)) return new Error(systemId
     ? `O identificador que o cubo informa (System ID: ${hexBytes(systemId)}) não tem o formato esperado, então os dados dele não podem ser lidos. Este modelo precisa de suporte específico.`
-    : 'O cubo não informou o identificador necessário para ler os dados dele. Desligue e ligue o cubo e tente de novo. Se continuar, este modelo precisa de suporte específico.');
+    : `O cubo não informou o identificador necessário para ler os dados dele. Gire uma face para acordar o cubo e tente de novo. Se continuar, este modelo precisa de suporte específico.${detail ? ` Detalhe: ${detail}.` : ''}`);
   return e instanceof Error ? e : new Error(msg);
 }
