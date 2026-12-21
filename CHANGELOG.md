@@ -22,7 +22,6 @@ Primeira versão numerada, que abre a geração 1.0 do CUBING. Ela registra o qu
 - Painel da sessão e widgets reordenáveis na lateral do Timer.
 - Ajustes salvos no navegador (tema, nome nas salas, tempo segurando, servidor).
 - Smart Cube sem recurso experimental: quando o navegador não lê os anúncios Bluetooth (`watchAdvertisements()`, atrás de flag no Chrome e no Edge), o app obtém o MAC do System ID que o próprio cubo informa e confere a chave com um estado de cubo válido antes de aceitar a conexão. O caminho anterior, pelos anúncios, continua sendo tentado primeiro.
-
 - Smart Cube: quando o navegador está sem a flag necessária, o app mostra como ativá-la, com o endereço (`chrome://`, `edge://` ou `opera://flags/#enable-experimental-web-platform-features`) e um botão para copiar.
 
 ### Changed
@@ -31,7 +30,7 @@ Primeira versão numerada, que abre a geração 1.0 do CUBING. Ela registra o qu
 ### Known Issues
 - O Smart Cube precisa da flag `enable-experimental-web-platform-features` no Chrome/Edge. O GAN356 i Carry S não informa o MAC pelo System ID (testado no PC e no Android), então o caminho sem flag não vale para ele.
 - Web Bluetooth não existe no Firefox, no Safari nem em navegadores do iOS.
-- Testado em hardware apenas o GAN356 i Carry S e o GAN Smart Timer, só em computador. A conexão em celular não foi testada.
+- Testado em hardware apenas o GAN356 i Carry S e o GAN Smart Timer. No celular, só a conexão do cubo sem a flag foi tentada (no Android, e falhou como esperado); com a flag no celular e o GAN Smart Timer no celular, sem teste.
 - Se o pacote com o tempo final do GAN Smart Timer chegar corrompido, o solve não é gravado; o app só avisa.
 - Se o primeiro ou o último movimento do cubo vier sem horário, o solve é detectado sem tempo e não é gravado.
 - Não implementado: orientação por giroscópio, animação dos giros no 3D, prévia 3D de 4x4+, contas e banco de dados, resultado próprio de Fewest Moves e Multi-Blind, reentrada automática na sala após queda.
