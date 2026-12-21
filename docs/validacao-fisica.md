@@ -15,6 +15,13 @@ Preparação: Chrome ou Edge no computador, `npm run dev:all` e http://localhost
 1. Desconecte o timer e conecte o cubo. Esperado: bateria visível e Cubo 3D igual ao cubo na mão.
 2. Gire cada face. O 3D deve acompanhar.
 
+## 2b. Smart Cube sem flag (computador e celular)
+O app obtém o MAC do cubo pelo System ID quando o navegador não lê os anúncios. Use um perfil do Chrome **sem** a flag `enable-experimental-web-platform-features` (confira em `chrome://flags` que está em "Default"): no computador em http://localhost:5173 e no Android por HTTPS.
+1. Conecte o cubo. Esperado: conecta em poucos segundos, com bateria e 3D igual ao cubo na mão.
+2. Gire as faces. O 3D deve acompanhar, sem giros estranhos.
+3. Se falhar, anote a mensagem inteira, com o System ID que ela mostra, e o modelo do cubo.
+4. Repita com a flag ligada. Esperado: continua conectando como antes.
+
 ## 3. Scramble guiado
 1. Siga o scramble. Cada movimento feito fica apagado.
 2. Erre um de propósito. Esperado: "Movimento incorreto. Desfaça: …".

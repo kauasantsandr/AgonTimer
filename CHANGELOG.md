@@ -21,12 +21,13 @@ Primeira versão numerada, que abre a geração 1.0 do CUBING. Ela registra o qu
 - Online Battle: servidor Node + Socket.IO com salas, scramble definido pelo host, resultados por rodada, chat e cubo compartilhado.
 - Painel da sessão e widgets reordenáveis na lateral do Timer.
 - Ajustes salvos no navegador (tema, nome nas salas, tempo segurando, servidor).
+- Smart Cube sem recurso experimental: quando o navegador não lê os anúncios Bluetooth (`watchAdvertisements()`, atrás de flag no Chrome e no Edge), o app obtém o MAC do System ID que o próprio cubo informa e confere a chave com um estado de cubo válido antes de aceitar a conexão. O caminho anterior, pelos anúncios, continua sendo tentado primeiro.
 
 ### Changed
-- Smart Cube: quando o navegador não fornece o endereço MAC do cubo, a mensagem de erro em inglês da biblioteca foi substituída por uma explicação em português.
+- Smart Cube: falhas para obter o MAC agora têm mensagem em português, com o System ID lido quando houver.
 
 ### Known Issues
-- A conexão do Smart Cube depende de o navegador ler o endereço MAC do cubo pelos anúncios Bluetooth (`watchAdvertisements()`). No Chrome e no Edge, desktop e Android, esse recurso fica desativado por padrão, atrás de uma flag experimental. Sem ele, o cubo não conecta. O GAN Smart Timer não tem essa dependência.
+- A conexão do Smart Cube sem flag (pelo System ID) não foi testada com cubo real. Se um modelo não informar o MAC no System ID, ele não conecta sem a flag, e a mensagem mostra o System ID lido para análise.
 - Web Bluetooth não existe no Firefox, no Safari nem em navegadores do iOS.
 - Testado em hardware apenas o GAN356 i Carry S e o GAN Smart Timer, só em computador. A conexão em celular não foi testada.
 - Se o pacote com o tempo final do GAN Smart Timer chegar corrompido, o solve não é gravado; o app só avisa.

@@ -64,6 +64,7 @@ Um núcleo puro (`core.ts`) recebe eventos do teclado/toque e do GAN Timer: `idl
 
 `connectCube` (`services/gan/cube.ts`) → `useSmartCube` → `CubeTracker` → `CubeUpdate` → `room.forward` e `useAttempt.onCube` → `useTraining`
 
+- MAC: primeiro pelos anúncios (biblioteca), depois pelo System ID conferido (`mac.ts`). `connectCube` acrescenta o serviço 0x180A ao `requestDevice` da biblioteca e devolve o mesmo aparelho nas novas tentativas, sem abrir o seletor de novo.
 - A conexão assina `events$` e só então pede HARDWARE, BATTERY e FACELETS. Eventos tratados: FACELETS, MOVE, HARDWARE, BATTERY e DISCONNECT.
 - `CubeTracker` usa `(serial - last) & 255`: 0 é duplicado, ≥ 128 é antigo, > 1 indica movimentos perdidos. A perda dispara pedido de FACELETS, limitado a um a cada 500 ms.
 - O estado é otimista: após uma perda, os movimentos seguem aplicados até um FACELETS corrigir.
@@ -114,9 +115,9 @@ Um núcleo puro (`core.ts`) recebe eventos do teclado/toque e do GAN Timer: `idl
 | `tests/judge.test.ts` | estado final do cubo → penalidade, estados impossíveis |
 | `tests/widgets.test.ts` | ordem e visibilidade dos widgets |
 | `tests/battle.test.ts` | regras da rodada no cliente e classificação |
-| `tests/ganCube.test.ts` | mensagem de erro quando o navegador não fornece o MAC do cubo |
+| `tests/ganCube.test.ts` | conexão do cubo com a biblioteca real e cubo Gen2 simulado: MAC pelo System ID, leitura errada descartada, caminho por anúncios intacto, mensagens de erro |
 
-Referência em 2026-12-20: 111 testes passando e typecheck limpo.
+Referência em 2026-12-20: 119 testes passando e typecheck limpo.
 
 **Sem teste automatizado:** hooks (inclusive `useAttempt` e `useRoom`), views, `CubeView`, `AppStore` (a persistência tem), conexão Bluetooth. O typecheck não cobre `server/`.
 
@@ -142,10 +143,8 @@ Referência em 2026-12-20: 111 testes passando e typecheck limpo.
 - FTO: oficial na WCA a partir de 02/01/2027. O Clock sai após o Mundial de 2027.
 - Timers por cabo P2 (Speed Stacks, QiYi): planejado pelo usuário, sem código.
 
-### Limitação de plataforma (confirmada no código da biblioteca e na documentação do Web Bluetooth, 2026-12-20)
-- O cubo GAN cifra os dados com chave derivada do MAC. `connectCube` não informa provedor de MAC, então a biblioteca só o obtém por `watchAdvertisements()`, desativado por padrão no Chrome/Edge (desktop e Android, flag `enable-experimental-web-platform-features`). Sem ele a conexão falha com mensagem em português (`cubeConnectError`). O GAN Timer não precisa de MAC. Alternativas (entrada manual do MAC, leitura por GATT, app nativo) aguardam decisão do usuário; nenhuma foi implementada.
-
 ### Não comprovado
+- MAC do cubo sem flag: `connectCube` deixa a biblioteca tentar `watchAdvertisements()` (atrás de flag no Chrome/Edge) e, sem ele, lê o System ID (0x180A/0x2A23, API estável) e confere cada leitura (`mac.ts`) com um FACELETS válido. `tests/ganCube.test.ts` prova o fluxo com a biblioteca real e cubo Gen2 simulado. Que GAN Gen2/3/4 reais ponham o MAC no System ID é hipótese até o teste em hardware. Não acrescente entrada manual de MAC nem tentativa às cegas: o usuário recusou.
 - Hardware: o README registra teste só do GAN356 i Carry S (conexão, bateria, movimentos) e do GAN Smart Timer (conexão). Em 2026-12-20 o usuário confirmou solves com o cubo e o timer juntos, sem erro de contabilização. Não há registro para "Marcar como resolvido", perda real de movimentos, desconexão durante o solve nem cubo sozinho. O roteiro está em `docs/validacao-fisica.md`.
 - GAN356 i4 e GAN16 ui Max não constam na lista da biblioteca 3.0.2.
 - Implantação em produção: não há configuração no repositório.
