@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useApp } from '../store/AppStore';
 import { INSPECTION } from '../timer/mode';
+import { VERSION } from '../version';
 /** Campo numérico: só grava valores válidos, sem brigar com a digitação. */
 function Num({ value, min, max, step, onSave, label }: { value: number; min: number; max: number; step: number; label: string; onSave(v: number): void }) {
   const [t, setT] = useState(String(value));
@@ -23,5 +24,6 @@ export function SettingsView() {
     {check('Esconder os painéis durante o solve', set.focus !== false, (focus) => p({ focus }))}
     <h3>Online Battle</h3>
     <label className="opt col">Servidor<input value={set.serverUrl} onChange={(e) => p({ serverUrl: e.target.value })} /></label>
-    <h3>Atalhos</h3><dl className="keys">{KEYS.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl></div>);
+    <h3>Atalhos</h3><dl className="keys">{KEYS.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+    <p className="k" style={{ marginTop: 24 }}>CUBING v{VERSION}</p></div>);
 }
