@@ -24,12 +24,31 @@ export function macCandidates(id: Uint8Array): string[] {
   return [...new Set(out)].filter((m) => m !== '00:00:00:00:00:00' && m !== 'FF:FF:FF:FF:FF:FF');
 }
 
-export async function readSystemId(device: BluetoothDevice): Promise<Uint8Array | null> {
+const SERVICE_NAMES: Record<string, string> = { '0000180a': 'Device Information', '6e400001': 'GAN Gen2', '8653000a': 'GAN Gen3', '00000010': 'GAN Gen4' };
+/** Resultado da leitura do System ID, com o motivo da falha para o diagnóstico no aparelho. */
+export interface SystemIdRead { id: Uint8Array | null; detail: string }
+const once = async (device: BluetoothDevice): Promise<SystemIdRead> => {
+  let step = 'conectar';
   try {
     const server = await device.gatt!.connect();
-    const v = await (await (await server.getPrimaryService(DEVICE_INFO_SERVICE)).getCharacteristic(SYSTEM_ID)).readValue();
-    return new Uint8Array(v.buffer.slice(v.byteOffset, v.byteOffset + v.byteLength));
-  } catch { return null; }
+    step = 'listar serviços';
+    const seen = (await server.getPrimaryServices().catch(() => [] as BluetoothRemoteGATTService[])).map((s) => SERVICE_NAMES[s.uuid.slice(0, 8)] ?? s.uuid.slice(0, 8));
+    const services = `serviços: ${seen.join(', ') || 'nenhum'}`;
+    if (!seen.includes('Device Information')) return { id: null, detail: `o cubo não tem o serviço Device Information (${services})` };
+    step = 'abrir o System ID';
+    const ch = await (await server.getPrimaryService(DEVICE_INFO_SERVICE)).getCharacteristic(SYSTEM_ID).catch(() => null);
+    if (!ch) return { id: null, detail: `o serviço Device Information não tem o System ID (${services})` };
+    step = 'ler o System ID';
+    const v = await ch.readValue();
+    return { id: new Uint8Array(v.buffer.slice(v.byteOffset, v.byteOffset + v.byteLength)), detail: services };
+  } catch (e) { return { id: null, detail: `falha ao ${step}: ${e instanceof Error ? `${e.name}: ${e.message}` : String(e)}` }; }
+};
+/** Lê o System ID; uma falha de comunicação (não a ausência do dado) ganha uma segunda tentativa. */
+export async function readSystemId(device: BluetoothDevice): Promise<SystemIdRead> {
+  const r = await once(device);
+  if (r.id || !r.detail.startsWith('falha')) return r;
+  await new Promise((ok) => setTimeout(ok, 500));
+  return once(device);
 }
 
 const isPerm = (a: unknown, n: number) => Array.isArray(a) && a.length === n && new Set(a).size === n && a.every((x) => Number.isInteger(x) && x >= 0 && x < n);

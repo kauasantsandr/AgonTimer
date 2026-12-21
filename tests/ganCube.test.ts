@@ -37,7 +37,7 @@ function cube(systemId: number[] | null, opts: { advertise?: boolean } = {}) {
   } };
   const gen2 = { uuid: GEN2, getCharacteristic: async (u: string) => (u === CMD ? command : state) };
   const dis = { uuid: DIS, getCharacteristic: async () => ({ readValue: async () => { sysReads++; if (!systemId) throw new Error('NotFoundError'); return new DataView(new Uint8Array(systemId).buffer); } }) };
-  const server = { connected: true, disconnect() { this.connected = false; }, getPrimaryServices: async () => [gen2], getPrimaryService: async (u: string) => { if (u === DIS && systemId) return dis; throw new Error('NotFoundError'); } };
+  const server = { connected: true, disconnect() { this.connected = false; }, getPrimaryServices: async () => (systemId ? [gen2, dis] : [gen2]), getPrimaryService: async (u: string) => { if (u === DIS && systemId) return dis; throw new Error('NotFoundError'); } };
   device = Object.assign(new EventTarget(), { name: 'GANicXS_TEST', gatt: { get connected() { return server.connected; }, connect: async () => { server.connected = true; return server; }, disconnect: () => server.disconnect() } });
   if (opts.advertise) device.watchAdvertisements = async () => setTimeout(() => {
     const e = Object.assign(new Event('advertisementreceived'), { manufacturerData: new Map([[0x0001, new DataView(new Uint8Array([0, 0, 0, ...LE]).buffer)]]) });
@@ -67,7 +67,7 @@ describe('Smart Cube sem recurso experimental (biblioteca real, cubo Gen2 simula
     await expect(connectCube((e) => ev.push(e), 50)).rejects.toThrow(/System ID: 01 02 03 04 05 06 07 08/); expect(ev).toEqual([]);
   });
   it('cubo sem System ID: erro em português', async () => {
-    cube(null); await expect(connectCube(() => {}, 50)).rejects.toThrow(/não informou o identificador/);
+    cube(null); await expect(connectCube(() => {}, 50)).rejects.toThrow(/não informou o identificador.*Detalhe: o cubo não tem o serviço Device Information \(serviços: GAN Gen2\)/);
   });
   it('com watchAdvertisements disponível, o caminho da biblioteca segue igual e o System ID nem é lido', async () => {
     cube([1, 2, 3, 4, 5, 6, 7, 8], { advertise: true });
