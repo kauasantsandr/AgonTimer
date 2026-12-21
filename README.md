@@ -40,10 +40,10 @@ Depois dos testes, remova a CA do celular (Credenciais do usuário).
 |---|---|
 | GAN356 i Carry S | testado em hardware (conexão, bateria, movimentos) |
 | GAN356 i Carry, i 3 (Gen2), i Carry 2 (Gen3) | listados pela biblioteca; não testados em hardware |
-| GAN356 i4 | NÃO listado; o seletor (prefixo "GAN") o mostra, mas a conexão pode falhar. Requer teste e possível adaptador próprio |
+| GAN356 i4 | testado em hardware em 2026-12-21 (conexão, giroscópio; não listado pela biblioteca 3.0.2, mas funciona) |
 | GAN16 ui Max | NÃO listado; mesmo caso |
 | GAN Smart Timer | testado em hardware (conexão; solves gravados corretamente junto com o i Carry S) |
-| GAN Halo Smart Timer | listado pela biblioteca; não testado em hardware |
+| GAN Halo Smart Timer | testado em hardware em 2026-12-21 |
 
 ## Treino com Smart Cube
 - `cube/tracker.ts`: reconstrói o estado por MOVEs numerados (serial 0-255 circular); descarta duplicados e fora de ordem, detecta movimentos perdidos (pede FACELETS), corrige divergência no mesmo serial. Botões em Dispositivos: Sincronizar e Marcar como resolvido (REQUEST_RESET).

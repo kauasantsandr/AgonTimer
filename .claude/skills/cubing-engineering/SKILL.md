@@ -146,7 +146,7 @@ Referência em 2026-12-20: 121 testes passando e typecheck limpo.
 ### Não comprovado
 - MAC do cubo: `connectCube` deixa a biblioteca tentar `watchAdvertisements()` (atrás de flag no Chrome/Edge) e, sem ele, lê o System ID (0x180A/0x2A23) e confere cada leitura (`mac.ts`). No GAN356 i Carry S real o System ID não veio (PC e Android, 2026-12-20): ele exige a flag. Decisão do usuário: manter a flag e mostrar `FlagHelp` (endereço para copiar) quando `CubeMacError.needsFlag`. Não acrescente entrada manual de MAC, tentativa às cegas nem app nativo sem novo pedido.
 - Hardware: o README registra teste só do GAN356 i Carry S (conexão, bateria, movimentos) e do GAN Smart Timer (conexão). Em 2026-12-20 o usuário confirmou solves com o cubo e o timer juntos, sem erro de contabilização. Não há registro para "Marcar como resolvido", perda real de movimentos, desconexão durante o solve nem cubo sozinho. O roteiro está em `docs/validacao-fisica.md`.
-- GAN356 i4 e GAN16 ui Max não constam na lista da biblioteca 3.0.2.
+- GAN356 i4: fora da lista da biblioteca 3.0.2, mas testado em hardware (conexão e giroscópio, 2026-12-21). GAN Halo Smart Timer testado em hardware (2026-12-21). GAN16 ui Max segue sem teste.
 - Implantação em produção: site na Vercel (https://resenha-timer.vercel.app); servidor previsto no Render (`render.yaml`, `VITE_SERVER_URL`), ainda não criado.
 
 ### Problemas reproduzidos (app com biblioteca GAN simulada, 2026-12-20)

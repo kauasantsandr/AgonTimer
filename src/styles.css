@@ -108,3 +108,4 @@ table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:8px 6px;
 .recon-t .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
 .recon-txt{margin:8px 0;user-select:text;-webkit-user-select:text}
 .replay{display:flex;flex-direction:column;gap:8px}
+.scr-draw{width:100%}

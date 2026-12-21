@@ -9,7 +9,7 @@ const COLOR: Record<string, string> = { U: 'branca', D: 'amarela', F: 'verde', B
 const SPEEDS = [0.25, 0.5, 1, 2];
 const sec = (ms: number) => (ms / 1000).toFixed(2);
 /** Estado antes do 1º giro. Solves antigos não o guardam: resolvido sem penalidade = giros desfeitos a partir do cubo resolvido. */
-const startOf = (s: Solve, moves: TimedMove[]) => s.f0 ?? (s.pen === 0 ? startState(SOLVED, moves) : applyAlg(SOLVED, s.scr) ?? SOLVED);
+export const startOf = (s: Solve, moves: TimedMove[]) => s.f0 ?? (s.pen === 0 ? startState(SOLVED, moves) : applyAlg(SOLVED, s.scr) ?? SOLVED);
 /** Reconstrução CFOP de um solve com Smart Cube: fases, casos, reconhecimento, execução, TPS e replay. */
 export function Reconstruction({ solve, moves }: { solve: Solve; moves: TimedMove[] }) {
   const start = useMemo(() => startOf(solve, moves), [solve, moves]);
@@ -42,7 +42,7 @@ export function Reconstruction({ solve, moves }: { solve: Solve; moves: TimedMov
     <Replay states={states} moves={moves} />
   </section>);
 }
-const caseName = (c?: string | null) => (c === 'skip' ? 'pulou' : c ? c : c === null ? '?' : '–');
+export const caseName = (c?: string | null) => (c === 'skip' ? 'pulou' : c ? c : c === null ? '?' : '–');
 /** Replay no tempo real dos giros, com velocidade ajustável. Só troca o estado a cada giro. */
 function Replay({ states, moves }: { states: string[]; moves: TimedMove[] }) {
   const [i, setI] = useState(0), [play, setPlay] = useState(false), [speed, setSpeed] = useState(1);

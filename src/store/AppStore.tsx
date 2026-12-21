@@ -1,3 +1,4 @@
+import { renameLegacySessions } from '../lib/sessionNames';
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Penalty, Session, Settings, Solve, Source } from '../types';
 import { EVENTS } from '../services/scrambles';
@@ -27,6 +28,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => { // padrão antigo do servidor, salvo antes de VITE_SERVER_URL existir
     const url = migrateServerUrl(store.get().set.serverUrl, DEF.set.serverUrl, window.location.hostname);
     if (url) commit((x) => ({ ...x, set: { ...x.set, serverUrl: url } }));
+  }, [store]); // eslint-disable-line
+  useEffect(() => { // sessões antigas com o nome da modalidade viram "Sessão N"
+    if (renameLegacySessions(store.get().sessions) !== store.get().sessions) commit((x) => ({ ...x, sessions: renameLegacySessions(x.sessions) }));
   }, [store]); // eslint-disable-line
   useEffect(() => { // outra aba gravou
     const on = (e: StorageEvent) => { if (e.key === KEY && e.newValue) setD(store.sync()); };
@@ -77,8 +81,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const now = current(p); if (now.event === event) return p;
       const used = (s: Session) => s.solves.at(-1)?.ts ?? 0, same = p.sessions.filter((s) => s.event === event).sort((a, b) => used(b) - used(a))[0];
       if (same) return { ...p, cur: same.id };
-      if (!now.solves.length) return { ...p, sessions: p.sessions.map((s) => (s.id === now.id ? { ...s, event } : s)) };
-      return addSession(p, EVENTS.find((e) => e.id === event)?.label ?? event, event);
+      // Sessões novas se chamam "Sessão N", contadas dentro da modalidade.
+      const name = `Sessão ${p.sessions.filter((s) => s.event === event).length + 1}`;
+      if (!now.solves.length) return { ...p, sessions: p.sessions.map((s) => (s.id === now.id ? { ...s, event, name } : s)) };
+      return addSession(p, name, event);
     }),
     patchSettings: (p) => commit((x) => ({ ...x, set: { ...x.set, ...p } })),
   }), [d, trash]); // eslint-disable-line

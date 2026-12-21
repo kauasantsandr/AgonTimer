@@ -9,11 +9,10 @@ const PAGE = 100;
 /** Modalidade e sessão. O <select> perde o foco ao mudar, para a barra de espaço voltar a ser do timer. */
 export function SessionPicker() {
   const a = useApp(); const [q, setQ] = useState<Question | null>(null); const s = a.session;
-  const used = EVENTS.filter((e) => a.sessions.some((x) => x.event === e.id));
   return (<div className="picker">
     <select aria-label="Modalidade" value={s.event} onChange={(e) => { e.currentTarget.blur(); a.goToEvent(e.target.value); }}>{EVENTS.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}</select>
     <select aria-label="Sessão" value={s.id} onChange={(e) => { e.currentTarget.blur(); a.selectSession(e.target.value); }}>
-      {used.map((e) => <optgroup key={e.id} label={e.label}>{a.sessions.filter((x) => x.event === e.id).map((x) => <option key={x.id} value={x.id}>{x.name} ({x.solves.length})</option>)}</optgroup>)}
+      {a.sessions.filter((x) => x.event === s.event).map((x) => <option key={x.id} value={x.id}>{x.name} ({x.solves.length})</option>)}
     </select>
     <div className="row tight">
       <button className="btn" onClick={() => setQ({ title: 'Nova sessão', value: `Sessão ${a.sessions.filter((x) => x.event === s.event).length + 1}`, ok: 'Criar', onOk: (n) => a.newSession(n, s.event) })}>Nova</button>

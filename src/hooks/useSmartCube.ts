@@ -4,6 +4,7 @@ import type { CubeEvent } from '../services/gan/normalize';
 import { SOLVED } from '../cube/facelets';
 import { CubeTracker } from '../cube/tracker';
 import { gyro } from '../cube/gyro';
+import { cubeModel } from '../services/gan/models';
 export interface MoveLog { move: string; at?: number; cubeTs: number | null }
 export type LinkStatus = 'disconnected' | 'connecting' | 'connected';
 export type SyncState = 'none' | 'syncing' | 'synced' | 'diverged' | 'missed';
@@ -29,7 +30,7 @@ export function useSmartCube(onEvent?: (e: CubeUpdate) => void) {
       setFacelets(r.state); setMoves((m) => [...m.slice(-499), { move: e.move, at: e.at, cubeTs: e.cubeTs }]);
       if (r.missed) { setSync('missed'); requestSync(); }
       cb.current?.({ ...e, facelets: r.state });
-    } else if (e.type === 'hardware') setName(e.name);
+    } else if (e.type === 'hardware') { const n = cubeModel(e.name, e.device); if (n) setName(n); } // um pacote sem nome não apaga o já conhecido
     else if (e.type === 'battery') setBattery(e.level);
     else if (e.type === 'disconnect') { gyro.clear(); hasGyro.current = false; setGyroOn(false); setStatus('disconnected'); setSync('none'); link.current = null; t.reset(); setLost(wanted.current); wanted.current = false; cb.current?.(e); }
   }, [requestSync]);
