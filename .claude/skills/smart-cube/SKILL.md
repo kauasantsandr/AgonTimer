@@ -14,7 +14,7 @@ Wired in `Shell`, `src/App.tsx`:
 ## Invariants
 
 - `cube/tracker.ts` rebuilds state from moves numbered with a circular 0-255 serial. It drops duplicate/stale events and flags missed moves, upon which the hook requests a FACELETS resync. Downstream code can assume events are already validated and carry the resulting state.
-- `cube/scrambleTracker.ts` compares *states*, not move sequences, so `R2` matches `R R` or `R' R'`. The base is the cube's current state, not necessarily solved.
+- `cube/scrambleTracker.ts` compares *states*, not move sequences, so `R2` matches `R R` or `R' R'`. Like the ONCUBE Timer, the scramble always starts from SOLVED (the target is the official state). `TrainingMachine.hist` keeps the moves since the cube was last solved (null when unknown; a resync up to 2 moves off is bridged). Off the path: merged wrong moves and `undo`; with more than `UNDO_MAX` (2), or a cube off the path with known history, `useTraining` asks `routeTo` (cubing.js search) for a new path from the current state, which replaces the shown tokens automatically; returning to a state of the original scramble resumes it. Unknown history: the user must solve the cube first.
 - `cube/training.ts` is the phase machine `idle → scrambling → ready → solving → solved`. A solved cube only counts as a solve in `solving`, i.e. after a validated scramble.
 - `applyMove` (`cube/facelets.ts`) supports only outer face turns (`URFDLB` with `2`/`'`). Wide moves, slices and rotations return `null`, which makes `ScrambleTracker.supported` false and leaves training in `idle`.
 - These classes are mutable and live in refs; `useTraining` forces re-renders with `tick()` after mutating them. Device callbacks read the latest props through refs (`P_`, `cb`) to avoid stale closures.

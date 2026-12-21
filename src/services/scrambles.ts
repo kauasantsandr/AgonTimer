@@ -13,3 +13,9 @@ export async function generateScramble(event: string): Promise<string> {
   const { randomScrambleForEvent } = await import('cubing/scramble');
   return (await randomScrambleForEvent(event)).toString();
 }
+/** Giros que levam do estado alcançado por `history` (a partir do cubo resolvido) ao estado do `scramble`. Como o ONCUBE Timer: resolve "scramble desfeito, depois history". */
+export async function routeTo(history: string, scramble: string): Promise<string[]> {
+  const [{ experimentalSolve3x3x3IgnoringCenters }, { cube3x3x3 }, { Alg }] = await Promise.all([import('cubing/search'), import('cubing/puzzles'), import('cubing/alg')]);
+  const p = (await cube3x3x3.kpuzzle()).defaultPattern().applyAlg(new Alg(scramble).invert()).applyAlg(history);
+  return (await experimentalSolve3x3x3IgnoringCenters(p)).toString().split(/\s+/).filter(Boolean);
+}

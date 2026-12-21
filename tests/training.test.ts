@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { CubeTracker } from '../src/cube/tracker';
-import { ScrambleTracker } from '../src/cube/scrambleTracker';
+import { ScrambleTracker, UNDO_MAX } from '../src/cube/scrambleTracker';
+import { routeTo } from '../src/services/scrambles';
 import { TrainingMachine } from '../src/cube/training';
 import { applyAlg, applyMove, isSolved, SOLVED } from '../src/cube/facelets';
 import { generateScramble } from '../src/services/scrambles';
@@ -115,5 +116,35 @@ describe('histórico sem duplicados', () => {
     const dnf = { id: 'b', t: 0, pen: 'DNF' as const, scr: '', c: '', ts: 1000, src: 'timer' as const };
     expect(isDuplicate([dnf], { t: 0, scr: '', src: 'timer' }, 5000)).toBe(true);
     expect(isDuplicate([dnf], { t: 0, scr: '', src: 'timer' }, 18000)).toBe(false);
+  });
+});
+
+describe('Scramble guiado no modelo do ONCUBE Timer', () => {
+  const play = (m: TrainingMachine, alg: string, s: string) => { for (const mv of alg.split(' ')) { s = applyMove(s, mv)!; m.onMove(mv, s, 0); } return s; };
+  it('o scramble parte do cubo resolvido; erros se juntam (D U D\' = U)', () => {
+    const t = new ScrambleTracker('R F2 U'); let s = SOLVED;
+    for (const mv of ['R', 'D', 'U', "D'"]) { s = applyMove(s, mv)!; t.onState(s, mv); }
+    expect(t.undo).toEqual(["U'"]); expect(t.expected).toBe(applyAlg(SOLVED, 'R F2 U'));
+  });
+  it('cubo bagunçado com histórico conhecido: calcula o caminho daqui até o scramble e o segue', async () => {
+    const m = new TrainingMachine(); m.load('R U F', SOLVED); let s = play(m, 'L B', SOLVED);
+    const scr = "D2 R' F U2 L"; m.load(scr, s);
+    const t = m.tracker!; expect(t.wantsRoute).toBe(true); expect(m.hist).toEqual(['L', 'B']);
+    const route = await routeTo(m.hist!.join(' '), scr); expect(t.setRoute(s, route)).toBe(true); expect(t.tokens).toEqual(route);
+    s = play(m, route.join(' '), s); expect(m.phase).toBe('ready'); expect(s).toBe(applyAlg(SOLVED, scr));
+  }, 30000);
+  it('com o caminho novo em uso, voltar ao scramble original o retoma', async () => {
+    const scr = "R U F2 D L2", t = new ScrambleTracker(scr); let s = SOLVED;
+    for (const mv of ['R', 'B', 'L', 'D']) { s = applyMove(s, mv)!; t.onState(s, mv); }
+    expect(t.setRoute(s, await routeTo("R B L D", scr))).toBe(true);
+    for (const mv of ["D'", "L'", "B'", "R'"]) { s = applyMove(s, mv)!; t.onState(s, mv); } // de volta ao resolvido, fora do caminho novo
+    expect(t.route).toBeNull(); expect(t.status).toBe('ok'); expect(t.progress).toBe(0); expect(t.tokens.join(' ')).toBe(scr);
+  }, 30000);
+  it(`até ${UNDO_MAX} erros só desfazer, mais pedem caminho novo; sem histórico, pede para resolver o cubo`, () => {
+    const t = new ScrambleTracker('R U F'); let s = SOLVED;
+    for (const mv of ['L', 'D']) { s = applyMove(s, mv)!; t.onState(s, mv); }
+    expect(t.wantsRoute).toBe(false); s = applyMove(s, 'B')!; t.onState(s, 'B'); expect(t.wantsRoute).toBe(true);
+    const m = new TrainingMachine(); m.load('R U F', applyAlg(SOLVED, 'L D B')!);
+    expect(m.tracker!.status).toBe('unknown'); m.onFacelets(SOLVED); expect(m.tracker!.status).toBe('ok'); expect(m.tracker!.progress).toBe(0);
   });
 });

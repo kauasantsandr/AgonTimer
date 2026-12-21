@@ -13,6 +13,14 @@ import { INSPECTION } from './mode';
 const BLOCK = { cube: 'Conecte o Smart Cube para usar o Cubo Smart.', timer: 'Conecte o GAN Smart Timer, ou mude a fonte do tempo para Teclado.', scramble: '' };
 const FLAG = { disconnected: 'o cubo desconectou', sync: 'o cubo não confirmou o estado final', invalid: 'o cubo informou um estado impossível' };
 const VERDICT = { solved: 'Cubo resolvido: sem penalidade.', one: '+2: o cubo terminou a uma rotação de face de resolvido.', far: 'DNF: o cubo terminou a mais de uma rotação de face de resolvido.' };
+/** Guia do scramble no cubo, no modelo do ONCUBE Timer. */
+function scrambleMsg(t: Attempt['training']): string {
+  if (t.status === 'wrong') return `Movimento incorreto. Desfaça: ${t.undo.join(' ')}${t.routing ? ' · calculando outro caminho…' : ''}`;
+  if (t.status === 'half') return 'Complete o giro de 180°.';
+  if (t.status === 'unknown') return 'Não dá para saber como o cubo foi bagunçado: resolva o cubo para começar o scramble.';
+  if (t.routing) return 'Calculando o caminho a partir de onde o cubo está…';
+  return t.rerouted ? 'Caminho novo a partir de onde o cubo está: faça os giros mostrados.' : 'Faça o scramble no cubo.';
+}
 /** O que está acontecendo agora, em uma frase. */
 function status(at: Attempt, gan: boolean, typing: boolean): string {
   const c = at.core, t = at.training, cube = at.method === 'cube', keys = at.source === 'keys';
@@ -29,12 +37,12 @@ function status(at: Attempt, gan: boolean, typing: boolean): string {
     if (at.block && at.block !== 'scramble') return why(BLOCK[at.block]);
     // O resultado fica visível até o primeiro giro do próximo scramble.
     if (c.phase === 'done' && c.judge && c.verdict && !c.note && t.phase === 'scrambling' && t.progress === 0 && t.status === 'ok') return `${VERDICT[c.verdict]} Faça o próximo scramble.`;
-    if (t.phase === 'scrambling') return why(t.status === 'wrong' ? `Movimento incorreto. Desfaça: ${t.undo.join(' ')}` : t.status === 'half' ? 'Complete o giro de 180°.' : t.status === 'unknown' ? 'O estado do cubo não corresponde ao scramble. Sincronize ou recomece daqui.' : 'Faça o scramble no cubo.');
+    if (t.phase === 'scrambling') return why(scrambleMsg(t));
     if (t.phase !== 'ready') return why('Aguardando o estado do cubo…');
     if (at.source === 'cube') return 'Scramble conferido: o tempo começa no primeiro giro';
     return keys ? 'Scramble conferido: segure e solte espaço, ou a tela, para iniciar' : 'Scramble conferido: inicie pelo GAN Timer';
   }
-  if (t.phase === 'scrambling') return t.status === 'wrong' ? `Movimento incorreto. Desfaça: ${t.undo.join(' ')}` : 'Faça o scramble no cubo';
+  if (t.phase === 'scrambling') return scrambleMsg(t);
   if (typing) return 'Digite e tecle Enter. 1234 = 12.34 · 10234 = 1:02.34';
   if (gan) return 'Coloque as mãos no GAN Timer';
   return 'Segure e solte espaço, ou a tela, para iniciar';

@@ -6,6 +6,9 @@ Novas versões entram no topo. Não reescreva entradas de versões já publicada
 
 ## [Não lançado]
 
+### Changed
+- Scramble guiado no modelo do ONCUBE Timer: o scramble sempre parte do cubo resolvido; os giros errados se juntam (R R' some, D U D' vira U) e, até 2, viram a instrução de desfazer; com 3 ou mais erros (depois de meio segundo sem girar), ou com o cubo bagunçado mas com os giros conhecidos desde a última vez resolvido, o app calcula um caminho novo de onde o cubo está até o estado do scramble e o mostra no lugar dele, sozinho. Voltar a um ponto do scramble original o retoma. Sem saber como o cubo foi bagunçado, pede para resolvê-lo. Até 2 giros perdidos numa ressincronização são recuperados.
+
 ### Added
 - Giroscópio: nos cubos que o enviam, o 3D (Dispositivos e widget do cubo) segue a orientação física. Calibra sozinho na conexão, e há o botão "Calibrar giroscópio" (branco em cima, verde na frente).
 
