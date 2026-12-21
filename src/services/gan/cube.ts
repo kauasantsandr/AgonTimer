@@ -1,12 +1,54 @@
 import { connectGanCube, type GanCubeConnection } from 'gan-web-bluetooth';
 import type { Subscription } from 'rxjs';
 import type { CubeEvent } from './normalize';
+import { DEVICE_INFO_SERVICE, hexBytes, isGenuineFacelets, macCandidates, readSystemId } from './mac';
 export interface CubeLink { disconnect(): void; /** pede o estado atual (FACELETS) */ sync(): Promise<void>; /** marca o estado interno do cubo como resolvido */ reset(): Promise<void> }
-/** Conecta a um GAN Smart Cube real (Web Bluetooth) e emite eventos normalizados. */
-export async function connectCube(onEvent: (e: CubeEvent) => void): Promise<CubeLink> {
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/**
+ * Conecta a um GAN Smart Cube real (Web Bluetooth) e emite eventos normalizados.
+ *
+ * O MAC do cubo salga a chave de criptografia. A biblioteca o tenta primeiro pelos anúncios BLE
+ * (`watchAdvertisements()`, experimental no Chrome): esse caminho segue intacto. Sem ele, o MAC vem do System ID
+ * que o próprio cubo informa (mac.ts), e cada leitura possível só é aceita se o cubo responder com um estado válido.
+ */
+export async function connectCube(onEvent: (e: CubeEvent) => void, verifyMs = 3000): Promise<CubeLink> {
   if (!navigator.bluetooth) throw new Error('Web Bluetooth indisponível. Use Chrome ou Edge em localhost ou HTTPS.');
-  let conn: GanCubeConnection;
-  try { conn = await connectGanCube(); } catch (e) { throw cubeConnectError(e); }
+  const bt = navigator.bluetooth as Bluetooth & { requestDevice: (o?: RequestDeviceOptions) => Promise<BluetoothDevice> };
+  const own = Object.prototype.hasOwnProperty.call(bt, 'requestDevice'), original = bt.requestDevice;
+  let chosen: BluetoothDevice | null = null;
+  // A biblioteca chama requestDevice sozinha. Aqui ela também pede o serviço Device Information e, ao tentar outra
+  // leitura do System ID, recebe o aparelho já escolhido, sem abrir o seletor de novo.
+  bt.requestDevice = async (o?: RequestDeviceOptions) => chosen ??= await original.call(bt, { ...o, optionalServices: [...(o?.optionalServices ?? []), DEVICE_INFO_SERVICE] } as RequestDeviceOptions);
+  let systemId: Uint8Array | null = null, candidates: string[] | null = null, attempt = 0, fromSystemId = false;
+  const candidate = async (device: BluetoothDevice) => {
+    if (!candidates) { systemId = await readSystemId(device); candidates = systemId ? macCandidates(systemId) : []; }
+    fromSystemId = attempt < candidates.length; return candidates[attempt] ?? null;
+  };
+  // Na 1ª tentativa, a biblioteca tenta os anúncios antes da chamada final (fallback). Nas seguintes, já vai o próximo candidato.
+  const provider = async (device: BluetoothDevice, fallback?: boolean) => (fallback || attempt > 0 ? candidate(device) : null);
+  try {
+    for (; ; attempt++) {
+      fromSystemId = false;
+      let conn: GanCubeConnection;
+      try { conn = await connectGanCube(provider); } catch (e) { throw cubeConnectError(e, systemId); }
+      if (!fromSystemId || await confirms(conn, verifyMs)) return wire(conn, onEvent);
+      await conn.disconnect().catch(() => {});
+      if (attempt + 1 >= candidates!.length) throw new Error(`O cubo não respondeu com o endereço obtido do identificador que ele informa, então os dados dele não podem ser lidos. Desligue e ligue o cubo e tente de novo. Se continuar, este modelo precisa de suporte específico (System ID: ${hexBytes(systemId!)}).`);
+      await sleep(300);
+    }
+  } finally { if (own) bt.requestDevice = original; else delete (bt as Partial<typeof bt>).requestDevice; }
+}
+/** A chave só está certa se o cubo entende o pedido de estado e responde com um cubo possível. */
+function confirms(conn: GanCubeConnection, ms: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    let sub: Subscription | undefined, finished = false;
+    const done = (ok: boolean) => { if (finished) return; finished = true; clearTimeout(t); sub?.unsubscribe(); resolve(ok); };
+    const t = setTimeout(() => done(false), ms);
+    sub = conn.events$.subscribe((e: any) => { if (e.type === 'FACELETS' && isGenuineFacelets(e)) done(true); });
+    conn.sendCubeCommand({ type: 'REQUEST_FACELETS' }).catch(() => done(false));
+  });
+}
+async function wire(conn: GanCubeConnection, onEvent: (e: CubeEvent) => void): Promise<CubeLink> {
   const sub: Subscription = conn.events$.subscribe((e: any) => {
     if (e.type === 'FACELETS') onEvent({ type: 'facelets', facelets: e.facelets, serial: e.serial, at: e.timestamp });
     else if (e.type === 'MOVE') onEvent({ type: 'move', move: e.move, serial: e.serial, localTs: e.localTimestamp, cubeTs: e.cubeTimestamp, at: e.timestamp });
@@ -19,13 +61,11 @@ export async function connectCube(onEvent: (e: CubeEvent) => void): Promise<Cube
   await conn.sendCubeCommand({ type: 'REQUEST_FACELETS' });
   return { disconnect: () => { sub.unsubscribe(); conn.disconnect(); }, sync: () => conn.sendCubeCommand({ type: 'REQUEST_FACELETS' }), reset: () => conn.sendCubeCommand({ type: 'REQUEST_RESET' }) };
 }
-/**
- * O cubo cifra os dados com uma chave derivada do seu endereço MAC. A biblioteca o lê dos anúncios BLE por
- * `watchAdvertisements()`, que no Chrome ainda depende de recurso experimental; sem ele, a conexão é impossível.
- * Troca a mensagem da biblioteca por uma explicação para quem usa o app. Os demais erros passam como vieram.
- */
-export function cubeConnectError(e: unknown): Error {
+/** Troca a mensagem em inglês da biblioteca, quando nenhum caminho deu o MAC, por uma explicação. Os demais erros passam como vieram. */
+export function cubeConnectError(e: unknown, systemId: Uint8Array | null = null): Error {
   const msg = e instanceof Error ? e.message : String(e);
-  if (/Unable to determine cube MAC address/i.test(msg)) return new Error('Não foi possível ler o endereço Bluetooth (MAC) do cubo, que é necessário para decifrar os dados dele. Este navegador não o fornece. Se o cubo estava ligado e perto do aparelho, a conexão do cubo não é possível neste navegador.');
+  if (/Unable to determine cube MAC address/i.test(msg)) return new Error(systemId
+    ? `O identificador que o cubo informa (System ID: ${hexBytes(systemId)}) não tem o formato esperado, então os dados dele não podem ser lidos. Este modelo precisa de suporte específico.`
+    : 'O cubo não informou o identificador necessário para ler os dados dele. Desligue e ligue o cubo e tente de novo. Se continuar, este modelo precisa de suporte específico.');
   return e instanceof Error ? e : new Error(msg);
 }
