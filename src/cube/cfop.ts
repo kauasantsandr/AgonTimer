@@ -107,12 +107,87 @@ export function pllCase(s: string): string | null {
   return pllMap.get(normal(s)) ?? null;
 }
 
+/**
+ * Técnicas do F2L, reconhecidas pelo que os giros fizeram, sem lista de algoritmos. O estado é lido com a camada da cruz
+ * "corrigida": se um giro dela alinha a cruz, as peças contam como resolvidas mesmo com a camada fora do lugar.
+ * - keyhole: com a camada da cruz girada, entra uma peça só (quina ou meio);
+ * - pseudo: com a camada girada, entram juntos uma quina e um meio de pares diferentes;
+ * - multi: dois pares resolvidos na mesma inserção, ou o primeiro inserido de outro jeito para já deixar o segundo pronto.
+ */
+export type Tech = 'pseudo' | 'multi' | 'keyhole';
+export const TECH_LABEL: Record<Tech, string> = { pseudo: 'Pseudo slotting', multi: 'Multi slotting', keyhole: 'Keyhole' };
+export const TECH_ABOUT: Record<Tech, string> = {
+  pseudo: 'Quina e meio de pares diferentes inseridos juntos, com a camada da cruz girada',
+  multi: 'Dois pares resolvidos juntos, ou a inserção de um já deixando o próximo pronto',
+  keyhole: 'Uma peça inserida sozinha, com a camada da cruz girada',
+};
+/** De onde vem cada adesivo depois de girar a face `f` d vezes: consulta o estado girado sem montar outro texto. */
+const spun = (f: number, d: number) => { const p = perm(f, [1]); return Array.from({ length: 54 }, (_, i) => { let x = i; for (let k = 0; k < d; k++) x = p[x]; return x; }); };
+const SPUN: number[][][] = [];
+const okAt = (s: string, q: number[], src: number[]) => q.every((i) => s[src[i]] === s[center(faceOf(i))]);
+/** Quem preparou o próximo par emenda nele: uma parada maior que esta, em ms, indica que ele foi achado depois. */
+const CHAIN = 250;
+/** Os quatro pares de uma cruz: quina e meio. */
+const slotsOf = (f: number) => CUBIES.filter((q) => q.length === 3 && touches(q, f)).map((c) => { const side = c.map(faceOf).filter((x) => x !== f).sort().join(); return { c, e: CUBIES.find((p) => p.length === 2 && p.map(faceOf).sort().join() === side)! }; });
+/** Gatilhos do F2L (ajuste de cima e X U X', em qualquer face lateral) como mapas "o adesivo em i vai para". Todos preservam a cruz. */
+interface Trigger { to: number[]; /** ajuste de cima antes do gatilho, em quartos de volta */ a: number }
+const TRIGGERS: Trigger[][] = [];
+function triggers(f: number): Trigger[] {
+  if (TRIGGERS[f]) return TRIGGERS[f];
+  const fwd = (face: number, n: number) => { const p = spun(face, n), to: number[] = []; p.forEach((from, i) => { to[from] = i; }); return to; }, top = OPP[f], out: Trigger[] = [];
+  for (let a = 0; a < 4; a++) for (let x = 0; x < 6; x++) if (x !== f && x !== top) for (const y of [1, 3]) for (const u of [1, 2, 3]) {
+    const seq = [fwd(top, a), fwd(x, y), fwd(top, u), fwd(x, 4 - y)]; out.push({ a, to: Array.from({ length: 54 }, (_, i) => seq.reduce((k, m) => m[k], i)) });
+  }
+  return (TRIGGERS[f] = out);
+}
+/** Onde está um adesivo de cada peça (basta para saber posição e orientação), dada a posição em que ela fica resolvida. */
+function locate(s: string, q: number[]): number { const want = q.map((i) => s[center(faceOf(i))]), set = [...want].sort().join(); for (const p of CUBIES) if (p.length === q.length && p.map((i) => s[i]).sort().join() === set) return p[p.findIndex((i) => s[i] === want[0])]; return -1; }
+/** Entra em até 4 giros (ajuste de cima e um gatilho), sem estragar os pares prontos (`keep`)? */
+const isQuick = (T: Trigger[], pair: number[], home: number[], keep: number[]) => T.some((t) => t.to[pair[0]] === home[0] && t.to[pair[1]] === home[1] && keep.every((k) => t.to[k] === k));
+/**
+ * O par `n1` foi inserido de um jeito escolhido para deixar o `n2` pronto? Verdadeiro se `n2` não estava pronto antes,
+ * nenhuma das soluções mais curtas de `n1` (até dois gatilhos) o deixaria e a usada, com `used` giros, custou no máximo 2 a mais.
+ */
+function influenced(s: string, f: number, n1: number, n2: number, used: number): boolean {
+  const T = triggers(f), slots = slotsOf(f), home = (n: number) => [slots[n].c[0], slots[n].e[0]], at = (n: number) => [locate(s, slots[n].c), locate(s, slots[n].e)];
+  const keep = slots.flatMap((x, n) => (n !== n1 && n !== n2 && pieceOk(s, x.c) && pieceOk(s, x.e) ? home(n) : [])), p1 = at(n1), p2 = at(n2), h1 = home(n1), h2 = home(n2), after = [...keep, ...h1];
+  if (isQuick(T, p2, h2, keep)) return false;
+  let best = Infinity, found: number[][] = [];
+  const see = (len: number, m: (i: number) => number) => { if (len > best || m(p1[0]) !== h1[0] || m(p1[1]) !== h1[1] || !keep.every((k) => m(k) === k)) return; if (len < best) { best = len; found = []; } found.push([m(p2[0]), m(p2[1])]); };
+  for (const t of T) see(3 + (t.a ? 1 : 0), (i) => t.to[i]);
+  if (best === Infinity) for (const t of T) for (const v of T) see(6 + (t.a ? 1 : 0) + (v.a ? 1 : 0), (i) => v.to[t.to[i]]);
+  return found.length > 0 && used <= best + 2 && !found.some((p) => isQuick(T, p, h2, after));
+}
+/** Técnicas usadas até o giro `end` (fim do F2L, ou a última fase concluída), com o giro em que cada uma terminou. */
+function techs(states: string[], moves: TimedMove[], f: number, end: number): { at: number; tech: Tech }[] {
+  const src = (SPUN[f] ??= [0, 1, 2, 3].map((d) => spun(f, d))), cross = CUBIES.filter((q) => q.length === 2 && touches(q, f)), slots = slotsOf(f);
+  // Só contam os estados com a cruz inteira, alinhada ou não: no meio de uma inserção ela está aberta.
+  const rest: { k: number; d: number; on: boolean[] }[] = [];
+  for (let k = 0; k <= end; k++) { const d = src.findIndex((p) => cross.every((q) => okAt(states[k], q, p))); if (d >= 0) rest.push({ k, d, on: slots.flatMap((x) => [okAt(states[k], x.c, src[d]), okAt(states[k], x.e, src[d])]) }); }
+  // Cada peça vale pela última vez em que entrou e ficou. Índice par: quina; ímpar: meio. O 1º estado é a cruz: o que já estava pronto não é técnica.
+  const byEvent = new Map<number, number[]>();
+  for (let p = 0; p < 8; p++) { let r = rest.length; while (r > 0 && rest[r - 1].on[p]) r--; if (r > 0 && r < rest.length) byEvent.set(r, [...(byEvent.get(r) ?? []), p]); }
+  const events = [...byEvent].sort((a, b) => a[0] - b[0]), out: { at: number; tech: Tech }[] = [], slot = (p: number) => p >> 1, full = (r: number, n: number) => rest[r].on[2 * n] && rest[r].on[2 * n + 1];
+  events.forEach(([r, ps], i) => {
+    const { k, d } = rest[r], add = (tech: Tech) => out.push({ at: k, tech }), done = [...new Set(ps.map(slot))].filter((n) => full(r, n));
+    if (ps.length > 2 && done.length > 1) return add('multi');
+    if (d && ps.length === 1) return add('keyhole');
+    if (d && ps.length === 2 && ps[0] % 2 !== ps[1] % 2 && slot(ps[0]) !== slot(ps[1])) return add('pseudo');
+    // Inserção mudada para preparar o próximo par, que entra logo em seguida, em até 4 giros.
+    const next = events[i + 1]; if (d || ps.length !== 2 || done.length !== 1 || !next || next[1].length !== 2 || rest[next[0]].d) return;
+    const n2 = slot(next[1][0]), from = i ? events[i - 1][0] : 0; if (slot(next[1][1]) !== n2 || rest[from].d) return;
+    const count = (a: number, b: number) => merge(moves.slice(a, b).map((m) => m.m)).length, start = rest[from].k;
+    if (moves[k].t - moves[k - 1].t < CHAIN && count(k, rest[next[0]].k) <= 4 && influenced(states[start], f, done[0], n2, count(start, k))) add('multi');
+  });
+  return out;
+}
+
 export type StageKey = 'cross' | 'p1' | 'p2' | 'p3' | 'p4' | 'oll' | 'pll';
 export const STAGE_LABEL: Record<StageKey, string> = { cross: 'Cruz', p1: 'F2L 1', p2: 'F2L 2', p3: 'F2L 3', p4: 'F2L 4', oll: 'OLL', pll: 'PLL' };
 export interface Stage {
   key: StageKey; /** giros juntados (R R = R2), com os nomes vistos com a cruz embaixo */ moves: string[];
   /** ms desde o 1º giro: fim da fase anterior e fim desta */ from: number; to: number;
-  /** parado antes do 1º giro da fase */ recog: number; exec: number; tps: number; case?: string | null;
+  /** parado antes do 1º giro da fase */ recog: number; exec: number; tps: number; case?: string | null; /** técnicas de F2L usadas nesta fase */ tech?: Tech[];
 }
 export interface Analysis { cross: string; hold: string; stages: Stage[]; moves: number; /** a solve chegou ao fim (cubo resolvido) */ complete: boolean }
 /** Junta giros seguidos da mesma face: R R → R2, R R' some. */
@@ -147,13 +222,14 @@ export function analyze(start: string, moves: TimedMove[]): Analysis | null {
   const oll = best.f2l === Infinity ? Infinity : first(best.f2l, (s) => ollDone(s, f));
   ends.push(oll, oll === Infinity ? Infinity : first(oll, isSolved));
   const hold = HOLD[f], name = renamer(hold), at = (k: number) => (k > 0 ? moves[k - 1].t : 0), keys: StageKey[] = ['cross', 'p1', 'p2', 'p3', 'p4', 'oll', 'pll'];
-  const stages: Stage[] = []; let prev = 0;
+  const used = techs(states, moves, f, ends.slice(0, 5).filter((x) => x !== Infinity).at(-1) ?? 0), stages: Stage[] = []; let prev = 0;
   for (let i = 0; i < keys.length && ends[i] !== Infinity; i++) {
     const end = ends[i], ms = merge(moves.slice(prev, end).map((m) => name(m.m))), from = at(prev), to = at(end);
     const recog = end > prev && prev > 0 ? moves[prev].t - from : 0, dur = to - from;
     const st: Stage = { key: keys[i], moves: ms, from, to, recog, exec: dur - recog, tps: dur > 0 ? ms.length / (dur / 1000) : 0 };
     if (keys[i] === 'oll') st.case = ollCase(run(states[prev], hold));
     if (keys[i] === 'pll') st.case = pllCase(run(states[prev], hold));
+    const tech = [...new Set(used.filter((x) => x.at > prev && x.at <= end).map((x) => x.tech))]; if (tech.length) st.tech = tech;
     stages.push(st); prev = end;
   }
   return { cross: FACES[f], hold, stages, moves: stages.reduce((n, s) => n + s.moves.length, 0), complete: stages.length === 7 };

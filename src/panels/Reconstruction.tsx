@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Solve } from '../types';
 import type { TimedMove } from '../cube/training';
 import { applyMove } from '../cube/facelets';
-import { STAGE_LABEL, analyze, renamer, run } from '../cube/cfop';
+import { STAGE_LABEL, TECH_ABOUT, TECH_LABEL, analyze, renamer, run } from '../cube/cfop';
 import { bestCross } from '../cube/cross';
 import { pausedMs, pauses, startOf, tpsSeries } from '../lib/smartStats';
 import { CubeView } from '../cube/CubeView';
@@ -35,7 +35,7 @@ export function Reconstruction({ solve, moves }: { solve: Solve; moves: TimedMov
     <table className="recon-t">
       <thead><tr><th>Fase</th><th>Caso</th><th>Giros</th><th>Tempo</th><th>Reconh.</th><th>Execução</th><th>TPS</th></tr></thead>
       <tbody>{a.stages.map((s) => <tr key={s.key}>
-        <td><span className={'dot rb-' + s.key} />{STAGE_LABEL[s.key]}</td><td>{s.key === 'oll' || s.key === 'pll' ? caseName(s.case) : ''}</td>
+        <td><span className={'dot rb-' + s.key} />{STAGE_LABEL[s.key]}</td><td>{s.key === 'oll' || s.key === 'pll' ? caseName(s.case) : s.tech?.map((t) => <abbr key={t} title={TECH_ABOUT[t]}>{TECH_LABEL[t]}</abbr>)}</td>
         <td>{s.moves.length}</td><td>{sec(s.to - s.from)}</td><td>{sec(s.recog)}</td><td>{sec(s.exec)}</td><td>{s.tps ? s.tps.toFixed(2) : '–'}</td>
       </tr>)}</tbody>
     </table>
@@ -46,7 +46,7 @@ export function Reconstruction({ solve, moves }: { solve: Solve; moves: TimedMov
     {best && a.stages[0] && <p className="cross-line"><b>Cruz:</b> você fez em {a.stages[0].moves.length}, a ótima tem {best.length} {best.length === 1 ? 'giro' : 'giros'}. <span className="mono">{[best.hold, ...best.moves].filter(Boolean).join(' ') || 'já estava pronta'}</span></p>}
     <Flow a={a} moves={moves} />
     <Replay states={held.states} moves={moves} names={held.names} stages={a.stages} />
-    {total > 0 && <GifMaker name={`agontimer-${fmtSolve(solve).replace(/[:+]/g, '-')}`} job={{ ...held, times: moves.map((m) => m.t), result: fmtSolve(solve), stages: a.stages.map((s) => ({ label: STAGE_LABEL[s.key] + (s.case && s.case !== 'skip' ? ` ${s.case}` : ''), to: s.to, color: TINT[s.key] })) }} />}
+    {total > 0 && <GifMaker name={`agontimer-${fmtSolve(solve).replace(/[:+]/g, '-')}`} job={{ ...held, times: moves.map((m) => m.t), result: fmtSolve(solve), stages: a.stages.map((s) => ({ label: STAGE_LABEL[s.key] + (s.case && s.case !== 'skip' ? ` ${s.case}` : s.tech ? ` · ${TECH_LABEL[s.tech[0]]}` : ''), to: s.to, color: TINT[s.key] })) }} />}
   </section>);
 }
 /** Ritmo da solve: giros por segundo ao longo do tempo, com as paradas marcadas. */
@@ -59,7 +59,7 @@ function Flow({ a, moves }: { a: Analysis; moves: TimedMove[] }) {
     <p className="k">{stops.length ? `${stops.length} ${stops.length === 1 ? 'pausa' : 'pausas'} de 0,4 s ou mais, somando ${sec(pausedMs(stops))} s (${Math.round((pausedMs(stops) / end) * 100)}% da solve). Maiores: ${worst.map((p) => `${sec(p.ms)} s em ${STAGE_LABEL[p.stage]}`).join(', ')}.` : 'Nenhuma pausa de 0,4 s ou mais.'}</p></figure>);
 }
 type Analysis = NonNullable<ReturnType<typeof analyze>>;
-const textOf = (a: Analysis) => [a.hold && `${a.hold} // cruz ${COLOR[a.cross]} embaixo`, ...a.stages.map((s) => `${s.moves.join(' ')} // ${STAGE_LABEL[s.key]}${s.case && s.case !== 'skip' ? ` (${s.case})` : s.case === 'skip' ? ' (pulou)' : ''}`)].filter(Boolean).join('\n');
+const textOf = (a: Analysis) => [a.hold && `${a.hold} // cruz ${COLOR[a.cross]} embaixo`, ...a.stages.map((s) => `${s.moves.join(' ')} // ${STAGE_LABEL[s.key]}${s.case && s.case !== 'skip' ? ` (${s.case})` : s.case === 'skip' ? ' (pulou)' : s.tech ? ` (${s.tech.map((t) => TECH_LABEL[t].toLowerCase()).join(', ')})` : ''}`)].filter(Boolean).join('\n');
 /** Reconstrução em texto, uma fase por linha; null se os giros não puderem ser analisados. */
 export function reconText(solve: Solve, moves: TimedMove[]): string | null { const a = analyze(startOf(solve, moves), moves); return a ? textOf(a) : null; }
 export const caseName = (c?: string | null) => (c === 'skip' ? 'pulou' : c ? c : c === null ? '?' : '–');

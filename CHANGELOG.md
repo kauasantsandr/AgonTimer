@@ -6,6 +6,11 @@ Novas versões entram no topo. Não reescreva entradas de versões já publicada
 
 ## [Não lançado]
 
+### Minor changes
+- Reconstrução: reconhece pseudo slotting, multi slotting e keyhole no F2L. O nome aparece na fase em que a técnica foi usada, no texto para copiar e no GIF.
+- No celular, a tabela da reconstrução cabe na tela.
+- Novo endereço: https://agontimer.vercel.app.
+
 ## [1.0.0-rc.1] - 2026-12-22
 
 Candidata à versão 1.0: daqui até ela, a prioridade são correções e a validação com os aparelhos.

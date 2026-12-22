@@ -12,7 +12,7 @@ export function bucket({ burst, rate }, now = () => Date.now()) {
   return () => { const t = now(); tokens = Math.min(burst, tokens + ((t - last) / 1000) * rate); last = t; if (tokens < 1) return false; tokens -= 1; return true; };
 }
 const SLOW = { ok: false, error: 'Muitas mensagens seguidas. Espere um pouco e tente de novo.' };
-/** ALLOWED_ORIGINS: sites autorizados, separados por vírgula (ex.: https://resenha-timer.vercel.app). Vazio: qualquer origem (desenvolvimento). */
+/** ALLOWED_ORIGINS: sites autorizados, separados por vírgula (ex.: https://agontimer.vercel.app). Vazio: qualquer origem (desenvolvimento). */
 export const parseOrigins = (v) => (v ?? '').split(',').map((s) => s.trim().replace(/\/+$/, '')).filter(Boolean);
 export function start(port = Number(process.env.PORT) || 3001, origins = parseOrigins(process.env.ALLOWED_ORIGINS)) {
   const http = createServer((req, res) => {

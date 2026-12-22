@@ -2,7 +2,7 @@
 
 Timer de speedcubing no navegador, com suporte a Smart Cube e Smart Timer da GAN. Gratuito, sem cadastro e em português.
 
-**[Abrir o AgonTimer](https://resenha-timer.vercel.app)** · [Novidades](CHANGELOG.md) · [Relatar um problema](https://github.com/kauasantsandr/AgonTimer/issues)
+**[Abrir o AgonTimer](https://agontimer.vercel.app)** · [Novidades](CHANGELOG.md) · [Relatar um problema](https://github.com/kauasantsandr/AgonTimer/issues)
 
 ![Tela do timer, com a sessão à esquerda, o tempo no centro e os widgets à direita](docs/img/timer.png)
 
@@ -34,7 +34,7 @@ Timer de speedcubing no navegador, com suporte a Smart Cube e Smart Timer da GAN
 
 ## Como usar
 
-1. Abra o [site](https://resenha-timer.vercel.app) e escolha a modalidade.
+1. Abra o [site](https://agontimer.vercel.app) e escolha a modalidade.
 2. Faça o scramble que aparece no topo.
 3. Segure e solte a barra de espaço, ou a tela, para iniciar. Qualquer tecla, ou um toque, para o tempo.
 
@@ -73,7 +73,7 @@ As solves ficam no seu navegador, sem conta. Em Ajustes, Dados, você pode:
 - importar do csTimer, do UkraTimer e do CubeDesk, sem apagar o que já existe;
 - salvar o backup no seu Google Drive e sincronizar as sessões entre aparelhos.
 
-A imagem de fundo fica só no aparelho e não entra no backup. Veja também a [Política de Privacidade](https://resenha-timer.vercel.app/privacidade.html) e os [Termos de Serviço](https://resenha-timer.vercel.app/termos.html).
+A imagem de fundo fica só no aparelho e não entra no backup. Veja também a [Política de Privacidade](https://agontimer.vercel.app/privacidade.html) e os [Termos de Serviço](https://agontimer.vercel.app/termos.html).
 
 ## O que ainda falta
 

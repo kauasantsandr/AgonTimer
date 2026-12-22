@@ -72,9 +72,9 @@ describe('origens autorizadas (ALLOWED_ORIGINS)', () => {
   });
   it('lê a lista separada por vírgulas', () => expect(parseOrigins(' https://a.app/, https://b.app ,')).toEqual(['https://a.app', 'https://b.app']));
   it('aceita só os sites da lista, também por WebSocket', async () => {
-    const s = await start(0, ['https://resenha-timer.vercel.app']);
+    const s = await start(0, ['https://agontimer.vercel.app']);
     try {
-      expect(await tryConnect(s.port, 'https://resenha-timer.vercel.app')).toBe(true);
+      expect(await tryConnect(s.port, 'https://agontimer.vercel.app')).toBe(true);
       expect(await tryConnect(s.port, 'https://outro-site.example')).toBe(false);
     } finally { s.io.close(); }
   });

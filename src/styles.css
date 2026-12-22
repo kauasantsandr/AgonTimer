@@ -264,3 +264,6 @@ textarea{font:inherit;color:inherit;background:var(--raise);border:1px solid tra
 
 /* barra do timer só com ícones: o nome fica na dica do botão */
 .mid-bar [class*=flip-] .lg{display:none}
+.recon-t abbr{display:block;text-decoration:underline dotted;text-underline-offset:3px;cursor:help;white-space:nowrap}
+/* no celular, a tabela da reconstrução cabe sem a coluna Execução (é o tempo menos o reconhecimento) */
+@media(max-width:560px){.recon .recon-t{font-size:12px}.recon .recon-t :is(td,th){padding:6px 3px}.recon .recon-t :is(td,th):nth-child(6){display:none}.recon .recon-t td:first-child{white-space:nowrap}.recon .recon-t abbr{white-space:normal}}

@@ -36,3 +36,16 @@ describe('CFOP', () => {
     expect(a.stages.reduce((n, s) => n + s.to - s.from, 0)).toBe((solve.length - 1) * 200);
   });
 });
+describe('técnicas do F2L', () => {
+  /** Solve inteiro (cruz, o trecho testado, OLL e PLL), um giro a cada 100 ms; `gap` é uma parada antes do giro `at` do trecho. */
+  const PRE = "F R2 B' L D2 F' U L2 D B R'".split(' '), POST = "F R U R' U' F' R U R' U' R' F R2 U' R' U' R U R' F'".split(' ');
+  const techs = (mid: string, at = -1, gap = 0) => {
+    const alg = [...PRE, ...mid.split(' '), ...POST], a = analyze(applyAlg(SOLVED, invert(alg.join(' ')))!, alg.map((m, i) => ({ m, t: i * 100 + (at >= 0 && i >= PRE.length + at ? gap : 0) })))!;
+    expect(a.complete).toBe(true); expect(a.cross).toBe('D'); return a.stages.flatMap((s) => s.tech ?? []);
+  };
+  it('pseudo slotting: quina e meio de pares diferentes, com a camada de baixo girada', () => { for (const x of ["D R U R' D'", "D R U R' U2 R U' R' D'", "D' L' U' L D"]) expect(techs(x), x).toEqual(['pseudo']); });
+  it('keyhole: uma peça só, com a camada de baixo girada', () => { for (const x of ["D' R U' R' D U R U' R' U' F' U F", "D R U' R' D' U R U' R' U' F' U F"]) expect(techs(x), x).toEqual(['keyhole']); });
+  const SET = "U2 F' U2 F U' R U R' U R' U' R U' L' U L U' L' U' L U' B' U B U L U' L'";
+  it('multi slotting: a inserção de um par deixa o próximo pronto, emendando nele', () => { expect(techs(SET)).toEqual(['multi']); expect(techs(SET, 8, 600)).toEqual([]); });
+  it('pares comuns não recebem nome', () => { for (const x of ["U R U' R' U' F' U F", "U R U' R' U' L' U L U B U' B'", "R U' R' U R U' R' U2 L' U L"]) expect(techs(x), x).toEqual([]); });
+});

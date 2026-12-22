@@ -11,4 +11,4 @@ services:
     healthCheckPath: /health
     envVars:
       - key: ALLOWED_ORIGINS
-        value: https://resenha-timer.vercel.app
+        value: https://agontimer.vercel.app
