@@ -18,6 +18,7 @@ Novas versões entram no topo. Não reescreva entradas de versões já publicada
 - Aviso de novo recorde pessoal no single, na Ao5 e na Ao12, comparando com todas as sessões da modalidade.
 - Sincronização automática entre aparelhos pelo Google Drive de cada pessoa: as sessões são buscadas ao abrir e enviadas depois de cada solve. Solves dos dois lados são juntados, e edições e exclusões também passam de um aparelho para o outro.
 - Excluir um solve, pelo atalho, pelo botão ou nos detalhes, agora pede confirmação e mostra qual solve foi excluído, com o botão Desfazer.
+- Páginas de Política de Privacidade e Termos de Serviço, com links em Ajustes.
 - Sons opcionais ao iniciar, parar e bater recorde.
 - "Fixar scramble": repete o scramble atual, ou um colado, em todas as solves.
 - O método "Cubo Smart" agora se chama "Smart Cube", e a fonte "Timer Smart", "Smart Timer". As duas listas seguem a ordem alfabética.

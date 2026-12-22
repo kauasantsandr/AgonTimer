@@ -11,5 +11,6 @@ export function AppTab() {
     <h3>Sem internet</h3>
     <p className="k">{s.offline ? 'Pronto: o timer, os scrambles e as estatísticas funcionam sem internet. O Online Battle precisa de conexão.' : 'Ainda não está pronto para usar sem internet. Abra o site publicado uma vez, com conexão, e espere alguns segundos.'}</p>
     <h3>Versão</h3><p className="mono">CUBING v{VERSION}</p>
+    <p className="k"><a className="link" href="/privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a> · <a className="link" href="/termos.html" target="_blank" rel="noopener">Termos de Serviço</a></p>
   </>);
 }
