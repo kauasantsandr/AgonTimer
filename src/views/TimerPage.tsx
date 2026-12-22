@@ -34,7 +34,7 @@ export function TimerPage({ ctx, bar, records }: { ctx: WidgetCtx; bar: ReactNod
   return (<div data-center={set.look?.center ?? 'screen'} className="page" data-hide={hide || undefined} data-solo={solo || undefined} data-wide={wide || undefined}>
     {pos === 'left' && tray}{at === 'left' && session}
     <div className="mid">
-      <div className="mid-bar">{right ? flip('right', 'Widgets', 'tray') : flip('left', 'Sessão', 'left')}<MethodBar at={ctx.at} />{right ? flip('left', 'Sessão', 'left') : flip('right', 'Widgets', 'tray')}</div>
+      <div className="mid-bar">{right ? flip('right', 'Widgets', 'tray') : flip('left', 'Sessão', 'left')}{small && <MethodBar at={ctx.at} />}{right ? flip('left', 'Sessão', 'left') : flip('right', 'Widgets', 'tray')}</div>
       {bar}{band('top')}
       <TimerStage at={ctx.at} scr={ctx.scr} timer={ctx.timer} cube={ctx.cube} records={records} solo={solo} wide={wide} onPanel={(p) => toggle(p === 'session' ? 'left' : 'right')} />
       {small && <PhoneFoot ctx={ctx} />}

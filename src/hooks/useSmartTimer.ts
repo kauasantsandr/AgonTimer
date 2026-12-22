@@ -11,6 +11,8 @@ export function useSmartTimer(onEvent: (e: { phase: GanPhase; /** tempo final, u
   const [reading, setReading] = useState(true); const [invalid, setInvalid] = useState(0); const [warning, setWarning] = useState<string>();
   const clean = () => { setReading(true); setInvalid(0); setWarning(undefined); };
   const apply = (e: TimerEvent) => {
+    if (e.type === 'quiet') return setWarning('O timer conectou, mas ainda não respondeu. Encoste as mãos nele; se nada mudar, desligue, ligue e conecte de novo.');
+    if (viewRef.current.phase !== 'running') setWarning((w) => (w?.includes('ainda não respondeu') ? undefined : w));
     const r = reduceTimer(viewRef.current, e, performance.now()); viewRef.current = r.view; setView(r.view);
     if (e.type === 'invalid') setInvalid((n) => n + 1);
     if (e.type === 'failed') { setReading(false); setWarning(`O timer segue pareado, mas a leitura parou (${e.message}). Desconecte e conecte de novo; enquanto isso, mude o método para Cronômetro.`); }

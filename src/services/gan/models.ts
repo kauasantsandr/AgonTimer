@@ -15,5 +15,6 @@ export function cubeModel(...codes: (string | undefined)[]): string | undefined 
   return cs[0];
 }
 export function timerModel(code?: string): string {
+  if (code && /^QY-/i.test(code)) return /^QY-Adapter/i.test(code) ? 'Adaptador QiYi' : 'QiYi Smart Timer';
   return code && /halo/i.test(code) ? 'GAN Halo Smart Timer' : 'GAN Smart Timer';
 }

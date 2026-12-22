@@ -92,10 +92,21 @@ Opcional e desligada por padrão (`Settings.inspOn`; o campo antigo `insp` estav
 Código: `src/services/cable` (`connect.ts` abre o microfone, `decoder.ts` lê o sinal, `cableState.ts` vira fases) e `src/hooks/useCableTimer.ts`. Para o núcleo, é a mesma fonte `gan` do Smart Timer; `useAttempt.device` diz qual aparelho vale, e os eventos do outro são ignorados.
 
 - O sinal é serial de 1200 bauds, repetido várias vezes por segundo. O pacote tem a letra de estado, 5 ou 6 dígitos, a soma dos dígitos + 64, LF e CR. Fontes: `Protocol.md` de PaddyCo/StackmatTimer e a biblioteca MIT stilesdev/stackmat, que lê o mesmo sinal dos testes com os mesmos tempos.
+- O timer da MoYu usa outro sinal no mesmo cabo: 8000 pulsos por segundo, 24 bits com os 6 dígitos do tempo, sem soma nem letra de estado. Por isso só vale depois de 3 leituras coerentes seguidas. Fonte: leitura do `stackmat.js` do csTimer.
 - Não usamos a biblioteca: ela descarta os erros do microfone, perde pacotes cortados entre dois blocos de áudio e só lê uma polaridade.
 - Quem decide é o tempo, não a letra: se mudou, está correndo; se repetiu, parou. Um timer que não manda a letra de "parado" também funciona.
 - O tempo que já estava no visor ao conectar não é gravado.
 - Se o sinal some no meio da solve, a tentativa é desfeita com aviso. Se ele volta com o tempo ainda correndo, a medição é retomada.
+
+## QiYi Smart Timer
+
+Código: `src/services/qiyi`. `connectTimer` (`src/services/gan/timer.ts`) abre um seletor só, com GAN e QiYi, e segue pela marca do aparelho escolhido. Os eventos que saem são os mesmos.
+
+- Protocolo próprio, cifrado em AES-128 com chave fixa. Fonte: leitura do `qiyitimer.js` do csTimer (GPL); aqui há só os fatos do protocolo, com código escrito do zero.
+- O cumprimento inicial leva o endereço do aparelho, deduzido do fim do nome Bluetooth. Se o nome fugir do padrão, tentamos os anúncios Bluetooth, que dependem da opção experimental do navegador.
+- O tempo oficial chega num aviso próprio, logo depois do de parada, e é confirmado ao timer. Se não chegar em 0,8 s, vale o tempo do aviso de parada.
+- Um tempo guardado no timer antes da conexão é confirmado, mas não gravado.
+- A inspeção do próprio timer é ignorada: vale a do app.
 
 ## Gestos (celular)
 

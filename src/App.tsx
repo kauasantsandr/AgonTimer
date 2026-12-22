@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { MethodBar } from './timer/TimerStage';
+import { useNarrow } from './hooks/useNarrow';
 import { useWakeLock } from './hooks/useWakeLock';
 import { AppProvider, useApp } from './store/AppStore';
 import { useScramble } from './hooks/useScramble';
@@ -55,12 +57,15 @@ function Shell() {
   const playRound = () => { if (battle) { a.goToEvent(battle.event); setView('timer'); } };
   const submitRound = () => { if (battle?.solve) void room.submit(battle.round, battle.solve.t, battle.solve.pen); };
   const nav = (v: V, label: string, icon: IconName, extra?: React.ReactNode) => <button className={view === v ? 'on' : ''} title={label} aria-label={label} aria-current={view === v ? 'page' : undefined} onClick={() => { if (v === 'train') setKase(null); setView(v); }}><Icon name={icon} /><span className="nl">{label}</span>{extra}</button>;
+  const small = useNarrow();
   const linked = [cube, smart, cable].some((d) => d.status === 'connected'), trouble = cube.lost || [smart, cable].some((d) => d.lost || (d.status === 'connected' && !d.reading));
   const away = view !== 'timer' && (at.running || at.core.phase === 'inspecting' || at.core.review != null);
   return (<>
     <nav aria-label="Principal" data-gone={(view === 'timer' && at.running && (isHidden(a.eff, 'nav') || soloSolve(a.set, at, cube.status === 'connected'))) || undefined}><div className="logo">AgonTimer</div>
       <div className="modes">{nav('timer', 'Timer', 'timer')}{nav('stats', 'Estatísticas', 'stats')}{nav('train', 'Treinar', 'train')}{BATTLES && nav('battles', 'Online Battle', 'battle', room.room && <span className="dot" data-on="on" title={`Na sala ${room.room.code}`} />)}</div>
       {away && <button className="resume" onClick={() => setView('timer')}>{at.running ? 'Solve em andamento' : at.core.review ? 'Solve a confirmar' : 'Inspeção em andamento'}: voltar</button>}
+      {/* no computador, o método fica no cabeçalho, para o scramble subir; na tela pequena, na barra do timer */}
+      {view === 'timer' && !small && <div className="nav-method" data-gone={(at.running && isHidden(a.eff, 'bar')) || undefined}><MethodBar at={at} /></div>}
       <div className="tools">{sync.on && <SyncButton sync={sync} />}{nav('dev', 'Dispositivos', 'devices', (trouble || linked) && <span className="dot" data-on={trouble ? 'bad' : 'on'} />)}<button aria-haspopup="dialog" aria-label="Ajustes" disabled={at.running} title={at.running ? 'Termine a solve para abrir os ajustes' : 'Ajustes'} onClick={() => setCfg(true)}><Icon name="settings" /><span className="nl">Ajustes</span></button></div></nav>
     {view === 'timer' ? <TimerPage ctx={{ at, scr, cube, timer, openDevices: () => setView('dev'), openStats: () => setView('stats') }} records={records}
       bar={battle ? <BattleBar b={battle} event={a.session.event} onPlay={playRound} onSubmit={submitRound} onBack={() => setView('battles')} /> : null} />

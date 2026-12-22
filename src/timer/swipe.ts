@@ -7,7 +7,7 @@ export const SWIPE_DIRS: { id: SwipeDir; label: string }[] = [{ id: 'right', lab
 export const SWIPE_ACTIONS: { id: SwipeAction; label: string }[] = [
   { id: 'plus2', label: '+2 na última solve' }, { id: 'session', label: 'Abrir a sessão' }, { id: 'widgets', label: 'Abrir os widgets' }, { id: 'dnf', label: 'DNF na última solve' }, { id: 'remove', label: 'Excluir a última solve' },
   { id: 'pen', label: 'Penalidade da última solve' }, { id: 'next', label: 'Próximo scramble' }, { id: 'prev', label: 'Scramble anterior' }, { id: 'ok', label: 'Tirar a penalidade' }, { id: 'none', label: 'Nada' }];
-export const DEFAULT_SWIPES: Record<SwipeDir, SwipeAction> = { right: 'next', left: 'prev', down: 'pen', up: 'widgets' };
+export const DEFAULT_SWIPES: Record<SwipeDir, SwipeAction> = { right: 'prev', left: 'next', down: 'pen', up: 'widgets' };
 export type Swipes = Partial<Record<SwipeDir, SwipeAction>>;
 /** Gestos efetivos: os padrões com as trocas válidas da pessoa. */
 export function swipesOf(custom: Swipes | undefined): Record<SwipeDir, SwipeAction> {

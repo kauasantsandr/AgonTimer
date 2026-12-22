@@ -10,7 +10,8 @@ const DEV = [
   ['GAN356 i Carry S', 'Cubo', 'Testado em hardware'], ['GAN356 i Carry, i 3 (Gen2), i Carry 2 (Gen3)', 'Cubo', 'Listados pela biblioteca; sem teste em hardware'],
   ['GAN356 i4', 'Cubo', 'Testado em hardware (conexão, giroscópio)'], ['GAN16 ui Max', 'Cubo', 'Testado em hardware'],
   ['GAN Smart Timer', 'Timer', 'Testado em hardware'], ['GAN Halo Smart Timer', 'Timer', 'Testado em hardware'],
-  ['Timers com cabo P2 no padrão Stackmat (Speed Stacks e compatíveis)', 'Timer', 'Leitura conferida com sinal simulado; sem teste em hardware'],
+  ['QiYi Smart Timer e adaptador QiYi', 'Timer', 'Conferido com aparelho simulado; sem teste em hardware'],
+  ['Timers com cabo P2 no padrão Stackmat (Speed Stacks, QiYi Timer e compatíveis)', 'Timer', 'Leitura conferida com sinal simulado; sem teste em hardware'], ['Timer da MoYu com cabo', 'Timer', 'Leitura conferida com sinal simulado; sem teste em hardware'],
 ];
 const SYNC = { none: '', syncing: 'sincronizando…', synced: 'sincronizado', diverged: 'divergência corrigida', missed: 'movimentos perdidos: ressincronizando' };
 const PHASE: Record<string, string> = { disconnected: '—', idle: 'livre', hands_on: 'mãos no timer', hands_off: 'mãos removidas', get_set: 'pronto', running: 'cronometrando', stopped: 'parado' };
@@ -46,7 +47,7 @@ export function DevicesView({ cube, timer, cable, training }: { cube: C; timer: 
       {cable.lost && <div className="note">A entrada de áudio foi desligada. Conecte de novo.</div>}
       {cable.error && <div className="note">{cable.error}</div>}
       {cable.warning && <div className="note">{cable.warning}</div>}
-      <p className="hint">Ligue o cabo do timer na entrada de microfone. Em celulares e notebooks com uma entrada só, costuma ser preciso um adaptador USB com entrada de microfone. O som é lido só neste aparelho: não é gravado nem enviado.</p>
+      <p className="hint">Para timers da Speed Stacks, da MoYu e compatíveis: ligue o cabo na entrada de microfone. Em celulares e notebooks com uma entrada só, costuma ser preciso um adaptador USB com entrada de microfone. O som é lido só neste aparelho: não é gravado nem enviado.</p>
       </section>
     <section className="card"><CubeView facelets={on ? cube.facelets : SOLVED} height={220} gyro={on} /><p className="k">{on ? 'Cubo físico ao vivo' : 'Demonstração: conecte um Smart Cube para vê-lo aqui.'}</p>
       {on && cube.gyroOn && <><button className="btn" onClick={cube.calibrateGyro}>Calibrar giroscópio</button><p className="k">Segure com o branco em cima e o verde na frente e clique.</p></>}</section></div>

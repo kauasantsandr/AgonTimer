@@ -32,20 +32,46 @@ class Uart {
   }
 }
 /**
- * Áudio → pacotes, em blocos de qualquer tamanho. O nível vem das bordas (a diferença para um quarto de bit antes), e não do valor:
- * entradas de microfone cortam os graves, então um nível parado escorrega para zero.
- * O sinal chega invertido em alguns timers e placas de som: as duas polaridades são lidas, e só a certa passa na soma.
+ * Timer da MoYu, também por cabo, com sinal próprio: 8000 pulsos por segundo. Depois do repouso, cada pulso é um bit: curto (1 unidade) vale o nível de repouso; longo, o contrário.
+ * São 24 bits: 6 dígitos de 4 bits do tempo em ms, do último dígito para o primeiro. Fato tirado da leitura do csTimer; o código é próprio.
+ * Não há soma de verificação nem letra de estado: um dígito acima de 9 é descartado (o que também revela a polaridade) e só vale uma sequência de 3 tempos coerentes.
  */
+class Moyu {
+  private high = false; private run = 0; private idle: boolean | null = null; private bits: boolean[] = []; private last = -1; private ok = 0;
+  constructor(private readonly unit: number) {}
+  push(high: boolean): CablePacket | null {
+    this.run++;
+    if (high === this.high) { if (this.run > 10 * this.unit) { this.idle = high; this.bits = []; } return null; }
+    const was = this.high, u = Math.round((this.run - 1) / this.unit); this.high = high; this.run = 1;
+    if (this.idle == null || was === this.idle) return null;
+    if (u < 1 || u > 4) { this.bits = []; this.ok = 0; return null; }
+    this.bits.push(u === 1 ? this.idle : was); if (this.bits.length < 24) return null;
+    const b = this.bits; this.bits = []; const ms = this.value(b) ?? this.value(b.map((x) => !x));
+    if (ms == null) { this.ok = 0; return null; }
+    this.ok = this.last >= 0 && (ms === 0 || (ms >= this.last && ms - this.last < 2000)) ? this.ok + 1 : 0; this.last = ms;
+    return this.ok >= 2 ? { status: ' ', ms } : null;
+  }
+  private value(b: boolean[]): number | null { let ms = 0; for (let i = 5; i >= 0; i--) { let d = 0; for (let j = 0; j < 4; j++) if (b[i * 4 + j]) d |= 1 << j; if (d > 9) return null; ms = ms * 10 + d; } return ms; }
+}
+/** Nível do sinal pelas bordas (a diferença para algumas amostras antes), e não pelo valor: entradas de microfone cortam os graves, então um nível parado escorrega para zero. */
+class Edges {
+  high = false; private peak = 0; private old: Float32Array; private i = 0;
+  constructor(gap: number, private readonly fall: number) { this.old = new Float32Array(Math.max(1, Math.round(gap))); }
+  push(x: number): boolean {
+    const v = x - this.old[this.i]; this.old[this.i] = x; this.i = (this.i + 1) % this.old.length;
+    this.peak = Math.max(Math.abs(v), this.peak * this.fall); const t = Math.max(0.004, this.peak * 0.4);
+    if (v > t) this.high = true; else if (v < -t) this.high = false; return this.high;
+  }
+}
+/** Áudio → pacotes, em blocos de qualquer tamanho. O sinal chega invertido em alguns timers e placas de som: as duas polaridades são lidas, e só a certa passa na conferência. */
 export class CableDecoder {
-  private a: Uart; private b: Uart; private high = false; private peak = 0; private old: Float32Array; private i = 0; private readonly fall: number;
-  constructor(rate: number) { const spb = rate / BAUD; this.a = new Uart(spb); this.b = new Uart(spb); this.old = new Float32Array(Math.max(1, Math.round(spb / 4))); this.fall = Math.exp(-1 / (rate * 0.5)); }
+  private a: Uart; private b: Uart; private m: Moyu; private slow: Edges; private fast: Edges; /** já chegou um pacote Stackmat, que tem soma: o sinal da MoYu deixa de ser procurado */ private stackmat = false;
+  constructor(rate: number) { const spb = rate / BAUD, fall = Math.exp(-1 / (rate * 0.5)); this.a = new Uart(spb); this.b = new Uart(spb); this.slow = new Edges(spb / 4, fall); this.fast = new Edges(rate / 8000 / 3, fall); this.m = new Moyu(rate / 8000); }
   feed(xs: ArrayLike<number>): CablePacket[] {
     const out: CablePacket[] = [];
     for (let k = 0; k < xs.length; k++) {
-      const v = xs[k] - this.old[this.i]; this.old[this.i] = xs[k]; this.i = (this.i + 1) % this.old.length;
-      this.peak = Math.max(Math.abs(v), this.peak * this.fall); const t = Math.max(0.004, this.peak * 0.4);
-      if (v > t) this.high = true; else if (v < -t) this.high = false;
-      const p = this.a.push(this.high), q = this.b.push(!this.high); if (p) out.push(p); if (q) out.push(q);
+      const h = this.slow.push(xs[k]), p = this.a.push(h), q = this.b.push(!h); if (p) out.push(p); if (q) out.push(q); if (p || q) this.stackmat = true;
+      const m = this.m.push(this.fast.push(xs[k])); if (m && !this.stackmat) out.push(m);
     }
     return out;
   }

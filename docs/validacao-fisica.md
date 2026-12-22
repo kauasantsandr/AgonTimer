@@ -68,3 +68,13 @@ Faça 10 solves com os dois e compare cada tempo com o visor. Esperado: 10 regis
 4. Zere logo depois de parar. Esperado: o tempo gravado, ou um aviso de que não chegou.
 5. Tire o cabo no meio de uma solve. Esperado: aviso, nada gravado, e o início bloqueado até o sinal voltar.
 6. Anote o modelo do timer, o aparelho e o adaptador usados.
+
+## 12. QiYi Smart Timer
+1. Conecte por Buscar Smart Timer. Esperado: "QiYi Smart Timer" no seletor e na tela, sem pedir endereço nem opção experimental. Anote o nome Bluetooth completo.
+2. Faça 10 solves. Esperado: 10 registros iguais ao visor, uma vez cada.
+3. Faça uma solve com o app desconectado e conecte depois. Esperado: ela não é gravada.
+4. Use a inspeção do próprio timer. Esperado: o tempo gravado não inclui a inspeção.
+5. Desligue o timer no meio de uma solve. Esperado: aviso, e nada gravado.
+
+## 13. Timer da MoYu com cabo
+Repita o roteiro do timer com cabo. Observe também se o tempo para na hora certa no app: esse timer não informa que parou, só repete o tempo.

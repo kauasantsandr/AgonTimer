@@ -1,18 +1,25 @@
 import { connectGanTimer, GanTimerState } from 'gan-web-bluetooth';
+import { QIYI_COMPANY, QIYI_SERVICE, isQiyi } from '../qiyi/protocol';
+import { connectQiyi } from '../qiyi/timer';
 export type TimerEvent = { type: 'state'; state: 'hands_on' | 'hands_off' | 'get_set' | 'running' | 'idle' | 'finished' | 'disconnect' } | { type: 'stopped'; ms: number }
-  | { /** um pacote corrompido foi descartado; a leitura continua */ type: 'invalid' } | { /** a leitura de eventos parou, embora o Bluetooth possa seguir conectado */ type: 'failed'; message: string };
+  | { /** um pacote corrompido foi descartado; a leitura continua */ type: 'invalid' } | { /** a leitura de eventos parou, embora o Bluetooth possa seguir conectado */ type: 'failed'; message: string } | { /** conectou, mas o timer ainda não mandou nada (QiYi) */ type: 'quiet' };
 /** O tempo lido do timer depois de perder o pacote final só vale se for compatível com a duração vista pelo navegador
  *  (do pacote RUNNING até o estado seguinte): no máximo 1 s a mais, por atraso do Bluetooth, e até 3 s a menos. */
 export const recoveredTimeFits = (ms: number, elapsed: number) => ms > 0 && ms <= elapsed + 1000 && ms >= elapsed - 3000;
-/** Conecta a um GAN Smart Timer / Halo real e emite eventos normalizados. */
+/** Conecta a um Smart Timer real, da GAN ou da QiYi, e emite eventos normalizados. Um seletor só: a marca sai do aparelho escolhido. */
 export async function connectTimer(onEvent: (e: TimerEvent) => void) {
   if (!navigator.bluetooth) throw new Error('Web Bluetooth indisponível. Use Chrome ou Edge em localhost ou HTTPS.');
   // A biblioteca não expõe o nome do aparelho: ele é lido do aparelho escolhido no seletor.
   const bt = navigator.bluetooth as Bluetooth & { requestDevice: (o?: RequestDeviceOptions) => Promise<BluetoothDevice> };
   const own = Object.prototype.hasOwnProperty.call(bt, 'requestDevice'), original = bt.requestDevice; let name = '';
-  bt.requestDevice = async (o?: RequestDeviceOptions) => { const d = await original.call(bt, o); name = d.name ?? ''; return d; };
+  let qiyi: BluetoothDevice | null = null;
+  bt.requestDevice = async (o?: RequestDeviceOptions) => {
+    const f = o as { filters?: BluetoothLEScanFilter[]; optionalServices?: BluetoothServiceUUID[] } | undefined;
+    const d = await original.call(bt, { ...f, filters: [...(f?.filters ?? []), { namePrefix: 'QY-Timer' }, { namePrefix: 'QY-Adapter' }], optionalServices: [...(f?.optionalServices ?? []), QIYI_SERVICE], optionalManufacturerData: [QIYI_COMPANY] } as RequestDeviceOptions);
+    name = d.name ?? ''; if (isQiyi(name)) { qiyi = d; throw new Error('qiyi'); } return d; // o erro só tira a biblioteca da GAN do caminho
+  };
   let conn: Awaited<ReturnType<typeof connectGanTimer>>;
-  try { conn = await connectGanTimer(); } finally { if (own) bt.requestDevice = original; else delete (bt as Partial<typeof bt>).requestDevice; }
+  try { conn = await connectGanTimer(); } catch (e) { if (qiyi) return connectQiyi(qiyi, onEvent); throw e; } finally { if (own) bt.requestDevice = original; else delete (bt as Partial<typeof bt>).requestDevice; }
   const map: Partial<Record<GanTimerState, Extract<TimerEvent, { type: 'state' }>['state']>> = {
     [GanTimerState.HANDS_ON]: 'hands_on', [GanTimerState.HANDS_OFF]: 'hands_off', [GanTimerState.GET_SET]: 'get_set',
     [GanTimerState.RUNNING]: 'running', [GanTimerState.IDLE]: 'idle', [GanTimerState.FINISHED]: 'finished', [GanTimerState.DISCONNECT]: 'disconnect' };

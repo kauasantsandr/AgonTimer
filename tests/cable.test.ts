@@ -20,6 +20,19 @@ describe('sinal do timer com cabo', () => {
   it('não depende de onde os blocos cortam', () => { for (const b of [1, 37, 128, 999]) expect(read(wave(P), 48000, b)).toEqual(want); });
   it('voz e chiado não viram pacote', () => { let s = 5; const w = Float32Array.from({ length: 480000 }, (_, i) => Math.sin(i / 20) * 0.3 * Math.sin(i / 3000) + (((s = (s * 16807) % 2147483647) / 2147483647) - 0.5) * 0.4); expect(read(w)).toEqual([]); });
 });
+/** Sinal da MoYu: bit igual ao repouso = pulso de 1 unidade; diferente = 2 unidades. */
+function moyu(times: number[], o: { rate?: number; idle?: boolean; flip?: boolean; noise?: number; hp?: number } = {}) {
+  const rate = o.rate ?? 48000, unit = rate / 8000, idle = o.idle ?? false, L: number[] = []; let pos = 0; const put = (v: boolean, n: number) => { pos += n * unit; while (L.length < pos) L.push(v !== !!o.flip ? 1 : -1); };
+  put(idle, 300); for (const t of times) { const d = String(t).padStart(6, '0'); for (let i = 5; i >= 0; i--) for (let j = 0; j < 4; j++) { const bit = !!((+d[i] >> j) & 1); put(!idle, bit === idle ? 1 : 2); put(idle, bit === idle ? 2 : 1); } put(idle, 200); }
+  let s = 11, y = 0, px = L[0]; const a = o.hp ? 1 / (1 + (2 * Math.PI * o.hp) / rate) : 1; return Float32Array.from(L, (x) => { y = o.hp ? a * (y + x - px) : x; px = x; s = (s * 16807) % 2147483647; return y * 0.4 + (s / 2147483647 - 0.5) * 2 * (o.noise ?? 0); });
+}
+describe('sinal do timer da MoYu', () => {
+  const seq = [0, 0, 0, 130, 260, 1345, 2345, 2345, 2345];
+  for (const [name, o] of Object.entries({ 'repouso baixo': {}, 'repouso alto': { idle: true }, invertido: { flip: true }, '44,1 kHz': { rate: 44100 }, 'com ruído': { noise: 0.04 }, 'entrada que corta graves': { hp: 15 } }))
+    it(name, () => expect(read(moyu(seq, o), (o as { rate?: number }).rate).map((p) => p.ms)).toEqual(seq.slice(2)));
+  it('ruído de sala, em vários volumes, nunca vira tempo', () => { let s = 3; for (const f of [1, 3, 6, 12]) { let x = 0; const w = Float32Array.from({ length: 960000 }, (_, i) => { if (i % f === 0) { s = (s * 16807) % 2147483647; x = (s / 2147483647 - 0.5) * (1 + Math.sin(i / 9000)); } return x; }); expect(read(w)).toEqual([]); } });
+  it('o sinal Stackmat não é confundido com o da MoYu', () => expect(read(wave([bytes('I', '000000'), bytes(' ', '000500'), bytes('S', '001234')])).length).toBe(3));
+});
 describe('estados do timer com cabo', () => {
   const run = (xs: [string, number][], v = CABLE_INITIAL) => { const phases: string[] = [], saves: number[] = []; let missed = 0; for (const [status, ms] of xs) { const r = reduceCable(v, { status, ms }); v = r.view; phases.push(v.phase); if (r.save != null) saves.push(r.save); if (r.missed) missed++; } return { v, phases, saves, missed }; };
   it('ciclo completo grava uma vez', () => { const r = run([['I', 0], ['L', 0], ['C', 0], ['A', 0], [' ', 120], [' ', 340], ['C', 9876], ['S', 9876], ['S', 9876], ['L', 9876], ['I', 0]]); expect(r.phases).toEqual(['idle', 'idle', 'hands_on', 'get_set', 'running', 'running', 'running', 'stopped', 'stopped', 'stopped', 'idle']); expect(r.saves).toEqual([9876]); });

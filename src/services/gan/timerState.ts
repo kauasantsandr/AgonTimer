@@ -6,7 +6,7 @@ export const INITIAL: GanTimerView = { phase: 'disconnected', t0: 0, ms: null };
  *  `missed`: o timer parou sem que o tempo chegasse (pacote perdido ou corrompido). */
 export function reduceTimer(v: GanTimerView, e: TimerEvent, now: number): { view: GanTimerView; save?: number; missed?: boolean } {
   if (e.type === 'stopped') return v.phase === 'stopped' && v.ms === e.ms ? { view: v } : { view: { phase: 'stopped', t0: v.t0, ms: e.ms }, save: e.ms };
-  if (e.type === 'invalid') return { view: v };
+  if (e.type === 'invalid' || e.type === 'quiet') return { view: v };
   if (e.type === 'failed') return { view: { ...INITIAL } }; // sem leitura não há fase confiável: libera o cronômetro manual
   const missed = v.phase === 'running' && e.state !== 'running' && e.state !== 'disconnect' ? { missed: true } : {};
   switch (e.state) {

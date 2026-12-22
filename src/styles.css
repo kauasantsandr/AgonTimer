@@ -51,7 +51,7 @@ main{flex:1;min-height:0;overflow:auto;padding:18px 24px 40px}main>*{max-width:1
   .page:has(>.side:not(.on-right,[data-closed])){--sl:calc(var(--side-w,276px) + 12px)}.page:has(>.side.on-right:not([data-closed])){--sr:calc(var(--side-w,276px) + 12px)}
   .page:has(>.tray.at-left:not([data-closed]) .widget){--tl:calc(var(--tray-w,276px) + 12px)}.page:has(>.tray.at-right:not([data-closed]) .widget){--tr:calc(var(--tray-w,276px) + 12px)}
   .page[data-center=screen] .mid{--room:max(0px,100vw/var(--z,1) - 564px - var(--sl) - var(--sr) - var(--tl) - var(--tr));--pr:clamp(0px,var(--sl) + var(--tl) - var(--sr) - var(--tr),var(--room));--pl:clamp(0px,var(--sr) + var(--tr) - var(--sl) - var(--tl),var(--room))}
-  .stage{padding-left:calc(20px + var(--pl,0px));padding-right:calc(20px + var(--pr,0px))}.method{translate:calc((var(--pl,0px) - var(--pr,0px))/2)}
+  .stage{padding-left:calc(20px + var(--pl,0px));padding-right:calc(20px + var(--pr,0px))}.mid .method{translate:calc((var(--pl,0px) - var(--pr,0px))/2)}
   .page[data-center=screen] .al-center .w-list:not(:has(.widget:nth-child(4))){padding-left:var(--pl);padding-right:var(--pr)}/* quatro ou cinco cartões: a compensação que couber sem estreitar demais cada um */
   .w-list:has(.widget:nth-child(4):last-child){--need:918px}.w-list:has(.widget:nth-child(5):last-child){--need:1124px}.page[data-center=screen] .al-center .w-list:has(.widget:nth-child(4)){padding-left:clamp(0px,100% - var(--need,9999px),var(--pl));padding-right:clamp(0px,100% - var(--need,9999px),var(--pr))}
   /* a sessão resumida segue o mesmo centro do tempo. Na faixa dividida com os widgets, o conjunto fica no centro; se não couber, os cartões rolam */
@@ -289,3 +289,8 @@ textarea{font:inherit;color:inherit;background:var(--raise);border:1px solid tra
 .pen-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.pen-grid .btn{min-height:56px;font-size:16px;justify-content:center}.pen-grid .btn:nth-last-child(3):first-child{grid-column:1/-1}
 /* celular: penalidade e exclusão são por gesto; a coluna toda recebe o dedo, inclusive por cima do cubo */
 @media(pointer:coarse) and (max-width:960px),(pointer:coarse) and (max-height:560px){.by-swipe{display:none}.mid,.phone-foot,.stage-top:not(:has(.long)){touch-action:none}.stage-cube .cube3d{pointer-events:none}}
+/* celular: segurar o dedo não seleciona textos da tela, para não atrapalhar o toque e os gestos; só o scramble e os campos de digitar */
+@media(pointer:coarse) and (max-width:960px),(pointer:coarse) and (max-height:560px){body,.recon-txt{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.stage-top .scr,input,textarea{user-select:text;-webkit-user-select:text;-webkit-touch-callout:default}}
+/* computador: o método vai no cabeçalho, no centro da janela quando há espaço; os botões dos painéis flutuam no canto e não ocupam uma faixa */
+.nav-method{margin-inline:auto}.nav-method+.tools{margin-left:0}@media(min-width:1280px){.nav-method{position:absolute;left:50%;transform:translateX(-50%);margin:0}.nav-method+.tools{margin-left:auto}}
+@media(min-width:961px) and (min-height:561px){.mid-bar{position:absolute;inset:0 0 auto;min-height:0;z-index:4;pointer-events:none}.mid-bar .btn{pointer-events:auto}.page[data-hide~=bar] .mid-bar .btn{pointer-events:none}.stage-top{max-width:min(100% - 88px,960px)}}
