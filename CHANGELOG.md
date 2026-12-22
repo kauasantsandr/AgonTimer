@@ -6,6 +6,28 @@ Novas versões entram no topo. Não reescreva entradas de versões já publicada
 
 ## [Não lançado]
 
+### Major changes
+- Ajustes em janela, dividida em seções como no csTimer: Timer, Durante a solve, Aparência, Atalhos, Dados, Perfil e salas, e Aplicativo. Cada ajuste do timer pode valer para todas as sessões (Global) ou só para a atual (Sessão), inclusive o método e a fonte do tempo.
+- Escolha do que esconder durante a solve, parte por parte e widget por widget, com três opções prontas (Nada, Padrão e Modo foco, só com o tempo). No padrão, o widget Solve ao vivo agora continua na tela, então dá para ver giros e TPS em tempo real. O tempo correndo pode aparecer em centésimos, décimos, segundos ou ficar escondido.
+- Backup e importação: baixe todas as sessões e ajustes num arquivo, e importe do CUBING, do csTimer ou do CubeDesk. Você confere as sessões e modalidades antes; nada é apagado e solves repetidos não entram de novo. O backup também pode ser salvo no Google Drive de cada pessoa e restaurado de lá, direto do navegador, quando o site tem o acesso do Google configurado.
+- Aplicativo: o CUBING pode ser instalado no computador e no celular, e o timer, os scrambles e as estatísticas funcionam sem internet.
+- Inspeção de volta, desligada por padrão, com duração ajustável e aviso por voz ou bipe aos 8 e 12 segundos.
+- Histórico: tags nos solves, filtro por texto, penalidade, tag e data, e exportação da sessão em texto (para Discord ou WhatsApp) ou CSV.
+
+### Minor changes
+- Aviso de novo recorde pessoal no single, na Ao5 e na Ao12, comparando com todas as sessões da modalidade.
+- Sincronização automática entre aparelhos pelo Google Drive de cada pessoa: as sessões são buscadas ao abrir e enviadas depois de cada solve. Solves dos dois lados são juntados, e edições e exclusões também passam de um aparelho para o outro.
+- Excluir um solve, pelo atalho, pelo botão ou nos detalhes, agora pede confirmação e mostra qual solve foi excluído, com o botão Desfazer.
+- Sons opcionais ao iniciar, parar e bater recorde.
+- "Fixar scramble": repete o scramble atual, ou um colado, em todas as solves.
+- O método "Cubo Smart" agora se chama "Smart Cube", e a fonte "Timer Smart", "Smart Timer". As duas listas seguem a ordem alfabética.
+- No celular, a gaveta de widgets escondida não alarga mais a página nem desloca as janelas.
+
+### Known Issues
+- Sessões de Multi-Blind do csTimer não são reconhecidas na importação, porque o arquivo não traz os cubos resolvidos. As de Fewest Moves entram sem o número de movimentos.
+- Backup e sincronização no Google Drive testados só com respostas simuladas do Google, ainda sem uma conta real.
+- Validação em hardware pendente para a inspeção com Smart Cube e Smart Timer e para a visão de giros e TPS durante a solve (testadas só com cubo simulado; o Smart Timer com inspeção, só no núcleo).
+
 ## [1.0.0-beta.4] - 2026-12-21
 
 ### Major changes

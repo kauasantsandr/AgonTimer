@@ -77,13 +77,13 @@ describe('TrainingMachine: detecção de solve', () => {
     const m = new TrainingMachine(); m.load('R U F', SOLVED); const a = run(m, 'R U F', SOLVED), b = run(m, "F' U' R", a.st); expect(m.onFacelets(b.st)).toBeNull();
     const r = m.onFacelets(SOLVED)!; expect(r.ms).toBeNull(); expect(m.phase).toBe('solved'); expect(m.onFacelets(SOLVED)).toBeNull();
   });
-  it('Cubo Smart: giro antes de iniciar o timer é desvio, não solve', () => {
+  it('Smart Cube: giro antes de iniciar o timer é desvio, não solve', () => {
     const m = new TrainingMachine(); m.gated = true; m.load('R U F', SOLVED); const a = run(m, 'R U F', SOLVED); expect(m.phase).toBe('ready');
     const b = run(m, 'D', a.st); expect(m.phase).toBe('scrambling'); expect(m.tracker!.undo).toEqual(["D'"]); expect(m.start()).toBe(false);
     run(m, "D'", b.st); expect(m.phase).toBe('ready'); expect(m.start()).toBe(true); expect(m.length).toBe(0);
     run(m, "F' U' R'", a.st); expect(m.phase).toBe('solved'); expect(m.moves.map((x) => x.m)).toEqual(["F'", "U'", "R'"]);
   });
-  it('Cubo Smart: largada desfeita sem giros volta a esperar; com giros, não', () => {
+  it('Smart Cube: largada desfeita sem giros volta a esperar; com giros, não', () => {
     const m = new TrainingMachine(); m.gated = true; m.load('R U F', SOLVED); const a = run(m, 'R U F', SOLVED);
     m.start(); expect(m.unstart()).toBe(true); expect(m.phase).toBe('ready'); m.start(); run(m, "F'", a.st); expect(m.unstart()).toBe(false); expect(m.phase).toBe('solving');
   });

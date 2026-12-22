@@ -11,6 +11,9 @@ export function useScramble(event: string) {
   const [failed, setFailed] = useState(false);
   const next = useRef<Promise<string> | null>(null);
   const generation = useRef(0);
+  /** Scramble fixo: repetido em todas as tentativas até a pessoa soltá-lo ou trocar de modalidade. */
+  const [fixed, setFixed] = useState<string | null>(null), F = useRef(fixed), [turn, setTurn] = useState(0);
+  const fix = (s: string | null) => { F.current = s; setFixed(s); setTurn((t) => t + 1); };
 
   const prefetch = useCallback(() => {
     const p = generateScramble(event);
@@ -19,6 +22,7 @@ export function useScramble(event: string) {
   }, [event]);
 
   const advance = useCallback(async () => {
+    if (F.current != null) return setTurn((t) => t + 1);
     const token = generation.current;
     setLoading(true);
     setFailed(false);
@@ -39,6 +43,7 @@ export function useScramble(event: string) {
 
   useEffect(() => {
     generation.current++;
+    F.current = null; setFixed(null);
     setHist([]);
     setI(-1);
     next.current = null;
@@ -49,10 +54,11 @@ export function useScramble(event: string) {
   const idx = i === -2 ? hist.length - 1 : i;
   return {
     /** Vazio enquanto carrega ou se a geração falhou: nunca devolve o scramble já usado. */
-    scramble: loading || failed ? '' : (hist[idx] ?? ''),
-    loading,
-    failed,
-    hasPrev: idx > 0,
+    scramble: fixed ?? (loading || failed ? '' : (hist[idx] ?? '')),
+    loading: loading && fixed == null,
+    failed: failed && fixed == null,
+    fixed, fix, turn,
+    hasPrev: idx > 0 && fixed == null,
     prev: () => setI(Math.max(0, idx - 1)),
     next: () => { if (!failed && idx < hist.length - 1) setI(idx + 1); else void advance(); },
     advance,

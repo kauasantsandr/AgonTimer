@@ -47,19 +47,20 @@ Conteúdo levantado do código em 2026-12-20. Se o código divergir deste texto,
 - `src/widgets/registry.tsx`: lista `WIDGETS`. A ordem e a visibilidade ficam em `Settings.widgets`; `layout.ts` tolera dados antigos ou inválidos. `fits.ts` esconde o widget que não serve na sessão (método e modalidade), sem mexer na escolha salva.
 - `src/store/AppStore.tsx`: contexto React com sessões, solves e ajustes, persistido em localStorage.
 - `src/cube`: lógica pura e `CubeView`. `src/hooks`: ligação com React. `src/lib`: funções puras. `src/views` e `src/components`: telas.
+- `src/settings`: janela de ajustes por seções. PWA: `scripts/sw.js` vira `dist/sw.js` no build (plugin em `vite.config.ts`) com a lista de todos os arquivos; `lib/pwa.ts` registra. Mudou o build? Teste sem internet no app compilado.
 - `vite.config.ts` exclui `cubing` do pré-bundle e usa workers ES. As opções de `build` e o import dinâmico em `services/scrambles.ts` mantêm o worker de scrambles longe de código com DOM. Não altere nada disso sem gerar um scramble no app compilado: a falha não aparece no build nem nos testes.
 
 ## 2. Timer (`src/timer`, `src/hooks/useAttempt.ts`)
 
 Resultado por modalidade em `lib/result.ts` (`metric(event)`): tempo, movimentos no FMC (`Solve.fm`, `sol`) ou pontos no Multi-Blind (`Solve.mb`). Estatísticas recebem `metric.value` e `metric.defs`; exiba sempre com `metric.solve/single/avg`, nunca com `fmt` direto. No FMC e no Multi-Blind o núcleo fica bloqueado e o resultado entra por `timer/ResultForms.tsx` → `useAttempt.typed`.
 
-Um núcleo puro (`core.ts`) recebe eventos do teclado/toque e do GAN Timer: `idle → holding → running → done`, mais `review` (`checking`, `flagged`). Métodos por sessão (`mode.ts`): Teclado, Digitar tempo, Smart Timer e Cubo Smart, que tem fonte do tempo própria (Teclado, Timer Smart ou Cubo; no 3x3 Blind o Cubo não mede, `cubeClockAllowed`/`sourceOf`). Só mede a fonte do método: Teclado ignora o Smart Timer. "Timer com cabo (P2)" é só uma opção desativada. Estados, regras e conflitos em `docs/timer.md`.
+Um núcleo puro (`core.ts`) recebe eventos do teclado/toque e do GAN Timer: `idle → holding → running → done`, mais `review` (`checking`, `flagged`). Métodos por sessão (`mode.ts`): Teclado, Digitar tempo, Smart Timer e Smart Cube, que tem fonte do tempo própria (Teclado, Smart Timer ou Cubo; no 3x3 Blind o Cubo não mede, `cubeClockAllowed`/`sourceOf`). Só mede a fonte do método: Teclado ignora o Smart Timer. "Timer com cabo (P2)" é só uma opção desativada. Estados, regras e conflitos em `docs/timer.md`.
 
 - `step` devolve o mesmo objeto quando o evento não se aplica, e no máximo um registro por transição.
-- `Config.blocked` impede o início; no Cubo Smart, vale enquanto o cubo estiver desconectado ou o scramble não estiver conferido. A fonte que não foi escolhida é ignorada.
-- No Cubo Smart, a parada leva a `checking`: `useAttempt` pede um FACELETS e `cube/judge.ts` transforma o estado final em penalidade. Sem conferência confiável, a tentativa fica `flagged` e a pessoa decide.
+- `Config.blocked` impede o início; no Smart Cube, vale enquanto o cubo estiver desconectado ou o scramble não estiver conferido. A fonte que não foi escolhida é ignorada.
+- No Smart Cube, a parada leva a `checking`: `useAttempt` pede um FACELETS e `cube/judge.ts` transforma o estado final em penalidade. Sem conferência confiável, a tentativa fica `flagged` e a pessoa decide.
 - `useAttempt` vive no `Shell`, então a tentativa sobrevive à troca de página. Scramble, sessão e método são capturados no início.
-- Inspeção: desligada por `INSPECTION` em `mode.ts`; o núcleo ainda a suporta.
+- Inspeção: opcional (`Settings.inspOn`, regra em `inspects`, `mode.ts`). Ajustes do timer: leia `useApp().eff` e grave com `patchTimer` (globais ou por sessão, `lib/scope.ts`). O que some na solve: `timer/hide.ts`. Sons: `useFeedback`.
 - `useTimerInput` só existe com a página do Timer aberta. A barra de espaço é sempre do timer, mesmo com um botão focado; com um `<dialog>` aberto, o teclado é ignorado.
 
 ## 3. Smart Cube GAN e movimentos
@@ -88,7 +89,7 @@ Um núcleo puro (`core.ts`) recebe eventos do teclado/toque e do GAN Timer: `idl
 - `status` é a conexão física, e `reading`, a leitura de eventos. Com a leitura parada, o método Smart Timer fica bloqueado (`block` = `timer`).
 - O tempo oficial é `recordedTime.asTimestamp` do dispositivo. O cronômetro na tela durante `running` é só visual.
 - `save` é emitido apenas ao receber `stopped`, e não se repete para o mesmo tempo já em `stopped`. `addSolve` é a segunda proteção contra duplicados.
-- Mede no método Smart Timer e no Cubo Smart com a fonte Timer Smart; no Teclado, é ignorado.
+- Mede no método Smart Timer e no Smart Cube com a fonte Smart Timer; no Teclado, é ignorado.
 
 ## 6. Multiplayer
 
@@ -113,18 +114,23 @@ Um núcleo puro (`core.ts`) recebe eventos do teclado/toque e do GAN Timer: `idl
 | `tests/persistence.test.ts` | gravação concorrente entre abas, migração, dados ilegíveis, falha de cota |
 | `tests/ganTimer.test.ts` | biblioteca GAN real sobre Web Bluetooth simulado, pacotes inválidos |
 | `tests/moveTimes.test.ts` | tempo do solve com horários ausentes ou inválidos |
-| `tests/timerCore.test.ts` | núcleo do timer: fontes, bloqueio do Cubo Smart, penalidade, conferência, sequência aleatória |
+| `tests/timerCore.test.ts` | núcleo do timer: fontes, bloqueio do Smart Cube, penalidade, conferência, sequência aleatória |
 | `tests/judge.test.ts` | estado final do cubo → penalidade, estados impossíveis |
 | `tests/insights.test.ts` | estatísticas: agrupamento por dia/semana (dia local, semana começa na segunda), média móvel, histograma, sequência de dias, meta |
 | `tests/appearance.test.ts`, `tests/keymap.test.ts` | cores do cubo e destaque; atalhos configuráveis (conflito e teclas reservadas) |
 | `tests/widgets.test.ts` | ordem e visibilidade dos widgets, e quais servem em cada sessão (`fits.ts`) |
+| `tests/sync.test.ts` | sincronização: junção, edições, exclusões, três aparelhos em ordem aleatória |
 | `tests/battle.test.ts` | regras da rodada no cliente e classificação |
 | `tests/share.test.ts` | janela da média atual e da melhor, solves descartados, textos para copiar |
 | `tests/events.test.ts` | lista de modalidades, relay, Multi-Blind com N cubos, treino de casos (estado sorteado e scramble real), desenho por parte |
 | `tests/results.test.ts` | resultado do FMC (movimentos, Mo3, leitura e conferência da solução) e do Multi-Blind (pontos, DNF, ordem) |
 | `tests/ganCube.test.ts` | conexão do cubo com a biblioteca real e cubo Gen2 simulado: MAC pelo System ID, leitura errada descartada, caminho por anúncios intacto, mensagens de erro |
 
-Referência em 2026-12-21: 191 testes passando e typecheck limpo.
+| `tests/scope.test.ts` | ajustes por sessão, o que esconder na solve, inspeção, precisão do tempo correndo |
+| `tests/backup.test.ts` | backup, importação do csTimer e do CubeDesk, arquivos malformados, repetição sem duplicar |
+| `tests/history.test.ts` | filtro, tags, recordes, exportação em texto e CSV, scramble fixo |
+
+Referência em 2026-12-22: 234 testes passando e typecheck limpo.
 
 **Sem teste automatizado:** hooks (inclusive `useAttempt` e `useRoom`), views, `CubeView`, `AppStore` (a persistência tem), conexão Bluetooth. O typecheck não cobre `server/`.
 
@@ -148,6 +154,7 @@ Referência em 2026-12-21: 191 testes passando e typecheck limpo.
 - Reentrada automática na sala após queda de conexão: o usuário só recebe um aviso com o código. A identidade é o `socket.id`, então quem volta entra como novo membro.
 - Battles no FMC e no Multi-Blind: a rodada envia só o tempo, não movimentos nem pontos.
 - O Clock sai da WCA após o Mundial de 2027 (o FTO já está em `EVENTS`, oficial a partir de 02/01/2027).
+- Interface só em português.
 - Timers por cabo P2 (Speed Stacks, QiYi): planejado pelo usuário, sem código.
 
 ### Não comprovado

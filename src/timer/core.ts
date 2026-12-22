@@ -5,7 +5,7 @@ import type { FinalState } from '../cube/judge';
  * Núcleo único da cronometragem. Puro: recebe eventos de qualquer fonte e devolve o próximo estado e, no máximo, um registro.
  *
  * idle (aguardando) → inspecting (opcional) → holding (preparação) → running → done → próxima tentativa
- * No método Cubo Smart (`judge`), a parada leva a `review`: o tempo espera a conferência do estado final do cubo,
+ * No método Smart Cube (`judge`), a parada leva a `review`: o tempo espera a conferência do estado final do cubo,
  * que define a penalidade. Evento que não se aplica ao estado atual devolve o MESMO objeto.
  */
 export type Phase = 'idle' | 'inspecting' | 'holding' | 'running' | 'review' | 'done';
@@ -31,8 +31,8 @@ export interface Config {
   insp: boolean; inspMs: number; hold: number;
   /** quem mede: teclado/toque, GAN Smart Timer ou o próprio cubo (1º giro após o scramble até resolver). As outras fontes são ignoradas. */
   source: 'keys' | 'gan' | 'cube';
-  /** método Cubo Smart: a penalidade vem do estado final do cubo */ judge: boolean;
-  /** início impedido (no Cubo Smart: cubo desconectado ou scramble não conferido) */ blocked: boolean;
+  /** método Smart Cube: a penalidade vem do estado final do cubo */ judge: boolean;
+  /** início impedido (no Smart Cube: cubo desconectado ou scramble não conferido) */ blocked: boolean;
   scr: string; sid: string;
 }
 export interface Result { ms: number; pen: Penalty; clock: Clock; scr: string; sid: string }

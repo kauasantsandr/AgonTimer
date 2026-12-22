@@ -9,13 +9,13 @@ import { useTraining } from './useTraining';
 import { encodeMoves } from '../lib/moves';
 import { finalState } from '../cube/judge';
 import { startState } from '../cube/cfop';
-import { INSPECTION, methodOf, sourceOf } from '../timer/mode';
+import { inspects, methodOf, sourceOf } from '../timer/mode';
 import { INITIAL, step, type Core, type CoreEvent, type Flag, type Result } from '../timer/core';
 const SRC: Record<Result['clock'], Source> = { manual: 'timer', gan: 'gan-timer', cube: 'smart-cube' };
 /** Prazo para o cubo responder ao pedido de estado após a parada. */
 const VERDICT_MS = 1500;
 export type Scr = ReturnType<typeof useScramble> & { /** scramble definido pela sala: não pode ser trocado */ locked: boolean };
-/** Por que o Cubo Smart não pode iniciar agora. */
+/** Por que o Smart Cube não pode iniciar agora. */
 export type Block = 'cube' | 'timer' | 'scramble' | null;
 interface P {
   app: ReturnType<typeof useApp>; scr: Scr; trainable: boolean;
@@ -25,17 +25,17 @@ interface P {
 /**
  * Controlador da tentativa: liga teclado/toque, GAN Timer e Smart Cube ao núcleo e grava.
  * Vive no Shell, então a tentativa sobrevive à troca de página.
- * No Cubo Smart, a parada pede o estado ao cubo; a resposta (ou a falta dela) define a penalidade. Ver docs/timer.md.
+ * No Smart Cube, a parada pede o estado ao cubo; a resposta (ou a falta dela) define a penalidade. Ver docs/timer.md.
  */
 export function useAttempt(p: P) {
   const ref = useRef<Core>(INITIAL); const [core, setCore] = useState<Core>(INITIAL); const P_ = useRef(p); P_.current = p;
   const [lastId, setLastId] = useState<string | null>(null); const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const s = p.app.session, method = methodOf(s, p.app.set, p.trainable), cubeMode = method === 'cube';
-  // Fora do Cubo Smart, só mede quem o método escolhe: Teclado ignora o Smart Timer, e Smart Timer ignora o teclado.
-  const source = cubeMode ? sourceOf(s) : method === 'gan' ? 'gan' : 'keys';
+  // Fora do Smart Cube, só mede quem o método escolhe: Teclado ignora o Smart Timer, e Smart Timer ignora o teclado.
+  const source = cubeMode ? sourceOf(s, p.app.set) : method === 'gan' ? 'gan' : 'keys';
   const frozen = core.phase === 'running' || core.review != null;
   const scramble = frozen ? core.scr : p.scr.scramble;
-  const training = useTraining({ scramble, trainable: p.trainable, cubeConnected: p.cube.connected, facelets: p.cube.facelets, gated: cubeMode && source !== 'cube' });
+  const training = useTraining({ scramble, turn: p.scr.turn, trainable: p.trainable, cubeConnected: p.cube.connected, facelets: p.cube.facelets, gated: cubeMode && source !== 'cube' });
   const T = useRef(training); T.current = training;
   const M = useRef({ cubeMode, source }); M.current = { cubeMode, source };
   /** Calculado no instante do evento, com o estado mais recente do cubo. */
@@ -50,9 +50,9 @@ export function useAttempt(p: P) {
     return m.phase === 'ready' || armedGan || (M.current.source === 'cube' && m.phase === 'solving') ? null : 'scramble';
   };
   const apply = (e: CoreEvent) => {
-    const { app, scr } = P_.current, st = app.set, before = ref.current;
+    const { app, scr } = P_.current, st = app.eff, before = ref.current;
     // FMC e Multi-Blind: o resultado é digitado, nada é cronometrado.
-    const r = step(before, e, { insp: INSPECTION && st.insp, inspMs: (st.inspS ?? 15) * 1000, hold: st.hold, source: M.current.source, judge: M.current.cubeMode, blocked: block() != null || kindOf(app.session.event) !== 'time', scr: scr.scramble, sid: app.session.id });
+    const r = step(before, e, { insp: inspects(st, app.session.event, M.current.source), inspMs: (st.inspS ?? 15) * 1000, hold: st.hold, source: M.current.source, judge: M.current.cubeMode, blocked: block() != null || kindOf(app.session.event) !== 'time', scr: scr.scramble, sid: app.session.id });
     if (r.s === before) return undefined;
     ref.current = r.s; setCore(r.s); follow(before, r.s); return r.record;
   };
@@ -68,7 +68,7 @@ export function useAttempt(p: P) {
   const save = (r: Result) => {
     const m = T.current.machine.current, timed = ref.current.judge && m.length ? m.moves : null, moves = timed ? encodeMoves(timed) : undefined;
     const f0 = timed && final.current ? startState(final.current, timed) : undefined; final.current = null;
-    const added = P_.current.app.addSolve(r.ms, r.pen, r.scr, { src: SRC[r.clock], sid: r.sid, mv: moves, f0 });
+    const added = P_.current.app.addSolve(r.ms, r.pen, r.scr, { src: SRC[r.clock], sid: r.sid, mv: moves, f0, repeat: !!P_.current.scr.fixed && P_.current.scr.fixed === r.scr });
     if (added) setLastId(added);
     void P_.current.scr.advance();
   };
@@ -92,7 +92,7 @@ export function useAttempt(p: P) {
   const at = () => performance.now();
   return {
     core, ref, training, scramble, frozen, lastId, method, source, running: core.phase === 'running',
-    /** No Cubo Smart e no Smart Timer, o que impede o início agora (null: pode iniciar). */ block: cubeMode || method === 'gan' ? block() : null,
+    /** No Smart Cube e no Smart Timer, o que impede o início agora (null: pode iniciar). */ block: cubeMode || method === 'gan' ? block() : null,
     onCube: (e: CubeUpdate) => {
       const mc = T.current.machine.current, was = mc.phase;
       T.current.onCube(e);

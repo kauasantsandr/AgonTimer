@@ -22,11 +22,11 @@ Web Bluetooth exige Chrome/Edge em localhost ou HTTPS.
 1. `bash scripts/dev-cert.sh <IP desta máquina>` cria em `.cert/` (fora do Git) uma CA local, restrita a esse IP e a localhost, e o certificado do servidor. Refaça se o IP mudar.
 2. No Android, instale `.cert/cubing-dev-ca.crt` em Configurações → Segurança → Criptografia e credenciais → Instalar certificado → Certificado de CA.
 3. `npm run dev:all:https` e abra `https://<IP>:5173` no Chrome do celular, na mesma rede Wi-Fi.
-4. Online Battle nesse modo: em Perfil e ajustes, use como servidor o próprio endereço `https://<IP>:5173` (o Vite repassa `/socket.io` ao servidor da porta 3001).
+4. Online Battle nesse modo: em Ajustes, Perfil e salas, use como servidor o próprio endereço `https://<IP>:5173` (o Vite repassa `/socket.io` ao servidor da porta 3001).
 Depois dos testes, remova a CA do celular (Credenciais do usuário).
 
 ## Estrutura
-- `src/App.tsx` conexões, tentativa em andamento e navegação (Timer, Online Battle, Dispositivos, Perfil e ajustes)
+- `src/App.tsx` conexões, tentativa em andamento e navegação (Timer, Online Battle, Dispositivos; Ajustes é uma janela)
 - `src/timer` núcleo da cronometragem (máquina de estados), entrada por teclado/toque e mostrador · `src/hooks/useAttempt` liga teclado, GAN Timer e Smart Cube ao núcleo. Decisões e conflitos: `docs/timer.md`
 - `src/panels` painel da sessão e detalhes do solve · `src/widgets` widgets da lateral direita (para criar um, acrescente-o a `WIDGETS` em `registry.tsx`)
 - `src/lib` formatação, estatísticas (Ao5/12/50/100, WCA), digitação de tempos e regras da Battle
@@ -49,7 +49,7 @@ Depois dos testes, remova a CA do celular (Credenciais do usuário).
 - `cube/tracker.ts`: reconstrói o estado por MOVEs numerados (serial 0-255 circular); descarta duplicados e fora de ordem, detecta movimentos perdidos (pede FACELETS), corrige divergência no mesmo serial. Botões em Dispositivos: Sincronizar e Marcar como resolvido (REQUEST_RESET).
 - `cube/scrambleTracker.ts`: acompanha o scramble por estado (R2 vale R R ou R' R'), mostra movimento incorreto e como desfazer, valida o estado final.
 - `cube/training.ts`: idle → scrambling → ready → solving → solved. Solve só é detectado após scramble validado e com mínimo de movimentos.
-- No método Cubo Smart, o cubo libera o início (só com o scramble conferido), registra os giros do solve e define a penalidade pelo estado final. Quem mede é a fonte do tempo escolhida: teclado ou GAN Smart Timer.
+- No método Smart Cube, o cubo libera o início (só com o scramble conferido), registra os giros do solve e define a penalidade pelo estado final. Quem mede é a fonte do tempo escolhida: teclado ou GAN Smart Timer.
 - Cada solve guarda tempo, scramble, data/hora, origem (`src`) e movimentos (`mv`). Duplicados são bloqueados em `lib/dedupe.ts`.
 
 ## Pendências conhecidas
@@ -57,9 +57,21 @@ Orientação por giroscópio (não usada; o estado por facelets independe da ori
 
 ## Timer
 - Espaço (ou toque): segure e solte para iniciar; qualquer tecla para. Esc cancela. `N`/`B` trocam o scramble, `P`/`D` marcam +2/DNF e `Delete` exclui o último solve (com desfazer).
-- Cada sessão escolhe o método: Cubo Smart (3x3, 3x3 OH, 3x3 Blind e treino de casos), que tem a sua própria fonte do tempo (Teclado, Timer Smart ou Cubo; no Blind o Cubo não mede, porque a memorização conta), Digitar tempo (`1234` = 12.34), Smart Timer ou Teclado (teclado/toque). Timer com cabo (P2) aparece, desativado, para uma próxima versão. No Fewest Moves e no Multi-Blind o resultado é sempre digitado.
-- Cubo Smart: cubo resolvido no fim vale sem penalidade; a uma rotação de face, +2; mais longe, DNF. Se o app não conseguir conferir o cubo, a pessoa decide. Detalhes em `docs/timer.md`.
-- A inspeção está desativada nesta versão.
+- Cada sessão escolhe o método: Smart Cube (3x3, 3x3 OH, 3x3 Blind e treino de casos), que tem a sua própria fonte do tempo (Teclado, Smart Timer ou Cubo; no Blind o Cubo não mede, porque a memorização conta), Digitar tempo (`1234` = 12.34), Smart Timer ou Teclado (teclado/toque). Timer com cabo (P2) aparece, desativado, para uma próxima versão. No Fewest Moves e no Multi-Blind o resultado é sempre digitado.
+- Smart Cube: cubo resolvido no fim vale sem penalidade; a uma rotação de face, +2; mais longe, DNF. Se o app não conseguir conferir o cubo, a pessoa decide. Detalhes em `docs/timer.md`.
+- Inspeção opcional (Ajustes, Timer), desligada por padrão, com aviso por voz ou bipe aos 8 e 12 s.
+- Ajustes é uma janela com seções. Cada ajuste do timer vale para todas as sessões (Global) ou só para a atual (Sessão).
+- Durante a solve, some só o que estiver marcado em Ajustes, Durante a solve. Por padrão, o widget Solve ao vivo (giros e TPS) fica na tela.
+- "Fixar scramble" repete o scramble atual, ou um colado, até você soltar.
+
+## Dados
+- Tudo fica no navegador. Em Ajustes, Dados: baixe um backup e importe arquivos do CUBING, do csTimer ou do CubeDesk. Importar só acrescenta. Com o Google configurado (ver Deploy), o backup também pode ir para o Drive da pessoa, e as sessões podem sincronizar sozinhas entre aparelhos com a mesma conta. O acesso do Google vale 1 hora: é renovado ao abrir o site, e com a página aberta por mais tempo o menu mostra "Entrar no Drive".
+- No painel da sessão: filtro por texto, penalidade, tag e data, e exportação em texto ou CSV.
+
+## Aplicativo e uso sem internet
+O build gera um service worker (`scripts/sw.js` → `dist/sw.js`) com todos os arquivos do site. Em `npm run dev` ele não existe: teste com `npm run build` e `npx vite preview`. Uma versão nova entra quando todas as abas da antiga forem fechadas.
+
+## Outras regras
 - Trocar de página não interrompe o solve nem derruba as conexões.
 - Trocar a modalidade leva à sessão dela; sessões nunca misturam modalidades novas com solves antigos. Excluir uma sessão pede confirmação e pode ser desfeito logo em seguida.
 - Battles: durante uma rodada, o Timer usa o scramble da sala, e só o solve feito com ele pode ser enviado.
@@ -72,5 +84,6 @@ O site (estático) fica na Vercel; o servidor multiplayer precisa de um serviço
 1. **Servidor no Render:** New → Blueprint → este repositório (usa `render.yaml`: plano grátis, `node server/index.js`, `/health`). Anote o endereço `https://….onrender.com`. No plano grátis ele dorme após ~15 min sem uso, e a primeira conexão depois disso demora para acordar.
 2. **`ALLOWED_ORIGINS`** (no Render): sites autorizados, separados por vírgula. O `render.yaml` já traz `https://resenha-timer.vercel.app`. Sem a variável, o servidor aceita qualquer origem (desenvolvimento).
 3. **Vercel:** Settings → Environment Variables → `VITE_SERVER_URL` = endereço do Render, e faça um novo deploy. Quem já tinha o padrão antigo salvo (`http://<site>:3001`) passa para o novo automaticamente; um endereço digitado à mão fica.
+4. **Backup e sincronização no Google Drive (opcional):** no Google Cloud, crie um projeto, ative a *Google Drive API*, configure a tela de consentimento com a permissão `drive.file` e crie um *ID do cliente OAuth* do tipo *Aplicativo da Web*, com `https://resenha-timer.vercel.app` e `http://localhost:5173` nas origens JavaScript autorizadas, e os mesmos endereços com `/` no fim nos URIs de redirecionamento autorizados (usados para renovar o acesso ao abrir). Na Vercel, `VITE_GOOGLE_CLIENT_ID` = esse ID, e faça um novo deploy. O ID é público; não use a chave secreta. Sem a variável, a opção não aparece.
 
 As salas ficam na memória do servidor: somem quando ele reinicia ou dorme. Um servidor só, sem escalar.

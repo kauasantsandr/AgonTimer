@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 /** Janela modal nativa: Esc, foco e fundo por conta do navegador. Com uma aberta, o timer ignora o teclado. */
 /** `footer`: ações que ficam sempre visíveis, presas ao pé da janela mesmo com rolagem. */
-export function Dialog({ title, wide, onClose, footer, children }: { title: string; wide?: boolean; onClose(): void; footer?: ReactNode; children: ReactNode }) {
+export function Dialog({ title, wide, className, onClose, footer, children }: { title: string; wide?: boolean; className?: string; onClose(): void; footer?: ReactNode; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   // showModal leva o foco ao primeiro botão (o de fechar): o React não repassa autoFocus ao navegador, então o campo marcado é focado aqui.
   useEffect(() => { const d = ref.current!; if (!d.open) d.showModal(); d.querySelector<HTMLElement>('[data-autofocus]')?.focus(); return () => d.close(); }, []);
-  return (<dialog ref={ref} className={wide ? 'dlg wide' : 'dlg'} aria-label={title} onCancel={(e) => { e.preventDefault(); onClose(); }} onClick={(e) => { if (e.target === ref.current) onClose(); }}>
+  return (<dialog ref={ref} className={['dlg', wide && 'wide', className].filter(Boolean).join(' ')} aria-label={title} onCancel={(e) => { if (e.target !== ref.current) return; /* fechar o seletor de arquivos também dispara cancel */ e.preventDefault(); onClose(); }} onClick={(e) => { if (e.target === ref.current) onClose(); }}>
     <div className="dlg-in"><header className="dlg-head"><h2>{title}</h2><button className="icon" aria-label="Fechar" onClick={onClose}>✕</button></header>{children}{footer && <footer className="dlg-foot">{footer}</footer>}</div>
   </dialog>);
 }
@@ -21,3 +21,5 @@ export function Ask({ q, onClose }: { q: Question; onClose(): void }) {
     </form>
   </Dialog>);
 }
+/** Confirmação para excluir um solve, igual no atalho, no botão e nos detalhes. O foco começa em Cancelar. */
+export const askDelete = (result: string, onOk: () => void): Question => ({ title: `Excluir o solve ${result}?`, text: 'Dá para desfazer logo em seguida, no aviso que aparece embaixo.', ok: 'Excluir solve', danger: true, onOk });

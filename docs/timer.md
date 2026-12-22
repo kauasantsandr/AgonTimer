@@ -6,16 +6,16 @@ Código: `src/timer/core.ts` (regras, função pura), `src/timer/mode.ts` (méto
 
 | Método | Quem mede | Papel do Smart Cube |
 |---|---|---|
-| Cubo Smart (só 3x3) | a fonte do tempo escolhida: Teclado, Timer Smart ou Cubo (do 1º giro após o scramble até o cubo ficar resolvido, pelo relógio do cubo). No 3x3 Blind não há a fonte Cubo: a memorização conta, e o cubo só mediria a partir do 1º giro; uma sessão antiga com Cubo passa a usar Teclado | obrigatório: libera o início, registra os giros e define a penalidade |
 | Digitar tempo | o tempo digitado | só exibição |
+| Smart Cube (só 3x3) | a fonte do tempo escolhida: Teclado, Smart Timer ou Cubo (do 1º giro após o scramble até o cubo ficar resolvido, pelo relógio do cubo). No 3x3 Blind não há a fonte Cubo: a memorização conta, e o cubo só mediria a partir do 1º giro; uma sessão antiga com Cubo passa a usar Teclado | obrigatório: libera o início, registra os giros e define a penalidade |
 | Smart Timer | só o Smart Timer; sem ele conectado e lendo, o início fica bloqueado | só exibição: 3D e scramble guiado |
 | Teclado | só teclado ou toque; o Smart Timer conectado é ignorado | só exibição: 3D e scramble guiado |
 | Timer com cabo (P2) | ainda não disponível: aparece desativado | — |
 
-- No Cubo Smart, a fonte escolhida é a única que mede. Com Teclado, o GAN Timer conectado é ignorado; com Timer Smart, o teclado não cronometra.
+- No Smart Cube, a fonte escolhida é a única que mede. Com Teclado, o GAN Timer conectado é ignorado; com Smart Timer, o teclado não cronometra.
 - A desconexão de um aparelho não muda as escolhas: o app avisa e impede o início até ele voltar.
 - A lista segue a ordem alfabética.
-- Sessões antigas, sem escolha salva, usam o Teclado. Até a 1.0.0-beta.3, o antigo "Cronômetro" também media pelo GAN Timer conectado; agora isso é o método Smart Timer.
+- Sessões sem método próprio usam o global (Ajustes, Timer), que começa em Teclado. Trocar o método na tela do Timer vale só para a sessão. Até a 1.0.0-beta.3, o antigo "Cronômetro" também media pelo GAN Timer conectado; agora isso é o método Smart Timer.
 - No Fewest Moves e no Multi-Blind não há método: o resultado é sempre digitado e o início fica bloqueado.
 
 ## Estados
@@ -27,15 +27,15 @@ Código: `src/timer/core.ts` (regras, função pura), `src/timer/mode.ts` (méto
 | `running` | em execução, com `clock` = `manual` ou `gan` |
 | `review` | parado e aguardando: `checking` (conferindo o cubo) ou `flagged` (a pessoa decide) |
 | `done` | concluído; a próxima tentativa parte daqui |
-| `inspecting` | inspeção (desativada nesta versão; ver abaixo) |
+| `inspecting` | inspeção (opcional; ver abaixo) |
 
 Um evento que não cabe no estado atual é ignorado. Cada transição produz no máximo um registro.
 
-## Cubo Smart
+## Smart Cube
 
 **Início.** Só com o estado do cubo igual ao do scramble (`TrainingMachine` em `ready`). Antes disso, o teclado não inicia e o GAN Timer é ignorado, inclusive o tempo que ele enviar; a tela diz o motivo. Um giro depois da conferência e antes do início é tratado como desvio: o app pede para desfazê-lo.
 
-**Giros do solve.** Contam a partir do início do timer. Com o Timer Smart, contam a partir do "pronto" (mãos no aparelho, luz verde): o pacote de início pode chegar depois do primeiro giro. Se as mãos saírem sem iniciar e o cubo tiver sido girado, o scramble recomeça do estado atual.
+**Giros do solve.** Contam a partir do início do timer. Com o Smart Timer, contam a partir do "pronto" (mãos no aparelho, luz verde): o pacote de início pode chegar depois do primeiro giro. Se as mãos saírem sem iniciar e o cubo tiver sido girado, o scramble recomeça do estado atual.
 
 **Penalidade pelo estado final.** Na parada, o app pede o estado ao cubo e decide pela resposta:
 
@@ -72,4 +72,16 @@ Decisão do usuário: a meia volta (180°) também vale +2.
 
 ## Inspeção
 
-Desativada nesta versão (`INSPECTION` em `src/timer/mode.ts`). O núcleo continua com a inspeção e seus testes; ligar a constante traz de volta o ajuste em Perfil e ajustes. Ela não tem relação com a penalidade pelo estado final do cubo.
+Opcional e desligada por padrão (`Settings.inspOn`; o campo antigo `insp` estava ligado para todos com a inspeção desativada, por isso não é usado). `inspects` em `src/timer/mode.ts` diz quando ela vale: não no Blind, nem com o Smart Cube como fonte do tempo, que só começa no 1º giro. Espaço ou toque inicia a inspeção também quando o Smart Timer mede. A penalidade dela se junta à do estado final do cubo: vale a mais grave. Os avisos aos 8 e 12 s e os sons ficam em `src/hooks/useFeedback.ts`, que só observa o núcleo.
+
+## Ajustes globais e por sessão
+
+`src/lib/scope.ts`: os ajustes de `SCOPED` podem ter um valor próprio em `Session.set`. O timer lê sempre `useApp().eff` (globais com as trocas da sessão), nunca `set`, e grava com `patchTimer`. Método e fonte do tempo seguem a mesma ideia com `Session.method`/`clock` e `Settings.entry`/`clock`.
+
+## O que some durante a solve
+
+`src/timer/hide.ts`: uma escolha por parte da tela e por widget. Sem escolha salva, somem o painel, os botões, o scramble e os widgets, menos o Solve ao vivo; quem tinha desligado "esconder os painéis" continua vendo tudo. As partes ficam transparentes, sem sair do lugar.
+
+## Scramble fixo
+
+`useScramble().fix(texto)` repete o scramble até soltar ou trocar de modalidade; numa rodada de Battle, vale o da sala. Como o texto não muda, `turn` avisa o acompanhamento do cubo de que ele deve ser refeito. O solve é gravado com `repeat`, para dois tempos iguais no mesmo scramble não parecerem evento duplicado do aparelho.

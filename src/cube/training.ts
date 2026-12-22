@@ -18,7 +18,7 @@ function bridge(a: string, b: string): string[] | null {
  * (idle → scrambling → ready → solving → solved). Estado "resolvido" fora de `solving` nunca conta.
  */
 export class TrainingMachine {
-  /** Cubo Smart: em `ready`, um giro antes de `start()` é desvio do scramble, não início do solve. */
+  /** Smart Cube: em `ready`, um giro antes de `start()` é desvio do scramble, não início do solve. */
   gated = false;
   phase: Phase = 'idle'; tracker: ScrambleTracker | null = null; result: SolveResult | null = null; private raw: (Stamp & { m: string })[] = [];
   /** Giros desde a última vez que o cubo esteve resolvido; null quando não se sabe (base do caminho novo do scramble). */

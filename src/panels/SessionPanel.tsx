@@ -6,7 +6,19 @@ import { aoSeries, summary, type AvgDef } from '../lib/stats';
 import { Ask, type Question } from '../components/Dialog';
 import { SolveDialog } from './SolveDialog';
 import { AverageDialog } from './AverageDialog';
+import { ExportDialog } from './ExportDialog';
+import { NO_FILTER, filterSolves, isFiltering, usedTags, type Filter } from '../lib/filter';
 const PAGE = 100;
+/** Filtros do histórico: texto, penalidade, tag e datas. */
+function FilterForm({ f, tags, onChange }: { f: Filter; tags: string[]; onChange(p: Partial<Filter>): void }) {
+  return (<div className="filter">
+    <input type="search" className="full" aria-label="Buscar nos solves" placeholder="Comentário, tag, scramble ou tempo" value={f.q} onChange={(e) => onChange({ q: e.target.value })} />
+    <select aria-label="Penalidade" value={f.pen} onChange={(e) => onChange({ pen: e.target.value as Filter['pen'] })}><option value="all">Toda penalidade</option><option value="ok">Sem penalidade</option><option value="2">+2</option><option value="DNF">DNF</option></select>
+    <select aria-label="Tag" value={f.tag} disabled={!tags.length} onChange={(e) => onChange({ tag: e.target.value })}><option value="">{tags.length ? 'Toda tag' : 'Sem tags'}</option>{tags.map((t) => <option key={t}>{t}</option>)}</select>
+    <label>De<input type="date" value={f.from} max={f.to || undefined} onChange={(e) => onChange({ from: e.target.value })} /></label>
+    <label>Até<input type="date" value={f.to} min={f.from || undefined} onChange={(e) => onChange({ to: e.target.value })} /></label>
+  </div>);
+}
 /** Modalidade e sessão. O <select> perde o foco ao mudar, para a barra de espaço voltar a ser do timer. */
 export function SessionPicker() {
   const a = useApp(); const [q, setQ] = useState<Question | null>(null); const s = a.session;
@@ -30,7 +42,10 @@ export const SessionPanel = memo(function SessionPanel({ onStats }: { onStats():
   const m = metric(a.session.event), col = m.defs[0]; // a coluna do histórico mostra a primeira média (Ao5, ou Mo3 no FMC)
   const st = useMemo(() => summary(list, m.value, m.defs), [list, m]), a5 = useMemo(() => (col ? aoSeries(list, col.n, m.value, col.mean) : []), [list, m, col]);
   const bestId = useMemo(() => list.find((s) => m.value(s) === st.best)?.id, [list, st.best, m]);
-  useEffect(() => { setShown(PAGE); setAvg(null); setOpen(null); }, [a.session.id]);
+  const [filter, setFilter] = useState<Filter | null>(null), [exp, setExp] = useState(false), on = !!filter && isFiltering(filter);
+  /** Posições exibidas: todas, ou só as aceitas pelo filtro. As médias seguem sendo as da sessão inteira. */
+  const rows = useMemo(() => (on ? filterSolves(list, filter!, m) : list.map((_, i) => i)), [list, filter, on, m]), tags = useMemo(() => usedTags(list), [list]);
+  useEffect(() => { setShown(PAGE); setAvg(null); setOpen(null); setFilter(null); }, [a.session.id]);
   /** Célula clicável da tabela: abre o solve ou a média; vazia, fica inerte. */
   const cell = (text: string, label: string, go: (() => void) | null, best?: boolean) => <td className={best ? 'best' : undefined}>{go ? <button className="cell" aria-label={`${label}: ${text}`} onClick={go}>{text}</button> : text}</td>;
   return (<>
@@ -43,12 +58,15 @@ export const SessionPanel = memo(function SessionPanel({ onStats }: { onStats():
       <div className="line">{m.kind !== 'mbf' && <span>Média <b>{m.avg(st.mean)}</b></span>}<span title="Solves válidos / total">Solves <b>{st.ok}/{st.count}</b></span><button className="link" onClick={onStats}>Estatísticas</button></div>
     </section>
     <section className="hist" aria-label="Histórico">
-      {!list.length ? <p className="sub">Os tempos desta sessão aparecem aqui.</p> : <ol>
-        {list.slice(-shown).map((s, k, v) => { const i = list.length - v.length + k; return (
-          <li key={s.id}><button onClick={() => setOpen(s.id)} aria-label={`Solve ${i + 1}: ${m.solve(s)}`}><span className="n">{i + 1}</span><span className={s.pen === 'DNF' ? 't dnf' : 't'}>{m.solve(s)}{s.c && <i title={s.c}> ✎</i>}</span><span className="a">{a5[i] == null ? '' : m.avg(a5[i])}</span></button></li>); }).reverse()}
+      {list.length > 0 && <div className="row between"><button className="link" aria-expanded={!!filter} onClick={() => setFilter(filter ? null : NO_FILTER)}>{filter ? 'Fechar filtro' : 'Filtrar'}</button>{on && <span className="k" role="status">{rows.length} de {list.length}</span>}<button className="link" onClick={() => setExp(true)}>Exportar</button></div>}
+      {filter && <FilterForm f={filter} tags={tags} onChange={(p) => { setFilter({ ...filter, ...p }); setShown(PAGE); }} />}
+      {!list.length ? <p className="sub">Os tempos desta sessão aparecem aqui.</p> : !rows.length ? <p className="sub">Nenhum solve com esse filtro.</p> : <ol>
+        {rows.slice(-shown).map((i) => { const s = list[i]; return (
+          <li key={s.id}><button onClick={() => setOpen(s.id)} aria-label={`Solve ${i + 1}: ${m.solve(s)}`}><span className="n">{i + 1}</span><span className={s.pen === 'DNF' ? 't dnf' : 't'}>{m.solve(s)}{(s.c || s.tags) && <i title={[s.tags?.join(', '), s.c].filter(Boolean).join(' · ')}> ✎</i>}</span><span className="a">{a5[i] == null ? '' : m.avg(a5[i])}</span></button></li>); }).reverse()}
       </ol>}
-      {list.length > shown && <button className="btn full" onClick={() => setShown(shown + PAGE)}>Mostrar mais ({list.length - shown})</button>}
+      {rows.length > shown && <button className="btn full" onClick={() => setShown(shown + PAGE)}>Mostrar mais ({rows.length - shown})</button>}
     </section>
+    {exp && <ExportDialog onClose={() => setExp(false)} />}
     {avg && <AverageDialog def={avg.def} which={avg.which} onOpen={setOpen} onClose={() => setAvg(null)} />}
     {open && <SolveDialog key={open} id={open} onClose={() => setOpen(null)} />}
   </>);

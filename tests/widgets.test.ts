@@ -8,7 +8,7 @@ describe('disposição dos widgets', () => {
 });
 import { widgetFits } from '../src/widgets/fits';
 describe('widgets por sessão', () => {
-  it('Solve ao vivo só no Cubo Smart', () => { expect(widgetFits('live', '333', 'cube')).toBe(true); expect(widgetFits('live', '333', 'keys')).toBe(false); expect(widgetFits('live', '333', 'gan')).toBe(false); });
+  it('Solve ao vivo só no Smart Cube', () => { expect(widgetFits('live', '333', 'cube')).toBe(true); expect(widgetFits('live', '333', 'keys')).toBe(false); expect(widgetFits('live', '333', 'gan')).toBe(false); });
   it('Dispositivos e desenho somem no FMC e no Multi-Blind', () => {
     for (const id of ['devices', 'cube']) { expect(widgetFits(id, '333fm', 'keys')).toBe(false); expect(widgetFits(id, '333mbf', 'type')).toBe(false); expect(widgetFits(id, 'minx', 'keys')).toBe(true); }
     expect(widgetFits('info', '333mbf', 'keys')).toBe(true);

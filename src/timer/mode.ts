@@ -1,15 +1,15 @@
 import type { Session, Settings } from '../types';
 import { cubeClockAllowed } from '../services/scrambles';
-/** Método de medição, escolhido por sessão: teclado ou toque, digitação, Smart Timer ou Cubo Smart. */
+/** Método de medição, escolhido por sessão: teclado ou toque, digitação, Smart Timer ou Smart Cube. */
 export type Method = 'keys' | 'type' | 'gan' | 'cube';
-/** Fonte do tempo no método Cubo Smart. */
+/** Fonte do tempo no método Smart Cube. */
 export type TimeSource = 'keys' | 'gan' | 'cube';
-/** A inspeção está desativada nesta versão. O núcleo e as configurações a suportam: ligar aqui a traz de volta. */
-export const INSPECTION = false;
-/** Sessões antigas seguem o ajuste global. Cubo Smart só vale em modalidades com 3x3. */
+/** Inspeção na tentativa: ligada nos ajustes, fora do Blind (a memorização conta no tempo) e com alguém para iniciar (o cubo como fonte começa no 1º giro). */
+export const inspects = (set: Pick<Settings, 'inspOn'>, event: string, source: TimeSource): boolean => !!set.inspOn && source !== 'cube' && !/bf$/.test(event);
+/** Sessões sem método próprio seguem o ajuste global. Smart Cube só vale em modalidades com 3x3. */
 export function methodOf(s: Pick<Session, 'method'>, set: Pick<Settings, 'entry'>, trainable: boolean): Method {
   const m = s.method ?? set.entry ?? 'keys';
   return m === 'cube' && !trainable ? 'keys' : m;
 }
-/** Fonte do tempo no Cubo Smart. Onde o cubo não pode medir (Blind), a escolha "cube" vale como teclado. */
-export const sourceOf = (s: Pick<Session, 'clock' | 'event'>): TimeSource => (s.clock === 'cube' && !cubeClockAllowed(s.event) ? 'keys' : s.clock ?? 'keys');
+/** Fonte do tempo no Smart Cube. Onde o cubo não pode medir (Blind), a escolha "cube" vale como teclado. */
+export function sourceOf(s: Pick<Session, 'clock' | 'event'>, set: Pick<Settings, 'clock'> = {}): TimeSource { const c = s.clock ?? set.clock ?? 'keys'; return c === 'cube' && !cubeClockAllowed(s.event) ? 'keys' : c; }

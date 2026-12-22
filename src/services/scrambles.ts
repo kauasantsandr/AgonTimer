@@ -45,6 +45,13 @@ export async function generateScramble(event: string): Promise<string> {
   if (Array.isArray(gen)) { const out: string[] = []; for (const g of gen) out.push(`${RELAY_LABEL[g] ?? g}: ${await one(g)}`); return out.join('\n'); }
   return one(gen);
 }
+/** Arruma um scramble digitado ou colado: devolve o texto limpo, ou null se a notação não for reconhecida. No relay, uma linha por cubo ("2x2: R U…"). */
+export async function readScramble(event: string, raw: string): Promise<string | null> {
+  const lines = raw.replace(/[\u2018\u2019\u2032`]/g, "'").split('\n').map((l) => l.trim().replace(/\s+/g, ' ')).filter(Boolean); if (!lines.length || raw.length > 4000) return null;
+  const relay = Array.isArray(eventDef(event)?.gen), { Alg } = await import('cubing/alg');
+  try { for (const l of lines) if (!Alg.fromString(relay ? l.replace(/^\d+x\d+:\s*/, '') : l).experimentalNumChildAlgNodes()) return null; } catch { return null; }
+  return lines.join(relay || event === 'minx' ? '\n' : ' ');
+}
 /** Giros que levam do estado alcançado por `history` (a partir do cubo resolvido) ao estado do `scramble`. Como o ONCUBE Timer: resolve "scramble desfeito, depois history". */
 export async function routeTo(history: string, scramble: string): Promise<string[]> {
   const [{ experimentalSolve3x3x3IgnoringCenters }, { cube3x3x3 }, { Alg }] = await Promise.all([import('cubing/search'), import('cubing/puzzles'), import('cubing/alg')]);

@@ -1,6 +1,6 @@
 # Validação com o GAN356 i Carry S e o GAN Smart Timer
 
-**Situação:** em 2026-12-20, o usuário fez solves com o cubo e o timer juntos (etapa 5) e não houve problema de contabilização. Esse teste foi feito antes do método Cubo Smart, quando o cubo só anexava os giros ao tempo do timer; as etapas 8 a 10 cobrem o método novo e ainda não foram feitas. As outras etapas também não foram relatadas. Os testes automáticos usam dispositivos simulados e não substituem este roteiro.
+**Situação:** em 2026-12-20, o usuário fez solves com o cubo e o timer juntos (etapa 5) e não houve problema de contabilização. Esse teste foi feito antes do método Smart Cube, quando o cubo só anexava os giros ao tempo do timer; as etapas 8 a 10 cobrem o método novo e ainda não foram feitas. As outras etapas também não foram relatadas. Os testes automáticos usam dispositivos simulados e não substituem este roteiro.
 
 Preparação: Chrome ou Edge no computador, `npm run dev:all` e http://localhost:5173. Use uma sessão nova de 3x3. Se algo falhar, anote o passo, o que apareceu na tela e a mensagem do widget Dispositivos.
 
@@ -29,7 +29,7 @@ O app obtém o MAC do cubo pelo System ID quando o navegador não lê os anúnci
 
 ## 4. Solve completo só com o cubo
 1. Resolva. O tempo corre a partir do primeiro giro e para no último.
-2. O app pergunta se deve salvar (ou salva direto, conforme Perfil e ajustes). Esperado: um registro, com os movimentos nos detalhes.
+2. O app pergunta se deve salvar (ou salva direto, conforme Ajustes). Esperado: um registro, com os movimentos nos detalhes.
 
 ## 5. Cubo e timer juntos
 1. Conecte os dois, faça o scramble e resolva usando o timer.
@@ -44,19 +44,19 @@ O app obtém o MAC do cubo pelo System ID quando o navegador não lê os anúnci
 ## 7. Consistência dos tempos
 Faça 10 solves com os dois e compare cada tempo com o visor. Esperado: 10 registros iguais.
 
-## 8. Cubo Smart com Teclado
-1. Escolha o método Cubo Smart e a fonte Teclado.
+## 8. Smart Cube com Teclado
+1. Escolha o método Smart Cube e a fonte Teclado.
 2. Antes de terminar o scramble, aperte espaço. Esperado: não inicia e a tela diz o motivo.
 3. Termine o scramble, gire uma face de propósito e aperte espaço. Esperado: não inicia e pede para desfazer o giro.
 4. Desfaça o giro e faça um solve normal, parando pelo teclado. Esperado: um registro sem penalidade, com os giros nos detalhes.
 5. Faça um solve e pare deixando uma face girada 90°. Esperado: +2. Repita deixando uma face a 180°. Esperado: +2. Repita deixando duas faces giradas. Esperado: DNF.
 
-## 9. Cubo Smart com Timer Smart
-1. Mude a fonte para Timer Smart, com o GAN Timer conectado.
+## 9. Smart Cube com Smart Timer
+1. Mude a fonte para Smart Timer, com o GAN Timer conectado.
 2. Tente iniciar pelo timer sem fazer o scramble. Esperado: nada é gravado e a tela avisa.
 3. Faça o scramble e 5 solves rápidos, girando o cubo logo ao soltar o timer. Esperado: 5 registros com o tempo do visor e sem penalidade.
 
 ## 10. Escolhas e desconexões
-1. Desligue o GAN Timer com a fonte em Timer Smart. Esperado: a escolha continua e a tela pede para reconectar.
+1. Desligue o GAN Timer com a fonte em Smart Timer. Esperado: a escolha continua e a tela pede para reconectar.
 2. Desligue o cubo no meio de um solve e pare o timer. Esperado: o app pede para escolher a penalidade, ou descartar.
-3. Crie outra sessão. Esperado: ela começa no Teclado, e a primeira continua em Cubo Smart.
+3. Crie outra sessão. Esperado: ela começa no Teclado, e a primeira continua em Smart Cube.

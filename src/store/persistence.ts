@@ -4,7 +4,8 @@ export const KEY = 'cubing.v2';
 export const BACKUP_KEY = 'cubing.v2.ilegivel';
 /** Por quanto tempo um solve recém-criado é recolocado se outra aba gravar por cima dele. */
 const OWN_MS = 5000;
-export interface Data { sessions: Session[]; cur: string; set: Settings; /** ids de sessões excluídas: impede que outra aba as recoloque */ del?: string[] }
+export interface Data { sessions: Session[]; cur: string; set: Settings; /** ids de sessões excluídas: impede que outra aba as recoloque */ del?: string[];
+  /** solves excluídos (id → quando), para a exclusão chegar aos outros aparelhos */ gone?: Record<string, number> }
 type Storage_ = Pick<Storage, 'getItem' | 'setItem'>;
 export const uid = () => Math.random().toString(36).slice(2, 10);
 const withCur = (d: Data, cur: string): Data => ({ ...d, cur: d.sessions.some((s) => s.id === cur) ? cur : d.sessions[0].id });
@@ -49,7 +50,7 @@ export function openStore(storage: Storage_, def: Data, now: () => number = Date
   /** Estado gravado + o que é desta aba e ainda não está lá. */
   const latest = () => { const stored = read(); if (!stored) return { stored, next: data }; return { stored, next: mergeMissing(stored, data, keep) }; };
   return {
-    get: () => data,
+    get: () => data, /** a última gravação coube no navegador */ saved: () => !unsaved,
     commit(f: (d: Data) => Data): Data { data = f(withCur(latest().next, data.cur)); write(data); return data; },
     /** Outra aba gravou: adota o estado dela e recoloca um solve recém-criado aqui que ela não tenha visto. */
     sync(): Data { const { stored, next } = latest(); data = withCur(next, data.cur); if (stored && next !== stored) write(data); return data; },

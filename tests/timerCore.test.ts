@@ -20,11 +20,17 @@ describe('cronômetro (teclado)', () => {
   it('scramble e sessão são os do início', () => { const a = run([press(0), release(400)]).s; expect(run([press(5000)], { scr: 'F', sid: 's2' }, a).rec[0]).toMatchObject({ scr: 'R U', sid: 's1' }); });
   it('com a fonte no GAN Timer, o teclado não inicia', () => expect(run([press(0), release(900)], G).s.phase).toBe('idle'));
 });
-describe('inspeção (desativada no app, mas preservada no núcleo)', () => {
+describe('inspeção (opcional)', () => {
   it('limites da WCA, com duração configurável', () => { expect([15000, 15001, 17000, 17001].map((x) => inspectionPenalty(x, 15000))).toEqual([0, 2, 2, 'DNF']); expect(inspectionPenalty(9000, 8000)).toBe(2); });
   it('penalidade conta até o início; Esc cancela', () => {
     for (const [t, pen] of [[10000, 0], [16000, 2], [20000, 'DNF']] as const) expect(run([press(0), release(50), press(t - 400), release(t + 50), press(t + 5050)], { insp: true }).rec).toEqual([expect.objectContaining({ ms: 5000, pen })]);
     expect(run([press(0), release(50), ev('cancel')], { insp: true })).toMatchObject({ s: { phase: 'idle', inspAt: null }, rec: [] });
+  });
+  it('com o Smart Timer: espaço abre a inspeção, o aparelho inicia e o atraso vale +2; mãos retiradas cedo voltam à inspeção', () => {
+    const c = { ...C, insp: true, source: 'gan' as const }, g = (at: number, phase: 'hands_on' | 'hands_off' | 'get_set' | 'running' | 'stopped', ms?: number): CoreEvent => ({ type: 'gan', at, phase, ms });
+    const go = (es: CoreEvent[]) => { let s: Core = INITIAL; const rec: Result[] = [], phases: string[] = []; for (const e of es) { const r = step(s, e, c); s = r.s; phases.push(s.phase); if (r.record) rec.push(r.record); } return { rec, phases }; };
+    const r = go([{ type: 'press', at: 0 }, g(5000, 'hands_on'), g(5100, 'hands_off'), g(15000, 'hands_on'), g(15600, 'get_set'), g(16000, 'running'), g(25000, 'stopped', 9000)]);
+    expect(r.phases).toEqual(['inspecting', 'holding', 'inspecting', 'holding', 'holding', 'running', 'done']); expect(r.rec).toMatchObject([{ ms: 9000, pen: 2, clock: 'gan' }]);
   });
   it('desligada, espaço nunca abre inspeção', () => expect(run([press(0), release(400)]).s.phase).toBe('running'));
 });
@@ -39,7 +45,7 @@ describe('GAN Smart Timer', () => {
   });
   it('trocar a fonte durante a tentativa não a perde', () => { const a = run([gan('running', 100)], G).s; expect(run([gan('stopped', 9, 7000)], {}, a).rec.length).toBe(1); expect(run([gan('disconnected')], {}, a).s.note).toBe('gan-lost'); });
 });
-describe('Cubo Smart: início só com o scramble conferido', () => {
+describe('Smart Cube: início só com o scramble conferido', () => {
   const B = { ...CUBE, blocked: true };
   it('teclado: apertar, ou soltar depois de segurar, não inicia e avisa', () => {
     expect(run([press(0), release(400)], B)).toMatchObject({ s: { phase: 'idle', note: 'blocked' }, rec: [] });
@@ -49,10 +55,10 @@ describe('Cubo Smart: início só com o scramble conferido', () => {
   it('liberado, um início normal limpa o aviso', () => { const a = run([press(0)], { ...CUBE, blocked: true }).s; expect(run([press(600), release(1000)], CUBE, a).s).toMatchObject({ phase: 'running', note: null, judge: true }); });
   it('a tentativa em andamento não depende mais do bloqueio', () => { const a = run([press(0), release(400)], CUBE).s; expect(run([press(5400)], { ...CUBE, blocked: true }, a).s.review).toBe('checking'); });
 });
-describe('Cubo Smart: penalidade pelo estado final', () => {
+describe('Smart Cube: penalidade pelo estado final', () => {
   const gstop = [gan('hands_on'), gan('get_set'), gan('running', 0), gan('stopped', 5000, 5000)];
   for (const [opts, stop] of [[CUBE, solve], [CUBE_G, gstop]] as const) {
-    const label = opts.source === 'gan' ? 'Timer Smart' : 'Teclado';
+    const label = opts.source === 'gan' ? 'Smart Timer' : 'Teclado';
     it(`${label}: nada é gravado antes da conferência`, () => expect(run(stop, opts)).toMatchObject({ s: { phase: 'review', review: 'checking', ms: 5000 }, rec: [] }));
     it(`${label}: resolvido, uma rotação e mais longe`, () => {
       for (const [v, pen] of [['solved', 0], ['one', 2], ['far', 'DNF']] as const) { const r = run([...stop, judged(v)], opts); expect(r.rec).toEqual([expect.objectContaining({ ms: 5000, pen, clock: opts.source === 'gan' ? 'gan' : 'manual' })]); expect(r.s).toMatchObject({ phase: 'done', verdict: v }); }
@@ -65,7 +71,7 @@ describe('Cubo Smart: penalidade pelo estado final', () => {
     });
   }
   it('veredito fora de hora é ignorado; só um registro por conferência', () => { expect(step(INITIAL, judged('solved'), C).s).toBe(INITIAL); expect(run([...solve, judged('one'), judged('solved'), flag('sync')], CUBE).rec).toEqual([expect.objectContaining({ pen: 2 })]); });
-  it('fora do Cubo Smart grava na hora, sem conferência', () => expect(run(solve).rec.length).toBe(1));
+  it('fora do Smart Cube grava na hora, sem conferência', () => expect(run(solve).rec.length).toBe(1));
   it('o método vale do início ao fim da tentativa', () => { const a = run([press(0), release(400)], CUBE).s; expect(run([press(5400)], {}, a).s.review).toBe('checking'); });
 });
 it('eventos aleatórios: no máximo um registro por início, sempre válido', () => {
@@ -81,7 +87,7 @@ it('eventos aleatórios: no máximo um registro por início, sempre válido', ()
   expect(starts).toBeGreaterThan(100); expect(recs).toBeGreaterThan(20);
 });
 
-describe('Cubo Smart com o próprio cubo como fonte do tempo', () => {
+describe('Smart Cube com o próprio cubo como fonte do tempo', () => {
   const SRC: Partial<Config> = { judge: true, source: 'cube' }, cube = (run: boolean, at: number, ms?: number | null): CoreEvent => ({ type: 'cube', at, run, ms });
   it('1º giro inicia, cubo resolvido para com o tempo do cubo e a conferência grava', () => {
     const { s, rec } = run([cube(true, 100), press(500), cube(false, 9000, 8765.4), judged('solved')], SRC);

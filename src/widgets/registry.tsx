@@ -67,7 +67,7 @@ function LiveBody({ ctx: { at } }: { ctx: WidgetCtx }) {
   }, [running]);
   const last = session.solves.find((s) => s.id === at.lastId && s.mv), moves = useMemo(() => decodeMoves(last?.mv), [last?.mv]);
   const a = useMemo(() => (last && moves.length ? analyze(startOf(last, moves), moves) : null), [last, moves]);
-  if (at.method !== 'cube') return <p className="sub">Disponível no método Cubo Smart (3x3).</p>;
+  if (at.method !== 'cube') return <p className="sub">Disponível no método Smart Cube (3x3).</p>;
   if (running) return <dl className="facts mini"><div><dt>Giros</dt><dd ref={movesEl}>0</dd></div><div><dt>TPS</dt><dd ref={tpsEl}>0.00</dd></div></dl>;
   if (c.review === 'checking') return <p className="sub">Conferindo o estado final do cubo…</p>;
   if (!last || !a) return <p className="sub">Faça uma solve para ver giros e TPS ao vivo.</p>;
@@ -84,6 +84,6 @@ function InfoBody({ big }: { big: boolean }) {
 export const WIDGETS: WidgetDef[] = [
   { id: 'cube', title: 'Cubo / desenho do scramble', about: 'Cubo ao vivo no 3x3, ou o desenho do scramble em qualquer modalidade', body: (p) => <CubeBody {...p} /> },
   { id: 'devices', title: 'Dispositivos', about: 'Smart Cube (só no 3x3) e Smart Timer', body: (p) => <DevicesBody ctx={p.ctx} /> },
-  { id: 'live', title: 'Solve ao vivo', about: 'Cubo Smart: giros e TPS durante a solve, e o resultado com as fases do CFOP', body: (p) => <LiveBody ctx={p.ctx} /> },
+  { id: 'live', title: 'Solve ao vivo', about: 'Smart Cube: giros e TPS durante a solve, e o resultado com as fases do CFOP', body: (p) => <LiveBody ctx={p.ctx} /> },
   { id: 'info', title: 'Resumo da sessão', about: 'Números principais; ampliado, mostra o gráfico', body: (p) => <InfoBody big={p.big} /> },
 ];

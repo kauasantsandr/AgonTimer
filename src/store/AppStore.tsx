@@ -2,23 +2,29 @@ import { renameLegacySessions } from '../lib/sessionNames';
 import { accentVars } from '../lib/appearance';
 import { cubePalette } from '../cube/colors';
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { Penalty, Session, Settings, Solve, Source } from '../types';
+import type { Penalty, Session, SessionSettings, Settings, Solve, Source } from '../types';
+import { effective, splitPatch, withScope, type Scope, type ScopedKey } from '../lib/scope';
+import { mergeImport, type Incoming } from '../lib/backup';
 import { EVENTS } from '../services/scrambles';
 import { isDuplicate } from '../lib/dedupe';
 import { KEY, openStore, uid, type Data } from './persistence';
 import { defaultServerUrl, migrateServerUrl } from '../lib/serverUrl';
 const DEF: Data = { sessions: [{ id: 's1', name: 'Sessão 1', event: '333', solves: [] }], cur: 's1',
-  set: { theme: 'dark', insp: true, hold: 300, name: 'Cubista', serverUrl: defaultServerUrl(import.meta.env.VITE_SERVER_URL, window.location.hostname) } };
+  set: { theme: 'dark', insp: false, hold: 300, name: 'Cubista', serverUrl: defaultServerUrl(import.meta.env.VITE_SERVER_URL, window.location.hostname) } };
 export type Trash = { solve: Solve; sid: string } | { session: Session };
 interface Ctx extends Data {
-  session: Session; /** última exclusão, que pode ser desfeita */ trash: Trash | null;
+  session: Session; /** ajustes que valem na sessão atual: os globais com as trocas dela */ eff: Settings; /** última exclusão, que pode ser desfeita */ trash: Trash | null;
   /** Retorna o id gravado, ou null se for duplicado (evento repetido do dispositivo) ou se o tempo for inválido. `sid`: sessão de destino (padrão: a atual). */
-  addSolve(t: number, pen: Penalty, scr: string, extra?: { src?: Source; mv?: string; f0?: string; sid?: string; fm?: number; sol?: string; mb?: [number, number] }): string | null;
+  addSolve(t: number, pen: Penalty, scr: string, extra?: { src?: Source; mv?: string; f0?: string; sid?: string; fm?: number; sol?: string; mb?: [number, number]; /** scramble fixo: repetir o scramble não indica evento duplicado */ repeat?: boolean }): string | null;
   patchSolve(id: string, p: Partial<Solve>): void; removeSolve(id: string): void; restore(): void; dropTrash(): void;
   /** Método e fonte do tempo da sessão atual. */ setTiming(p: Pick<Session, 'method' | 'clock'>): void;
   newSession(name: string, event: string): void; renameSession(name: string): void; selectSession(id: string): void; removeSession(id: string): void;
   /** Vai para a sessão da modalidade, sem misturar modalidades numa mesma sessão; cria uma se não houver. */ goToEvent(event: string): void;
   patchSettings(p: Partial<Settings>): void;
+  /** Ajustes do timer: cada um é gravado onde ele vale, na sessão ou no global. */ patchTimer(p: SessionSettings): void; setScope(key: ScopedKey, scope: Scope): void;
+  /** Junta sessões de um arquivo. null: não coube no navegador, e nada mudou. */ importSessions(list: (Incoming & { event: string })[], set?: Partial<Settings>): { sessions: number; solves: number } | null;
+  /** Dados gravados agora, sem esperar a tela atualizar. */ data(): Data;
+  /** Aplica a junção com outro aparelho. false: não coube no navegador, e nada mudou. */ applySync(f: (d: Data) => Data): boolean;
 }
 const C = createContext<Ctx>(null!);
 export const useApp = () => useContext(C);
@@ -46,34 +52,36 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [store]);
   const recent = useRef<Solve[]>([]);
   const current = (p: Data) => p.sessions.find((s) => s.id === p.cur) ?? p.sessions[0];
-  const session = current(d);
+  const session = current(d), eff = useMemo(() => effective(d.set, session.set), [d.set, session.set]);
   const patchSession = (f: (s: Session) => Session, sid?: string) => commit((p) => ({ ...p, sessions: p.sessions.map((s) => (s.id === (sid ?? p.cur) ? f(s) : s)) }));
   const addSession = (p: Data, name: string, event: string): Data => { const id = 's' + uid(); return { ...p, sessions: [...p.sessions, { id, name, event, solves: [] }], cur: id }; };
   const api = useMemo<Ctx>(() => ({
-    ...d, session, trash,
+    ...d, session, eff, trash,
     addSolve: (t, pen, scr, extra) => {
       if (!Number.isFinite(t) || t < 0) return null;
       const src = extra?.src ?? 'timer', now = Date.now(), p = store.get(); recent.current = recent.current.filter((x) => now - x.ts < 10000);
       const to = p.sessions.find((s) => s.id === extra?.sid) ?? current(p);
       // O núcleo do timer já garante um registro por tentativa manual; a trava existe para eventos repetidos de dispositivos.
-      if (src !== 'timer' && isDuplicate([...to.solves, ...recent.current], { t, scr, src }, now)) return null;
+      if (src !== 'timer' && isDuplicate([...to.solves, ...recent.current], { t, scr, src, repeat: extra?.repeat }, now)) return null;
       const solve: Solve = { id: uid(), t, pen, scr, c: '', ts: now, src, ...(extra?.mv ? { mv: extra.mv } : {}), ...(extra?.f0 ? { f0: extra.f0 } : {}), ...(extra?.fm != null ? { fm: extra.fm } : {}), ...(extra?.sol ? { sol: extra.sol } : {}), ...(extra?.mb ? { mb: extra.mb } : {}) };
       recent.current.push(solve); store.own(solve.id); patchSession((s) => ({ ...s, solves: [...s.solves, solve] }), to.id); return solve.id;
     },
-    patchSolve: (id, p) => commit((x) => ({ ...x, sessions: x.sessions.map((s) => (s.solves.some((y) => y.id === id) ? { ...s, solves: s.solves.map((y) => (y.id === id ? { ...y, ...p } : y)) } : s)) })),
+    patchSolve: (id, p) => commit((x) => ({ ...x, sessions: x.sessions.map((s) => (s.solves.some((y) => y.id === id) ? { ...s, solves: s.solves.map((y) => (y.id === id ? { ...y, ...p, m: Date.now() } : y)) } : s)) })),
     removeSolve: (id) => {
       const s = store.get().sessions.find((y) => y.solves.some((x) => x.id === id)); if (!s) return;
-      setTrash({ solve: s.solves.find((x) => x.id === id)!, sid: s.id }); store.disown(id); patchSession((y) => ({ ...y, solves: y.solves.filter((x) => x.id !== id) }), s.id);
+      setTrash({ solve: s.solves.find((x) => x.id === id)!, sid: s.id }); store.disown(id);
+      commit((p) => ({ ...p, gone: { ...p.gone, [id]: Date.now() }, sessions: p.sessions.map((y) => (y.id === s.id ? { ...y, solves: y.solves.filter((x) => x.id !== id) } : y)) }));
     },
     restore: () => {
       if (!trash) return;
       if ('session' in trash) { const x = { ...trash.session, id: 's' + uid() }; commit((p) => ({ ...p, sessions: [...p.sessions, x], cur: x.id })); } // id novo: o antigo segue marcado como excluído
-      else { const { solve, sid } = trash; store.own(solve.id); patchSession((s) => ({ ...s, solves: [...s.solves.filter((x) => x.id !== solve.id), solve].sort((a, b) => a.ts - b.ts) }), store.get().sessions.some((s) => s.id === sid) ? sid : undefined); }
+      else { const { sid } = trash, solve = { ...trash.solve, m: Date.now() }; store.own(solve.id); // editado depois da exclusão: volta também nos outros aparelhos
+         patchSession((s) => ({ ...s, solves: [...s.solves.filter((x) => x.id !== solve.id), solve].sort((a, b) => a.ts - b.ts) }), store.get().sessions.some((s) => s.id === sid) ? sid : undefined); }
       setTrash(null);
     },
     dropTrash: () => setTrash(null),
     newSession: (name, event) => commit((p) => addSession(p, name, event)),
-    renameSession: (name) => patchSession((s) => ({ ...s, name })),
+    renameSession: (name) => patchSession((s) => ({ ...s, name, m: Date.now() })),
     setTiming: (p) => patchSession((s) => ({ ...s, ...p })),
     selectSession: (id) => commit((p) => ({ ...p, cur: id })),
     removeSession: (id) => {
@@ -91,10 +99,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (same) return { ...p, cur: same.id };
       // Sessões novas se chamam "Sessão N", contadas dentro da modalidade.
       const name = `Sessão ${p.sessions.filter((s) => s.event === event).length + 1}`;
-      if (!now.solves.length) return { ...p, sessions: p.sessions.map((s) => (s.id === now.id ? { ...s, event, name } : s)) };
+      if (!now.solves.length) return { ...p, sessions: p.sessions.map((s) => (s.id === now.id ? { ...s, event, name, m: Date.now() } : s)) };
       return addSession(p, name, event);
     }),
     patchSettings: (p) => commit((x) => ({ ...x, set: { ...x.set, ...p } })),
+    patchTimer: (p) => commit((x) => { const s = current(x), { own, global } = splitPatch(s, p); return { ...x, set: { ...x.set, ...global }, sessions: Object.keys(own).length ? x.sessions.map((y) => (y === s ? { ...y, set: { ...y.set, ...own } } : y)) : x.sessions }; }),
+    setScope: (key, scope) => commit((x) => { const s = current(x); return { ...x, sessions: x.sessions.map((y) => (y === s ? withScope(y, x.set, key, scope) : y)) }; }),
+    importSessions: (list, set) => {
+      let before!: Data, done = { sessions: 0, solves: 0 };
+      commit((x) => { before = x; const r = mergeImport(x, list, uid); done = r; return set ? { ...r.data, set: { ...r.data.set, ...set } } : r.data; });
+      if (!store.saved()) { commit(() => before); return null; }
+      return { sessions: done.sessions, solves: done.solves };
+    },
+    data: () => store.get(),
+    applySync: (f) => { let before!: Data; commit((x) => { before = x; return f(x); }); if (store.saved()) return true; commit(() => before); return false; },
   }), [d, trash]); // eslint-disable-line
   return <C.Provider value={api}>{children}</C.Provider>;
 }

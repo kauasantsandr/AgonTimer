@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Reconstruction, reconText } from './Reconstruction';
 import { useApp } from '../store/AppStore';
-import { Dialog } from '../components/Dialog';
+import { Ask, Dialog, askDelete } from '../components/Dialog';
 import { fmt } from '../lib/format';
 import { metric, mbfPoints, FM_MAX, type Metric } from '../lib/result';
 import type { Solve } from '../types';
@@ -11,6 +11,7 @@ import { decodeMoves } from '../lib/moves';
 import { reconShareText, solveText } from '../lib/share';
 import { ScrambleDraw } from '../components/ScrambleDraw';
 import { CopyButton } from '../components/CopyButton';
+import { TAGS, TAG_MAX, addTag, usedTags } from '../lib/filter';
 /** Corrige o resultado: tempo; no FMC, os movimentos; no Multi-Blind, resolvidos, tentados e tempo. */
 function ResultEdit({ s, m }: { s: Solve; m: Metric }) {
   const a = useApp(); const [text, setText] = useState(fmt(s.t)); const [fm, setFm] = useState(String(s.fm ?? '')); const [ok, setOk] = useState(String(s.mb?.[0] ?? '')); const [tried, setTried] = useState(String(s.mb?.[1] ?? ''));
@@ -37,11 +38,22 @@ function ResultEdit({ s, m }: { s: Solve; m: Metric }) {
     <div className="row"><input id="solve-time" inputMode="decimal" autoComplete="off" value={text} onChange={(e) => setText(e.target.value)} /><button className="btn" disabled={parsed == null || !changed}>Salvar tempo</button></div>
   </form>);
 }
+/** Tags do solve: as escolhidas, para tirar com um clique, e as sugestões. */
+function TagEdit({ s, list }: { s: Solve; list: Solve[] }) {
+  const a = useApp(), [text, setText] = useState(''), now = s.tags ?? [], more = [...new Set([...usedTags(list), ...TAGS])].filter((t) => !now.includes(t)).slice(0, 8);
+  const save = (tags: string[]) => a.patchSolve(s.id, { tags: tags.length ? tags : undefined });
+  return (<form className="field" onSubmit={(e) => { e.preventDefault(); save(addTag(now, text)); setText(''); }}>
+    <label htmlFor="solve-tag">Tags</label>
+    {now.length > 0 && <div className="row tight">{now.map((t) => <button type="button" key={t} className="tag on" aria-label={`Tirar a tag ${t}`} onClick={() => save(now.filter((x) => x !== t))}>{t} ✕</button>)}</div>}
+    <div className="row tight">{more.map((t) => <button type="button" key={t} className="tag" aria-label={`Marcar com ${t}`} onClick={() => save(addTag(now, t))}>+ {t}</button>)}</div>
+    <div className="row"><input id="solve-tag" maxLength={TAG_MAX} placeholder="Criar uma tag" autoComplete="off" value={text} onChange={(e) => setText(e.target.value)} /><button className="btn" disabled={!text.trim()}>Adicionar</button></div>
+  </form>);
+}
 const SRC = { timer: 'Teclado ou toque', manual: 'Tempo digitado', 'gan-timer': 'Smart Timer', 'smart-cube': 'Smart Cube' };
 /** Detalhes e edição de um solve da sessão atual. */
 export function SolveDialog({ id, onClose }: { id: string; onClose(): void }) {
   const a = useApp(), list = a.session.solves, i = list.findIndex((s) => s.id === id), s = list[i];
-  const [note, setNote] = useState(s?.c ?? ''); const m = metric(a.session.event);
+  const [note, setNote] = useState(s?.c ?? ''), [del, setDel] = useState(false); const m = metric(a.session.event);
   const moves = useMemo(() => decodeMoves(s?.mv), [s?.mv]);
   const recon = useMemo(() => (s && moves.length ? reconText(s, moves) : null), [s, moves]);
   if (!s) return null;
@@ -53,10 +65,12 @@ export function SolveDialog({ id, onClose }: { id: string; onClose(): void }) {
     <div className="solve-t">{m.solve(s)}{m.kind === 'fm' && s.fm != null && s.pen !== 'DNF' && <small> movimentos</small>}</div>
     <div className="row">
       <div className="seg" role="group" aria-label="Penalidade">{(m.kind === 'time' ? [[0, 'Sem penalidade'], [2, '+2'], ['DNF', 'DNF']] as const : [[0, 'Sem penalidade'], ['DNF', 'DNF']] as const).map(([p, l]) => <button key={l} className={s.pen === p ? 'on' : ''} aria-pressed={s.pen === p} onClick={() => a.patchSolve(id, { pen: p })}>{l}</button>)}</div>
-      <button className="btn danger" onClick={() => { a.removeSolve(id); onClose(); }}>Excluir</button>
+      <button className="btn danger" onClick={() => setDel(true)}>Excluir</button>
+      {del && <Ask q={askDelete(m.solve(s), () => { a.removeSolve(id); onClose(); })} onClose={() => setDel(false)} />}
     </div>
     <ResultEdit key={s.id} s={s} m={m} />
     <div className="field"><label htmlFor="solve-note">Comentário</label><input id="solve-note" className="full" maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} onBlur={() => { if (note !== s.c) a.patchSolve(id, { c: note }); }} /></div>
+    <TagEdit s={s} list={list} />
     <div className="field"><span>Scramble</span><div className="mono wrap lines">{s.scr || 'Não registrado'}</div>
       {s.sol && <><span>Solução</span><div className="mono wrap">{s.sol}</div></>}
       {!smart && s.scr && <ScrambleDraw event={a.session.event} scramble={s.scr} height={200} />}</div>
