@@ -6,7 +6,7 @@ Código: `src/timer/core.ts` (regras, função pura), `src/timer/mode.ts` (méto
 
 | Método | Quem mede | Papel do Smart Cube |
 |---|---|---|
-| Cubo Smart (só 3x3) | a fonte do tempo escolhida: Teclado, Timer Smart ou Cubo (do 1º giro após o scramble até o cubo ficar resolvido, pelo relógio do cubo) | obrigatório: libera o início, registra os giros e define a penalidade |
+| Cubo Smart (só 3x3) | a fonte do tempo escolhida: Teclado, Timer Smart ou Cubo (do 1º giro após o scramble até o cubo ficar resolvido, pelo relógio do cubo). No 3x3 Blind não há a fonte Cubo: a memorização conta, e o cubo só mediria a partir do 1º giro; uma sessão antiga com Cubo passa a usar Teclado | obrigatório: libera o início, registra os giros e define a penalidade |
 | Digitar tempo | o tempo digitado | só exibição |
 | Smart Timer | só o Smart Timer; sem ele conectado e lendo, o início fica bloqueado | só exibição: 3D e scramble guiado |
 | Teclado | só teclado ou toque; o Smart Timer conectado é ignorado | só exibição: 3D e scramble guiado |

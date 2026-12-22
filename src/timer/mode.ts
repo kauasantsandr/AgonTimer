@@ -1,4 +1,5 @@
 import type { Session, Settings } from '../types';
+import { cubeClockAllowed } from '../services/scrambles';
 /** Método de medição, escolhido por sessão: teclado ou toque, digitação, Smart Timer ou Cubo Smart. */
 export type Method = 'keys' | 'type' | 'gan' | 'cube';
 /** Fonte do tempo no método Cubo Smart. */
@@ -10,4 +11,5 @@ export function methodOf(s: Pick<Session, 'method'>, set: Pick<Settings, 'entry'
   const m = s.method ?? set.entry ?? 'keys';
   return m === 'cube' && !trainable ? 'keys' : m;
 }
-export const sourceOf = (s: Pick<Session, 'clock'>): TimeSource => s.clock ?? 'keys';
+/** Fonte do tempo no Cubo Smart. Onde o cubo não pode medir (Blind), a escolha "cube" vale como teclado. */
+export const sourceOf = (s: Pick<Session, 'clock' | 'event'>): TimeSource => (s.clock === 'cube' && !cubeClockAllowed(s.event) ? 'keys' : s.clock ?? 'keys');

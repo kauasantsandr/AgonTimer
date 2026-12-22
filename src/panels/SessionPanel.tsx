@@ -40,7 +40,7 @@ export const SessionPanel = memo(function SessionPanel({ onStats }: { onStats():
         <tr><th>{m.kind === 'time' ? 'Tempo' : 'Single'}</th>{cell(m.single(st.single), 'Último solve', list.length ? () => setOpen(list[list.length - 1].id) : null)}{cell(m.single(st.best), 'Melhor solve', bestId ? () => setOpen(bestId) : null, true)}</tr>
         {m.defs.map((d) => <tr key={d.n}><th>{d.label}</th>{cell(m.avg(st.avg[d.n].now), `${d.label} atual`, st.avg[d.n].now == null ? null : () => setAvg({ def: d, which: 'now' }))}{cell(m.avg(st.avg[d.n].best), `Melhor ${d.label}`, st.avg[d.n].best == null ? null : () => setAvg({ def: d, which: 'best' }), true)}</tr>)}
       </tbody></table>
-      <div className="line">{m.kind !== 'mbf' && <span>Média <b>{m.avg(st.mean)}</b></span>}<span title="Solves válidos / total">Solves <b>{st.ok}/{st.count}</b></span><button className="link" onClick={onStats}>Gráfico</button></div>
+      <div className="line">{m.kind !== 'mbf' && <span>Média <b>{m.avg(st.mean)}</b></span>}<span title="Solves válidos / total">Solves <b>{st.ok}/{st.count}</b></span><button className="link" onClick={onStats}>Estatísticas</button></div>
     </section>
     <section className="hist" aria-label="Histórico">
       {!list.length ? <p className="sub">Os tempos desta sessão aparecem aqui.</p> : <ol>

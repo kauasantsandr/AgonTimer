@@ -11,5 +11,7 @@ export interface Session { id: string; name: string; event: string; solves: Solv
 export interface Settings { theme: 'dark' | 'light'; insp: boolean; hold: number; name: string; serverUrl: string; cubeAuto?: boolean; /** entrada manual: teclado/toque (padrão) ou digitação */ entry?: 'keys' | 'type';
   /** duração da inspeção em s (padrão 15) */ inspS?: number; /** esconder painéis durante o solve (padrão sim) */ focus?: boolean;
   /** painéis laterais abertos no desktop (padrão sim) */ left?: boolean; right?: boolean;
-  /** widgets na ordem de exibição; os ausentes usam o padrão do registro */ widgets?: WidgetState[] }
+  /** widgets na ordem de exibição; os ausentes usam o padrão do registro */ widgets?: WidgetState[];
+  /** metas por modalidade: n = 0 é o single, senão a média de n (Ao5, Mo3…); target no valor da modalidade (ms ou movimentos) */ goals?: Record<string, Goal> }
+export interface Goal { n: number; target: number }
 export interface WidgetState { id: string; on: boolean; open: boolean }

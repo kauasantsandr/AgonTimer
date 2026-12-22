@@ -7,7 +7,8 @@ import type { useSmartTimer } from '../hooks/useSmartTimer';
 import type { Penalty, Solve } from '../types';
 import { fmt, fmtSolve } from '../lib/format';
 import { parseTime } from '../lib/parseTime';
-import { eventLabel, usesSmartCube } from '../services/scrambles';
+import { cubeClockAllowed, eventLabel, usesSmartCube } from '../services/scrambles';
+import { CopyButton } from '../components/CopyButton';
 import { ScrambleTrack } from '../components/ScrambleTrack';
 import { TimerDisplay } from './TimerDisplay';
 import { useTimerInput } from './useTimerInput';
@@ -72,9 +73,10 @@ export function TimerStage({ at, scr, timer }: { at: Attempt; scr: Scr; timer: R
     <div className="stage-top" data-free>
       <div className="event">{eventLabel(a.session.event)}{scr.locked && ' · scramble da sala'}</div>
       {m.kind === 'mbf' && !scr.locked ? <p className="k">Multi-Blind: embaralhe os seus cubos e registre a tentativa abaixo.</p> : <ScrambleTrack at={at} scr={scr} />}
-      {!scr.locked && m.kind !== 'mbf' && <div className="row center quiet" data-off={!idleUi || undefined}>
-        <button className="btn" disabled={!scr.hasPrev || scr.loading || !idleUi} onClick={prev} title="Atalho: B">Anterior</button>
-        <button className="btn" disabled={scr.loading || !idleUi} onClick={next} title="Atalho: N">Próximo</button>
+      {m.kind !== 'mbf' && <div className="row center quiet" data-off={!idleUi || undefined}>
+        {!scr.locked && <button className="btn" disabled={!scr.hasPrev || scr.loading || !idleUi} onClick={prev} title="Atalho: B">Anterior</button>}
+        <CopyButton text={scr.loading || !scr.scramble ? null : scr.scramble} label="Copiar scramble" />
+        {!scr.locked && <button className="btn" disabled={scr.loading || !idleUi} onClick={next} title="Atalho: N">Próximo</button>}
         {at.training.phase === 'scrambling' && <button className="btn" onClick={at.training.rebase}>Recomeçar do estado atual</button>}
       </div>}
     </div>
@@ -95,7 +97,7 @@ export function TimerStage({ at, scr, timer }: { at: Attempt; scr: Scr; timer: R
       {!special && <div className="row center">
         <select aria-label="Método" value={at.method} onChange={(e) => { blur(e); a.setTiming({ method: e.target.value as Method }); }}>
           {/* em ordem alfabética */}{usesSmartCube(a.session.event) && <option value="cube">Cubo Smart</option>}<option value="type">Digitar tempo</option><option value="gan">Smart Timer</option><option value="keys">Teclado</option><option value="p2" disabled>Timer com cabo (P2) · em breve</option></select>
-        {at.method === 'cube' && <label className="k inline">Fonte do tempo <select aria-label="Fonte do tempo" value={at.source} onChange={(e) => { blur(e); a.setTiming({ clock: e.target.value as 'keys' | 'gan' | 'cube' }); }}><option value="keys">Teclado</option><option value="gan">Timer Smart</option><option value="cube">Cubo (1º giro até resolver)</option></select></label>}
+        {at.method === 'cube' && <label className="k inline">Fonte do tempo <select aria-label="Fonte do tempo" value={at.source} onChange={(e) => { blur(e); a.setTiming({ clock: e.target.value as 'keys' | 'gan' | 'cube' }); }}><option value="keys">Teclado</option><option value="gan">Timer Smart</option>{cubeClockAllowed(a.session.event) && <option value="cube">Cubo (1º giro até resolver)</option>}</select></label>}
       </div>}
     </div>
   </section>);

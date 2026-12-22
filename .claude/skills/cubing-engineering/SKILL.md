@@ -53,7 +53,7 @@ Conteúdo levantado do código em 2026-12-20. Se o código divergir deste texto,
 
 Resultado por modalidade em `lib/result.ts` (`metric(event)`): tempo, movimentos no FMC (`Solve.fm`, `sol`) ou pontos no Multi-Blind (`Solve.mb`). Estatísticas recebem `metric.value` e `metric.defs`; exiba sempre com `metric.solve/single/avg`, nunca com `fmt` direto. No FMC e no Multi-Blind o núcleo fica bloqueado e o resultado entra por `timer/ResultForms.tsx` → `useAttempt.typed`.
 
-Um núcleo puro (`core.ts`) recebe eventos do teclado/toque e do GAN Timer: `idle → holding → running → done`, mais `review` (`checking`, `flagged`). Métodos por sessão (`mode.ts`): Teclado, Digitar tempo, Smart Timer e Cubo Smart, que tem fonte do tempo própria (Teclado, Timer Smart ou Cubo). Só mede a fonte do método: Teclado ignora o Smart Timer. "Timer com cabo (P2)" é só uma opção desativada. Estados, regras e conflitos em `docs/timer.md`.
+Um núcleo puro (`core.ts`) recebe eventos do teclado/toque e do GAN Timer: `idle → holding → running → done`, mais `review` (`checking`, `flagged`). Métodos por sessão (`mode.ts`): Teclado, Digitar tempo, Smart Timer e Cubo Smart, que tem fonte do tempo própria (Teclado, Timer Smart ou Cubo; no 3x3 Blind o Cubo não mede, `cubeClockAllowed`/`sourceOf`). Só mede a fonte do método: Teclado ignora o Smart Timer. "Timer com cabo (P2)" é só uma opção desativada. Estados, regras e conflitos em `docs/timer.md`.
 
 - `step` devolve o mesmo objeto quando o evento não se aplica, e no máximo um registro por transição.
 - `Config.blocked` impede o início; no Cubo Smart, vale enquanto o cubo estiver desconectado ou o scramble não estiver conferido. A fonte que não foi escolhida é ignorada.
@@ -115,6 +115,7 @@ Um núcleo puro (`core.ts`) recebe eventos do teclado/toque e do GAN Timer: `idl
 | `tests/moveTimes.test.ts` | tempo do solve com horários ausentes ou inválidos |
 | `tests/timerCore.test.ts` | núcleo do timer: fontes, bloqueio do Cubo Smart, penalidade, conferência, sequência aleatória |
 | `tests/judge.test.ts` | estado final do cubo → penalidade, estados impossíveis |
+| `tests/insights.test.ts` | estatísticas: agrupamento por dia/semana (dia local, semana começa na segunda), média móvel, histograma, sequência de dias, meta |
 | `tests/widgets.test.ts` | ordem e visibilidade dos widgets, e quais servem em cada sessão (`fits.ts`) |
 | `tests/battle.test.ts` | regras da rodada no cliente e classificação |
 | `tests/share.test.ts` | janela da média atual e da melhor, solves descartados, textos para copiar |
@@ -122,7 +123,7 @@ Um núcleo puro (`core.ts`) recebe eventos do teclado/toque e do GAN Timer: `idl
 | `tests/results.test.ts` | resultado do FMC (movimentos, Mo3, leitura e conferência da solução) e do Multi-Blind (pontos, DNF, ordem) |
 | `tests/ganCube.test.ts` | conexão do cubo com a biblioteca real e cubo Gen2 simulado: MAC pelo System ID, leitura errada descartada, caminho por anúncios intacto, mensagens de erro |
 
-Referência em 2026-12-21: 165 testes passando e typecheck limpo.
+Referência em 2026-12-21: 176 testes passando e typecheck limpo.
 
 **Sem teste automatizado:** hooks (inclusive `useAttempt` e `useRoom`), views, `CubeView`, `AppStore` (a persistência tem), conexão Bluetooth. O typecheck não cobre `server/`.
 

@@ -96,3 +96,12 @@ describe('Cubo Smart com o próprio cubo como fonte do tempo', () => {
     expect(run([cube(true, 0)], { judge: true }).s.phase).toBe('idle'); // fonte Teclado: o cubo não mede
   });
 });
+import { sourceOf } from '../src/timer/mode';
+import { cubeClockAllowed, usesSmartCube } from '../src/services/scrambles';
+describe('Blind com Smart Cube', () => {
+  it('aceita o cubo, mas a memorização conta: o cubo não mede o tempo', () => {
+    expect(usesSmartCube('333bf')).toBe(true); expect(cubeClockAllowed('333bf')).toBe(false);
+    expect(sourceOf({ clock: 'cube', event: '333bf' })).toBe('keys'); expect(sourceOf({ clock: 'gan', event: '333bf' })).toBe('gan');
+    expect(sourceOf({ clock: 'cube', event: '333' })).toBe('cube');
+  });
+});

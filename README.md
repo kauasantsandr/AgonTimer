@@ -57,7 +57,7 @@ Orientação por giroscópio (não usada; o estado por facelets independe da ori
 
 ## Timer
 - Espaço (ou toque): segure e solte para iniciar; qualquer tecla para. Esc cancela. `N`/`B` trocam o scramble, `P`/`D` marcam +2/DNF e `Delete` exclui o último solve (com desfazer).
-- Cada sessão escolhe o método: Cubo Smart (3x3), que tem a sua própria fonte do tempo (Teclado, Timer Smart ou Cubo), Digitar tempo (`1234` = 12.34), Smart Timer ou Teclado (teclado/toque). Timer com cabo (P2) aparece, desativado, para uma próxima versão. No Fewest Moves e no Multi-Blind o resultado é sempre digitado.
+- Cada sessão escolhe o método: Cubo Smart (3x3, 3x3 OH, 3x3 Blind e treino de casos), que tem a sua própria fonte do tempo (Teclado, Timer Smart ou Cubo; no Blind o Cubo não mede, porque a memorização conta), Digitar tempo (`1234` = 12.34), Smart Timer ou Teclado (teclado/toque). Timer com cabo (P2) aparece, desativado, para uma próxima versão. No Fewest Moves e no Multi-Blind o resultado é sempre digitado.
 - Cubo Smart: cubo resolvido no fim vale sem penalidade; a uma rotação de face, +2; mais longe, DNF. Se o app não conseguir conferir o cubo, a pessoa decide. Detalhes em `docs/timer.md`.
 - A inspeção está desativada nesta versão.
 - Trocar de página não interrompe o solve nem derruba as conexões.

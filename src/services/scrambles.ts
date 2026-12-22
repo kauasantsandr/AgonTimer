@@ -14,7 +14,7 @@ export interface EventDef {
 export const EVENTS: EventDef[] = [
   { id: '333', label: '3x3', cube: true, group: 'wca' }, { id: '222', label: '2x2', cube: false, group: 'wca' }, { id: '444', label: '4x4', cube: false, group: 'wca' },
   { id: '555', label: '5x5', cube: false, group: 'wca' }, { id: '666', label: '6x6', cube: false, group: 'wca' }, { id: '777', label: '7x7', cube: false, group: 'wca' },
-  { id: '333bf', label: '3x3 Blind', cube: false, group: 'wca' }, { id: '333fm', label: '3x3 Fewest Moves', cube: false, group: 'wca' }, { id: '333oh', label: '3x3 OH', cube: true, group: 'wca' },
+  { id: '333bf', label: '3x3 Blind', cube: true, group: 'wca' }, { id: '333fm', label: '3x3 Fewest Moves', cube: false, group: 'wca' }, { id: '333oh', label: '3x3 OH', cube: true, group: 'wca' },
   { id: 'clock', label: 'Clock', cube: false, group: 'wca' }, { id: 'minx', label: 'Megaminx', cube: false, group: 'wca' }, { id: 'pyram', label: 'Pyraminx', cube: false, group: 'wca' },
   { id: 'skewb', label: 'Skewb', cube: false, group: 'wca' }, { id: 'sq1', label: 'Square-1', cube: false, group: 'wca' }, { id: '444bf', label: '4x4 Blind', cube: false, group: 'wca' },
   { id: '555bf', label: '5x5 Blind', cube: false, group: 'wca' }, { id: '333mbf', label: '3x3 Multi-Blind', cube: false, group: 'wca' }, { id: 'fto', label: 'FTO', cube: false, group: 'wca' },
@@ -29,6 +29,8 @@ export const GROUPS: { id: EventGroup; label: string }[] = [{ id: 'wca', label: 
 export const eventDef = (id: string) => EVENTS.find((e) => e.id === id);
 export const eventLabel = (id: string) => eventDef(id)?.label ?? id;
 export const usesSmartCube = (event: string) => !!eventDef(event)?.cube;
+/** No Blind, a memorização faz parte do tempo: o cubo não pode ser a fonte do tempo (ele só começaria no 1º giro). */
+export const cubeClockAllowed = (event: string) => event !== '333bf';
 /** Nome curto de cada parte de um relay, na ordem das linhas do scramble. */
 export const RELAY_LABEL: Record<string, string> = { '222': '2x2', '333': '3x3', '444': '4x4' };
 /** Multi-Blind: o app não gera scrambles no timer (a pessoa embaralha os seus cubos); só registra a tentativa. */
