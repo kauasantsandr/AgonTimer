@@ -7,7 +7,7 @@ import { TAG_MAX } from './filter';
 import type { SyncDoc } from './sync';
 /** Uma sessão lida de um arquivo. `event` null: a modalidade não foi reconhecida (`hint` diz o que o arquivo traz) e a pessoa escolhe. */
 export interface Incoming { id: string; name: string; event: string | null; hint?: string; solves: Solve[]; extra?: Pick<Session, 'method' | 'clock' | 'set'> }
-export interface ImportFile { from: 'AgonTimer' | 'csTimer' | 'CubeDesk'; sessions: Incoming[]; /** só no backup do AgonTimer */ set?: Partial<Settings>; /** solves ilegíveis, deixados de fora */ skipped: number }
+export interface ImportFile { from: 'AgonTimer' | 'csTimer' | 'CubeDesk' | 'UkraTimer'; sessions: Incoming[]; /** só no backup do AgonTimer */ set?: Partial<Settings>; /** solves ilegíveis, deixados de fora */ skipped: number }
 
 export const backupText = (d: Data, now = Date.now()) => JSON.stringify({ app: 'cubing', format: 1, date: new Date(now).toISOString(), sessions: d.sessions, set: d.set });
 
@@ -63,20 +63,25 @@ const CSTIMER: Record<string, string> = {
 const parsed = (x: unknown): unknown => { if (typeof x !== 'string') return x; try { return JSON.parse(x); } catch { return null; } };
 /** Ids estáveis para solves sem id no arquivo; linhas idênticas recebem ids diferentes. */
 function ids(prefix: string) { const seen = new Map<string, number>(); return (key: string) => { const n = seen.get(key) ?? 0; seen.set(key, n + 1); return prefix + hash(n ? `${key}#${n}` : key); }; }
+/** Modalidades do UkraTimer (js/scramble.js) com outro nome aqui. CMLL, LSLL, CLL, EG e L4E não têm equivalente: a pessoa escolhe. */
+const UKRA: Record<string, string> = { pll: 'tr_pll', ll: 'tr_oll', zbll: 'tr_zbll' };
+const ukraEvent = (type: string) => UKRA[type] ?? (known(type) ? type : null);
 /** csTimer: `sessionN` = lista de [[penalidade, tempo em ms, …], scramble, comentário, data em s]; nomes e modalidades em `properties.sessionData`. */
 function readCsTimer(d: Obj): ImportFile {
-  const meta = obj(parsed(obj(parsed(d.properties))?.sessionData)) ?? {}, id = ids('c'); let skipped = 0;
+  const props = obj(parsed(d.properties)), meta = obj(parsed(props?.sessionData)) ?? {}, id = ids('c'); let skipped = 0;
+  // o UkraTimer exporta neste formato e omite o tipo que o csTimer não conhece (FTO, CMLL…): sem ler os dados extras dele, a sessão entraria como 3x3
+  const ukra = obj(parsed(props?.ukraTimerMeta)), types = new Map((Array.isArray(ukra?.sessions) ? ukra.sessions as unknown[] : []).map((x) => [obj(x)?.sessionId, text(obj(x)?.scrambleType, 20)]));
   const list = Object.keys(d).flatMap((key) => {
     const n = /^session(\d+)$/.exec(key)?.[1], rows = n ? parsed(d[key]) : null; if (!n || !Array.isArray(rows) || !rows.length) return [];
-    const m = obj(meta[n]), opt = obj(m?.opt), type = String(opt?.scrType ?? m?.scr ?? '333'), name = String(m?.name ?? n).slice(0, 60);
+    const m = obj(meta[n]), opt = obj(m?.opt), type = String(opt?.scrType ?? m?.scr ?? '333'), name = String(m?.name ?? n).slice(0, 60), own = m?.ukraTimerSessionId, ukraType = own ? types.get(own) : undefined;
     const solves = rows.flatMap((r): Solve[] => {
       const time = Array.isArray(r) && Array.isArray(r[0]) ? r[0].map(Number) : [];
       if (!num(time[1])) { skipped++; return []; }
       return [{ id: id(JSON.stringify([time[1], r[1], r[3]])), t: Math.round(time[1]), pen: time[0] === -1 ? 'DNF' : time[0] === 2000 ? 2 : 0, scr: text(r[1], 4000).trim(), c: text(r[2], 300), ts: when(Number(r[3]) * 1000) }];
     });
-    return [{ rank: num(m?.rank) ? m!.rank as number : 1e6 + +n, s: { id: `cs${n}_${hash(name)}`, name: /^\d+$/.test(name) ? `csTimer ${name}` : name, event: CSTIMER[type] ?? null, hint: type, solves } as Incoming }];
+    return [{ rank: num(m?.rank) ? m!.rank as number : 1e6 + +n, s: { id: own ? 'uk' + hash(String(own)) : `cs${n}_${hash(name)}`, name: /^\d+$/.test(name) ? `${ukra ? 'UkraTimer' : 'csTimer'} ${name}` : name, event: ukraType ? ukraEvent(ukraType) : CSTIMER[type] ?? null, hint: ukraType || type, solves } as Incoming }];
   });
-  return { from: 'csTimer', sessions: list.sort((a, b) => a.rank - b.rank).map((x) => x.s), skipped };
+  return { from: ukra ? 'UkraTimer' : 'csTimer', sessions: list.sort((a, b) => a.rank - b.rank).map((x) => x.s), skipped };
 }
 
 const CUBEDESK: Record<string, string> = { '333': '333', '222': '222', '444': '444', '555': '555', '666': '666', '777': '777', clock: 'clock', minx: 'minx', pyraminx: 'pyram', pyram: 'pyram', skewb: 'skewb', sq1: 'sq1', '333oh': '333oh', '333bl': '333bf', '333bf': '333bf', '444bf': '444bf', '555bf': '555bf', fto: 'fto' };
@@ -106,7 +111,7 @@ export function readImport(raw: string): ImportFile {
   const d = obj(parsed(raw.replace(/^\ufeff/, '')));
   if (!d) throw new Error('O arquivo não é um backup válido: o conteúdo não pôde ser lido.');
   const f = Array.isArray(d.sessions) && Array.isArray(d.solves) ? readCubeDesk(d) : Array.isArray(d.sessions) ? readCubing(d) : Object.keys(d).some((k) => /^session\d+$/.test(k)) ? readCsTimer(d) : null;
-  if (!f) throw new Error('Formato não reconhecido. Use um backup do AgonTimer, do csTimer ou do CubeDesk.');
+  if (!f) throw new Error('Formato não reconhecido. Use um backup do AgonTimer, do csTimer, do UkraTimer ou do CubeDesk.');
   if (!f.sessions.length) throw new Error('O arquivo não tem nenhuma sessão com solves.');
   return f;
 }

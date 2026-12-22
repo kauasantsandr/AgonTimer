@@ -5,7 +5,7 @@ export interface Look {
   /** tamanhos em %, 100 = padrão */ scale?: number; timeSize?: number; scrSize?: number; cubeSize?: number;
   /** largura do painel da sessão, altura dos widgets em fileira e largura deles em coluna, em px */ sideW?: number; trayH?: number; trayW?: number;
   /** em cima e embaixo, a sessão vira um painel baixo e resumido */ side?: TrayPos; /** ausente: do lado oposto ao da sessão (trayOf) */ tray?: TrayPos; /** onde os cartões encostam: topo (ou esquerda), centro, rodapé (ou direita) */ trayAt?: 'start' | 'center' | 'end';
-  /** o tempo fica no centro do espaço livre (padrão) ou da janela */ center?: 'free' | 'screen';
+  /** o tempo fica no centro da janela (padrão) ou do espaço livre entre os painéis */ center?: 'free' | 'screen';
   /** cores trocadas (#rrggbb); as ausentes seguem o tema */ colors?: Partial<Record<LookColor, string>>;
   /** há uma imagem de fundo guardada neste aparelho (lib/bgImage.ts) */ image?: boolean; /** desfoque da imagem em px e quanto ela é coberta pela cor de fundo, em % */ imgBlur?: number; imgDim?: number;
   /** opacidade em % do painel da sessão, da lista de solves, do fundo do timer e dos widgets */ opSide?: number; opHist?: number; opStage?: number; opTray?: number; /** fundo atrás do scramble e dos textos do timer; ausente: só com imagem de fundo */ opScr?: number;

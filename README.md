@@ -70,7 +70,7 @@ Tem um aparelho sem teste? [Conte como foi](https://github.com/kauasantsandr/Ago
 As solves ficam no seu navegador, sem conta. Em Ajustes, Dados, você pode:
 
 - baixar um backup e restaurá-lo depois;
-- importar do csTimer e do CubeDesk, sem apagar o que já existe;
+- importar do csTimer, do UkraTimer e do CubeDesk, sem apagar o que já existe;
 - salvar o backup no seu Google Drive e sincronizar as sessões entre aparelhos.
 
 A imagem de fundo fica só no aparelho e não entra no backup. Veja também a [Política de Privacidade](https://resenha-timer.vercel.app/privacidade.html) e os [Termos de Serviço](https://resenha-timer.vercel.app/termos.html).
@@ -110,3 +110,9 @@ Mais detalhes:
 - [Regras do timer](docs/timer.md)
 - [Validação com os aparelhos](docs/validacao-fisica.md)
 - [Versionamento e lançamento](docs/versionamento.md)
+
+## Licença
+
+Código aberto sob a [licença MIT](LICENSE). As bibliotecas usadas mantêm as próprias licenças.
+
+AgonTimer é um projeto independente, sem vínculo com a GAN, a WCA ou o csTimer.

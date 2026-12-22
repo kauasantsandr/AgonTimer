@@ -50,6 +50,17 @@ describe('csTimer', () => {
   });
   it('linhas idênticas são solves diferentes', () => { const row = [[0, 1000], '', '', 0], f = readImport(JSON.stringify({ session1: [row, row] })); expect(new Set(f.sessions[0].solves.map((s) => s.id)).size).toBe(2); });
 });
+describe('UkraTimer', () => {
+  const sess = (id: string, scrambleType: string) => ({ sessionId: id, name: id, scrambleType });
+  const txt = JSON.stringify({
+    session1: [[[2000, 12345], 'R U', 'bom', 1700000000]], session2: [[[-1, 9000], 'U', '', 1700000001]], session3: [[[0, 8000], 'F', '', 1700000002]], session4: [[[0, 1500], 'L', '', 1700000003]],
+    properties: { ukraTimerMeta: JSON.stringify({ version: 3, sessions: [sess('a', '333'), sess('b', 'fto'), sess('c', 'cmll'), sess('d', 'll')] }), sessionData: JSON.stringify({ 1: { name: 'a', opt: {}, rank: 1, ukraTimerSessionId: 'a' }, 2: { name: 'b', opt: {}, rank: 2, ukraTimerSessionId: 'b' }, 3: { name: 'c', opt: {}, rank: 3, ukraTimerSessionId: 'c' }, 4: { name: 'd', opt: { scrType: 'oll' }, rank: 4, ukraTimerSessionId: 'd' } }) },
+  });
+  it('lê o arquivo em formato csTimer sem trocar FTO e casos por 3x3', () => {
+    const f = readImport(txt); expect(f.from).toBe('UkraTimer'); expect(f.sessions.map((s) => [s.event, s.hint])).toEqual([['333', '333'], ['fto', 'fto'], [null, 'cmll'], ['tr_oll', 'll']]);
+    expect(f.sessions[0].solves[0]).toMatchObject({ t: 12345, pen: 2, c: 'bom', ts: 1700000000000 });
+  });
+});
 describe('CubeDesk', () => {
   it('segundos viram ms; uma sessão com duas modalidades vira duas; treino fica de fora', () => {
     const f = readImport(JSON.stringify({ sessions: [{ id: 'k', name: 'Dia' }], solves: [

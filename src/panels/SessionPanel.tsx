@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useState } from 'react';
+import { memo, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { useApp } from '../store/AppStore';
 import { EventOptions } from '../components/EventOptions';
 import { useMetric } from '../hooks/useMetric';
@@ -62,7 +62,7 @@ export const SessionPanel = memo(function SessionPanel({ onStats, compact }: { o
     <section className="hist" aria-label="Histórico">
       {!compact && list.length > 0 && <div className="row between"><button className="link" aria-expanded={!!filter} onClick={() => setFilter(filter ? null : NO_FILTER)}>{filter ? 'Fechar filtro' : 'Filtrar'}</button>{on && <span className="k" role="status">{rows.length} de {list.length}</span>}<button className="link" onClick={() => setExp(true)}>Exportar</button></div>}
       {filter && <FilterForm f={filter} tags={tags} onChange={(p) => { setFilter({ ...filter, ...p }); setShown(PAGE); }} />}
-      {!list.length ? <p className="sub">Os tempos desta sessão aparecem aqui.</p> : !rows.length ? <p className="sub">Nenhum solve com esse filtro.</p> : <ol>
+      {!list.length ? <p className="sub">Os tempos desta sessão aparecem aqui.</p> : !rows.length ? <p className="sub">Nenhum solve com esse filtro.</p> : <ol style={{ '--nd': String(list.length).length } as CSSProperties}>
         {rows.slice(compact ? -5 : -shown).map((i) => { const s = list[i]; return (
           <li key={s.id}><button onClick={() => setOpen(s.id)} aria-label={`Solve ${i + 1}: ${m.solve(s)}`}><span className="n">{i + 1}</span><span className={s.pen === 'DNF' ? 't dnf' : 't'}>{m.solve(s)}{(s.c || s.tags) && <i title={[s.tags?.join(', '), s.c].filter(Boolean).join(' · ')}> ✎</i>}</span><span className="a">{a5[i] == null ? '' : m.avg(a5[i])}</span></button></li>); }).reverse()}
       </ol>}

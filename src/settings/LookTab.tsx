@@ -45,7 +45,7 @@ export function LookTab() {
     <Seg label="Painel da sessão" value={look.side ?? 'left'} opts={[['left', 'Esquerda'], ['right', 'Direita'], ['top', 'Em cima'], ['bottom', 'Embaixo']]} onChange={(side) => save({ side })} />
     <Seg label="Widgets" value={pos} opts={[['left', 'Esquerda'], ['right', 'Direita'], ['top', 'Em cima'], ['bottom', 'Embaixo']]} onChange={(tray) => save({ tray })} />
     <Seg label="Alinhar widgets" value={look.trayAt ?? (col ? 'start' : 'center')} opts={[['start', col ? 'No topo' : 'À esquerda'], ['center', 'No centro'], ['end', col ? 'No rodapé' : 'À direita']]} onChange={(trayAt) => save({ trayAt })} />
-    <Seg label="Centro do tempo" value={look.center ?? 'free'} opts={[['free', 'Entre os painéis'], ['screen', 'Na janela']]} onChange={(center) => save({ center })} />
+    <Seg label="Centro do tempo" value={look.center ?? 'screen'} opts={[['screen', 'Na tela'], ['free', 'Entre os painéis']]} onChange={(center) => save({ center })} />
     <Range label="Tudo" k="scale" unit="%" /><Range label="Tempo" k="timeSize" unit="%" /><Range label="Scramble" k="scrSize" unit="%" /><Range label="Cubo no centro" k="cubeSize" unit="%" />
     <Range label="Largura da sessão" k="sideW" unit=" px" />{col ? <Range key="w" label="Largura dos widgets" k="trayW" unit=" px" /> : <Range key="h" label="Altura dos widgets" k="trayH" unit=" px" />}<Range label="Cantos arredondados" k="radius" unit=" px" />
     <h3>Imagem de fundo</h3>

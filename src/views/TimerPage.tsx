@@ -30,7 +30,7 @@ export function TimerPage({ ctx, bar, records }: { ctx: WidgetCtx; bar: ReactNod
   const session = side('left', flat ? `side flat at-${at}` : right ? 'side on-right' : 'side', 'Sessão', <SessionPanel onStats={ctx.openStats} compact={flat} />), tray = side('right', `tray at-${pos} al-${align}`, 'Widgets', <WidgetTray ctx={ctx} />);
   /** Faixa de cima ou de baixo: com a sessão e os widgets no mesmo lugar, eles dividem a linha. */
   const band = (p: 'top' | 'bottom') => { const s = at === p, t = pos === p; return s && t ? <div className={`dock at-${p}`}>{session}{tray}</div> : s ? session : t ? tray : null; };
-  return (<div data-center={set.look?.center ?? 'free'} className="page" data-hide={hide || undefined} data-solo={solo || undefined} data-wide={wide || undefined}>
+  return (<div data-center={set.look?.center ?? 'screen'} className="page" data-hide={hide || undefined} data-solo={solo || undefined} data-wide={wide || undefined}>
     {pos === 'left' && tray}{at === 'left' && session}
     <div className="mid">
       <div className="mid-bar">{right ? flip('right', 'Widgets', 'tray') : flip('left', 'Sessão', 'left')}<MethodBar at={ctx.at} />{right ? flip('left', 'Sessão', 'left') : flip('right', 'Widgets', 'tray')}</div>

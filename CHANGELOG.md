@@ -7,11 +7,14 @@ Novas versões entram no topo. Não reescreva entradas de versões já publicada
 ## [Não lançado]
 
 ### Major changes
-- Layout equilibrado: por padrão, a sessão fica de um lado e os widgets do outro, com o tempo no meio. Em Ajustes, Aparência, dá para escolher se o centro é o espaço entre os painéis ou a janela.
+- Layout equilibrado: por padrão, a sessão fica de um lado e os widgets do outro, com o tempo no centro da tela, mesmo com um deles escondido. Em Ajustes, Aparência, dá para centralizar no espaço entre os painéis.
 - O painel da sessão também pode ficar em cima ou embaixo, menor e resumido: sessão, três médias e os últimos 5 solves.
 
 ### Minor changes
 - Alinhamento dos widgets: no topo, no centro ou no rodapé (à esquerda, no centro ou à direita, quando estão em fileira), com largura própria quando ficam de lado.
+- Importação do UkraTimer, com as modalidades certas, inclusive FTO e treinos de PLL, OLL e ZBLL.
+- Histórico: com 10.000 solves ou mais, o número da solve não fica mais por baixo do tempo.
+- Licença MIT: o código pode ser usado, modificado e distribuído livremente, mantendo o aviso de autoria.
 - Tela do timer mais limpa: as instruções de rotina saem da tela e continuam para leitores de tela. Só aparece o que pede atenção.
 
 ## [1.0.0-beta.7] - 2026-12-22

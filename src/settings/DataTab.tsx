@@ -24,7 +24,7 @@ export function DataTab({ sync }: { sync: DriveSync }) {
     <h3>Arquivo</h3>
     <input ref={input} type="file" accept=".json,.txt,application/json,text/plain" hidden onChange={(e) => pick(e.target.files?.[0])} />
     <div className="row"><button className="btn primary" onClick={() => download(`cubing-backup-${fileDate()}.json`, text(), 'application/json')}>Baixar backup</button><button className="btn" disabled={!!busy} onClick={() => input.current?.click()}>Importar arquivo</button></div>
-    <p className="k">Importa o backup do AgonTimer, do csTimer (Export, Export to file) e do CubeDesk (Export data). Nada é apagado, e solves repetidos não entram de novo.</p>
+    <p className="k">Importa o backup do AgonTimer, do csTimer (Export, Export to file), do UkraTimer (Export) e do CubeDesk (Export data). Nada é apagado, e solves repetidos não entram de novo.</p>
     {drive.enabled && <><h3>Sincronizar aparelhos</h3>
       <div className="row">{sync.on ? <><button className={sync.status.phase === 'login' ? 'btn primary' : 'btn'} disabled={!!busy || sync.status.phase === 'syncing'} onClick={() => void run('sync', sync.start)}>{sync.status.phase === 'login' ? 'Entrar de novo' : 'Sincronizar agora'}</button><button className="btn" onClick={sync.stop}>Desligar</button><span className="k" role="status">{syncLabel(sync.status)}</span></>
         : <button className="btn primary" disabled={!!busy} onClick={() => void run('sync', sync.start)}>{busy === 'sync' ? 'Ligando…' : 'Sincronizar pelo Google Drive'}</button>}</div>
