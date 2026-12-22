@@ -82,5 +82,5 @@ export function start(port = Number(process.env.PORT) || 3001, origins = parseOr
 const isDirectExecution = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isDirectExecution) {
   start().then((s) => console.log('cubing-server em http://localhost:' + s.port + (process.env.ALLOWED_ORIGINS ? ' · origens: ' + process.env.ALLOWED_ORIGINS : ' · qualquer origem')))
-    .catch((error) => { console.error('Falha ao iniciar o servidor CUBING:', error); process.exitCode = 1; });
+    .catch((error) => { console.error('Falha ao iniciar o servidor AgonTimer:', error); process.exitCode = 1; });
 }

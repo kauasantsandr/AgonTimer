@@ -1,4 +1,4 @@
-# CUBING
+# AgonTimer
 
 React + TypeScript + Vite. Servidor multiplayer em Node + Socket.IO.
 
@@ -65,7 +65,7 @@ Orientação por giroscópio (não usada; o estado por facelets independe da ori
 - "Fixar scramble" repete o scramble atual, ou um colado, até você soltar.
 
 ## Dados
-- Tudo fica no navegador. Em Ajustes, Dados: baixe um backup e importe arquivos do CUBING, do csTimer ou do CubeDesk. Importar só acrescenta. Com o Google configurado (ver Deploy), o backup também pode ir para o Drive da pessoa, e as sessões podem sincronizar sozinhas entre aparelhos com a mesma conta. O acesso do Google vale 1 hora: é renovado ao abrir o site, e com a página aberta por mais tempo o menu mostra "Entrar no Drive".
+- Tudo fica no navegador. Em Ajustes, Dados: baixe um backup e importe arquivos do AgonTimer, do csTimer ou do CubeDesk. Importar só acrescenta. Com o Google configurado (ver Deploy), o backup também pode ir para o Drive da pessoa, e as sessões podem sincronizar sozinhas entre aparelhos com a mesma conta. O acesso do Google vale 1 hora: é renovado ao abrir o site, e com a página aberta por mais tempo o menu mostra "Entrar no Drive".
 - No painel da sessão: filtro por texto, penalidade, tag e data, e exportação em texto ou CSV.
 
 ## Aplicativo e uso sem internet
@@ -80,6 +80,8 @@ O build gera um service worker (`scripts/sw.js` → `dist/sw.js`) com todos os a
 Roteiro de validação com os aparelhos: `docs/validacao-fisica.md`.
 
 ## Deploy
+O Online Battle está fora do layout por enquanto (`BATTLES` em `src/lib/features.ts`); os passos 1 a 3 só valem quando ele voltar.
+
 O site (estático) fica na Vercel; o servidor multiplayer precisa de um serviço que mantenha um processo Node rodando, com HTTPS.
 1. **Servidor no Render:** New → Blueprint → este repositório (usa `render.yaml`: plano grátis, `node server/index.js`, `/health`). Anote o endereço `https://….onrender.com`. No plano grátis ele dorme após ~15 min sem uso, e a primeira conexão depois disso demora para acordar.
 2. **`ALLOWED_ORIGINS`** (no Render): sites autorizados, separados por vírgula. O `render.yaml` já traz `https://resenha-timer.vercel.app`. Sem a variável, o servidor aceita qualquer origem (desenvolvimento).

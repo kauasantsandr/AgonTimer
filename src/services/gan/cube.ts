@@ -101,7 +101,7 @@ export function flagsUrl(userAgent = typeof navigator !== 'undefined' ? navigato
 /** Falta o MAC do cubo. `needsFlag`: o navegador está sem a flag, e ativá-la resolve. */
 export class CubeMacError extends Error { constructor(message: string, readonly needsFlag: boolean) { super(message); this.name = 'CubeMacError'; } }
 function macError(detail: string, flag = advertisementsEnabled()): CubeMacError {
-  if (detail) console.info('[CUBING] MAC do cubo:', detail);
+  if (detail) console.info('[AgonTimer] MAC do cubo:', detail);
   return flag
     ? new CubeMacError('Não foi possível ler o endereço do cubo. Gire uma face para acordar o cubo, deixe-o perto do aparelho e tente de novo.', false)
     : new CubeMacError('Para conectar o Smart Cube, ative um recurso do navegador (só uma vez).', true);

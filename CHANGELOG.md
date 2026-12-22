@@ -6,6 +6,12 @@ Novas versões entram no topo. Não reescreva entradas de versões já publicada
 
 ## [Não lançado]
 
+### Major changes
+- O timer agora se chama AgonTimer. Solves, ajustes e backups antigos continuam valendo.
+
+### Minor changes
+- O Online Battle sai do layout por enquanto, até as salas terem um servidor publicado.
+
 ## [1.0.0-beta.5] - 2026-12-22
 
 ### Major changes
@@ -129,9 +135,9 @@ Primeira versão numerada, que abre a geração 1.0 do CUBING. Ela registra o qu
 - Não implementado: contas e banco de dados, reentrada automática na sala após queda, 3D próprio (ao vivo) para quebra-cabeças além do 3x3.
 - O servidor multiplayer aceita qualquer origem quando `ALLOWED_ORIGINS` está vazio, e o limite de mensagens é por conexão, não por IP.
 
-[Não lançado]: https://github.com/kauasantsandr/Resenha-Timer/compare/v1.0.0-beta.5...HEAD
-[1.0.0-beta.5]: https://github.com/kauasantsandr/Resenha-Timer/compare/v1.0.0-beta.4...v1.0.0-beta.5
-[1.0.0-beta.4]: https://github.com/kauasantsandr/Resenha-Timer/compare/v1.0.0-beta.3...v1.0.0-beta.4
-[1.0.0-beta.3]: https://github.com/kauasantsandr/Resenha-Timer/compare/v1.0.0-beta.2...v1.0.0-beta.3
-[1.0.0-beta.2]: https://github.com/kauasantsandr/Resenha-Timer/compare/v1.0.0-beta.1...v1.0.0-beta.2
-[1.0.0-beta.1]: https://github.com/kauasantsandr/Resenha-Timer/releases/tag/v1.0.0-beta.1
+[Não lançado]: https://github.com/kauasantsandr/AgonTimer/compare/v1.0.0-beta.5...HEAD
+[1.0.0-beta.5]: https://github.com/kauasantsandr/AgonTimer/compare/v1.0.0-beta.4...v1.0.0-beta.5
+[1.0.0-beta.4]: https://github.com/kauasantsandr/AgonTimer/compare/v1.0.0-beta.3...v1.0.0-beta.4
+[1.0.0-beta.3]: https://github.com/kauasantsandr/AgonTimer/compare/v1.0.0-beta.2...v1.0.0-beta.3
+[1.0.0-beta.2]: https://github.com/kauasantsandr/AgonTimer/compare/v1.0.0-beta.1...v1.0.0-beta.2
+[1.0.0-beta.1]: https://github.com/kauasantsandr/AgonTimer/releases/tag/v1.0.0-beta.1

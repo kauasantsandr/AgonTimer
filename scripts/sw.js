@@ -1,4 +1,4 @@
-// Service worker do CUBING. O vite.config.ts troca __FILES__ e __VERSION__ no build e grava em dist/sw.js.
+// Service worker do AgonTimer. O vite.config.ts troca __FILES__ e __VERSION__ no build e grava em dist/sw.js.
 // Uma versão nova espera todas as abas da antiga fecharem (sem skipWaiting): trocar os arquivos no meio de uma solve quebraria os pedaços carregados sob demanda.
 const CACHE = 'cubing-__VERSION__', FONTS = 'cubing-fonts', FILES = __FILES__;
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES))));

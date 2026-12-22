@@ -1,12 +1,12 @@
-# Versionamento do CUBING
+# Versionamento do AgonTimer
 
-O CUBING segue o [Semantic Versioning](https://semver.org/lang/pt-BR/): `MAJOR.MINOR.PATCH`, com identificador de pré-lançamento (`-beta.N`, `-rc.N`) antes da versão estável.
+O AgonTimer segue o [Semantic Versioning](https://semver.org/lang/pt-BR/): `MAJOR.MINOR.PATCH`, com identificador de pré-lançamento (`-beta.N`, `-rc.N`) antes da versão estável.
 
 ## Onde fica a versão
 
 - A única fonte é o campo `version` do `package.json`. O `package-lock.json` acompanha.
 - O `vite.config.ts` lê o `package.json` e define `__APP_VERSION__`; o app usa `src/version.ts`. Não escreva o número em nenhum outro arquivo.
-- Aparece em "Ajustes", no rodapé da janela: `CUBING v1.0.0-beta.3`.
+- Aparece em "Ajustes", no rodapé da janela: `AgonTimer v1.0.0-beta.3`.
 
 ## Quando subir cada parte
 
@@ -40,8 +40,8 @@ A versão marca um marco de desenvolvimento ou distribuição. Não suba a cada 
 2. Atualize o `CHANGELOG.md` como descrito acima.
 3. Valide: `npm run typecheck`, `npm test`, `npm run build`, e confira a versão em "Ajustes".
 4. Commit: `git commit -am "Versão 1.0.0-beta.2"`.
-5. Tag anotada local: `git tag -a v1.0.0-beta.2 -m "CUBING 1.0.0-beta.2"`.
+5. Tag anotada local: `git tag -a v1.0.0-beta.2 -m "AgonTimer 1.0.0-beta.2"`.
 6. Depois de revisar, publique: `git push origin main` e `git push origin v1.0.0-beta.2`.
-7. No GitHub, crie a release a partir da tag. Marque "Set as a pre-release" para beta e rc. A descrição copia a seção da versão no CHANGELOG, com Major changes, Minor changes e Known Issues. Com o `gh`: `gh release create v1.0.0-beta.2 --prerelease --title "CUBING 1.0.0-beta.2" --notes-file <arquivo com a seção>`.
+7. No GitHub, crie a release a partir da tag. Marque "Set as a pre-release" para beta e rc. A descrição copia a seção da versão no CHANGELOG, com Major changes, Minor changes e Known Issues. Com o `gh`: `gh release create v1.0.0-beta.2 --prerelease --title "AgonTimer 1.0.0-beta.2" --notes-file <arquivo com a seção>`.
 
 Tags seguem o formato `vX.Y.Z[-pré]`, por exemplo `v1.0.0-beta.2`. Uma tag publicada não é movida nem apagada: um erro se corrige com uma versão nova.

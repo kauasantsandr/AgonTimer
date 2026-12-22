@@ -7,6 +7,7 @@ import { useRoom } from './hooks/useRoom';
 import { useAttempt, type Attempt, type Scr } from './hooks/useAttempt';
 import { usesSmartCube } from './services/scrambles';
 import { battleRound } from './lib/battle';
+import { BATTLES } from './lib/features';
 import { BattleBar } from './components/BattleBar';
 import { TimerPage } from './views/TimerPage';
 import { StatsView } from './views/StatsView';
@@ -46,8 +47,8 @@ function Shell() {
   const linked = cube.status === 'connected' || timer.status === 'connected', trouble = cube.lost || timer.lost || (timer.status === 'connected' && !timer.reading);
   const away = view !== 'timer' && (at.running || at.core.phase === 'inspecting' || at.core.review != null);
   return (<>
-    <nav aria-label="Principal" data-gone={(view === 'timer' && at.running && isHidden(a.eff, 'nav')) || undefined}><div className="logo">CUBING</div>
-      <div className="modes">{nav('timer', 'Timer')}{nav('battles', 'Online Battle', room.room && <span className="dot" data-on="on" title={`Na sala ${room.room.code}`} />, 'Battle')}</div>
+    <nav aria-label="Principal" data-gone={(view === 'timer' && at.running && isHidden(a.eff, 'nav')) || undefined}><div className="logo">AgonTimer</div>
+      <div className="modes">{nav('timer', 'Timer')}{BATTLES && nav('battles', 'Online Battle', room.room && <span className="dot" data-on="on" title={`Na sala ${room.room.code}`} />, 'Battle')}</div>
       {away && <button className="resume" onClick={() => setView('timer')}>{at.running ? 'Solve em andamento' : at.core.review ? 'Solve a confirmar' : 'Inspeção em andamento'}: voltar</button>}
       <div className="tools">{sync.on && <SyncButton sync={sync} />}{nav('dev', 'Dispositivos', <span className="dot" data-on={trouble ? 'bad' : linked ? 'on' : 'off'} />)}<button aria-haspopup="dialog" disabled={at.running} title={at.running ? 'Termine a solve para abrir os ajustes' : undefined} onClick={() => setCfg(true)}>Ajustes</button></div></nav>
     {view === 'timer' ? <TimerPage ctx={{ at, scr, cube, timer, openDevices: () => setView('dev') }} records={records} onStats={goStats}

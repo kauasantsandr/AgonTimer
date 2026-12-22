@@ -6,7 +6,7 @@ import { TAG_MAX } from './filter';
 import type { SyncDoc } from './sync';
 /** Uma sessão lida de um arquivo. `event` null: a modalidade não foi reconhecida (`hint` diz o que o arquivo traz) e a pessoa escolhe. */
 export interface Incoming { id: string; name: string; event: string | null; hint?: string; solves: Solve[]; extra?: Pick<Session, 'method' | 'clock' | 'set'> }
-export interface ImportFile { from: 'CUBING' | 'csTimer' | 'CubeDesk'; sessions: Incoming[]; /** só no backup do CUBING */ set?: Partial<Settings>; /** solves ilegíveis, deixados de fora */ skipped: number }
+export interface ImportFile { from: 'AgonTimer' | 'csTimer' | 'CubeDesk'; sessions: Incoming[]; /** só no backup do AgonTimer */ set?: Partial<Settings>; /** solves ilegíveis, deixados de fora */ skipped: number }
 
 export const backupText = (d: Data, now = Date.now()) => JSON.stringify({ app: 'cubing', format: 1, date: new Date(now).toISOString(), sessions: d.sessions, set: d.set });
 
@@ -50,7 +50,7 @@ function readCubing(d: Obj): ImportFile {
     return [{ id: text(s.id, 40) || 's' + hash(JSON.stringify(s)), name: text(s.name, 60) || 'Sessão', event: known(s.event) ? s.event : null, hint: text(s.event, 20), solves,
       extra: { ...(METHOD(s.method) ? { method: s.method as Session['method'] } : {}), ...(CLOCK(s.clock) ? { clock: s.clock as Session['clock'] } : {}), ...(Object.keys(own).length ? { set: own } : {}) } }];
   });
-  return { from: 'CUBING', sessions, set: cleanSettings(d.set), skipped };
+  return { from: 'AgonTimer', sessions, set: cleanSettings(d.set), skipped };
 }
 
 /** Tipos de scramble do csTimer (src/lang/en-us.js, `scrdata`) → modalidade. O Multi-Blind fica de fora: lá só há o tempo, sem os cubos resolvidos. */
@@ -97,7 +97,7 @@ function readCubeDesk(d: Obj): ImportFile {
 export function readSync(raw: string): SyncDoc {
   const d = obj(parsed(raw)); if (!d || d.kind !== 'sync' || !Array.isArray(d.sessions)) throw new Error('O arquivo de sincronização do Drive está ilegível. Nada foi alterado.');
   const f = readCubing(d), times = Object.entries(obj(d.gone) ?? {}).filter((x): x is [string, number] => num(x[1]));
-  if (d.format !== 1 || f.sessions.some((s) => !s.event)) throw new Error('O arquivo do Drive é de uma versão mais nova do CUBING. Atualize a página neste aparelho.');
+  if (d.format !== 1 || f.sessions.some((s) => !s.event)) throw new Error('O arquivo do Drive é de uma versão mais nova do AgonTimer. Atualize a página neste aparelho.');
   const ms = new Map((d.sessions as unknown[]).map((x) => [obj(x)?.id, obj(x)?.m]));
   return { sessions: f.sessions.map((s) => { const m = ms.get(s.id); return { ...s.extra, id: s.id, name: s.name, event: s.event!, solves: s.solves, ...(num(m) ? { m } : {}) }; }), gone: Object.fromEntries(times), del: Array.isArray(d.del) ? d.del.filter((x): x is string => typeof x === 'string') : [] };
 }
@@ -105,7 +105,7 @@ export function readImport(raw: string): ImportFile {
   const d = obj(parsed(raw.replace(/^\ufeff/, '')));
   if (!d) throw new Error('O arquivo não é um backup válido: o conteúdo não pôde ser lido.');
   const f = Array.isArray(d.sessions) && Array.isArray(d.solves) ? readCubeDesk(d) : Array.isArray(d.sessions) ? readCubing(d) : Object.keys(d).some((k) => /^session\d+$/.test(k)) ? readCsTimer(d) : null;
-  if (!f) throw new Error('Formato não reconhecido. Use um backup do CUBING, do csTimer ou do CubeDesk.');
+  if (!f) throw new Error('Formato não reconhecido. Use um backup do AgonTimer, do csTimer ou do CubeDesk.');
   if (!f.sessions.length) throw new Error('O arquivo não tem nenhuma sessão com solves.');
   return f;
 }

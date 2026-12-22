@@ -6,7 +6,7 @@ const solve = (id: string, p: Partial<Solve> = {}): Solve => ({ id, t: 10000, pe
 const data = (solves: Solve[], p: Partial<Data> = {}): Data => ({ sessions: [{ id: 's1', name: 'Sessão 1', event: '333', solves }], cur: 's1', set: { theme: 'light', insp: true, hold: 300, name: 'A', serverUrl: 'http://mal' }, ...p });
 let n = 0; const uid = () => 'n' + n++;
 const all = (x: Incoming[]) => x.map((s) => ({ ...s, event: s.event ?? '333' }));
-describe('backup do CUBING', () => {
+describe('backup do AgonTimer', () => {
   it('ida e volta sem perder nada', () => {
     const full = [solve('a', { mv: "R@0 U'@120", f0: 'U'.repeat(54), src: 'smart-cube', tags: ['Lockup'], c: 'x' }), solve('b', { fm: 25, sol: 'R U', pen: 'DNF' }), solve('c', { mb: [3, 4], pen: 2 })];
     const d = data(full); d.sessions[0].set = { hold: 550 }; d.sessions[0].method = 'gan';
