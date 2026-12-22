@@ -16,7 +16,9 @@ const subs = new Set<(q: Quat | null) => void>();
 const emit = () => subs.forEach((f) => f(current));
 export const gyro = {
   /** Amostra crua do cubo. A primeira da conexão calibra sozinha. */
-  push(q: Quat) { raw = fromGan(q); offset ??= inv(raw); current = mul(offset, raw); emit(); },
+  push(q: Quat) {
+    const n = Math.hypot(q.x, q.y, q.z, q.w); if (!(n > 0.1)) return; // amostra vazia ou inválida: girar com ela deformaria o cubo
+    raw = fromGan({ x: q.x / n, y: q.y / n, z: q.z / n, w: q.w / n }); offset ??= inv(raw); current = mul(offset, raw); emit(); },
   calibrate() { if (!raw) return; offset = inv(raw); current = ID; emit(); },
   /** Cubo desconectado: volta à vista fixa. */
   clear() { raw = offset = current = null; emit(); },

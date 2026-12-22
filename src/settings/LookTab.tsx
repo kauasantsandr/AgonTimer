@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useApp } from '../store/AppStore';
-import { ACCENTS, FACES, FACE_LABEL, SCHEMES, accentVars, cubeColors } from '../lib/appearance';
+import { ACCENTS, FACES, FACE_LABEL, MODELS, SCHEMES, accentVars, cubeColors, modelOf, type CubeModel } from '../lib/appearance';
 import { COLOR_LABEL, FONTS, LOOKS, RANGES, lookNum, type Look, type LookColor, type LookNum } from '../lib/look';
 import { bgImage } from '../lib/bgImage';
 import { Check } from './parts';
@@ -30,13 +30,15 @@ export function LookTab() {
   const [mix, setMix] = useState(all), t = useRef<ReturnType<typeof setTimeout>>(undefined); useEffect(() => setMix(all), [all]);
   return (<>
     <h3>Visuais prontos</h3>
-    <div className="row tight">{LOOKS.map((x) => <button key={x.id} className="tag" onClick={() => p({ look: { side: look.side, tray: look.tray, image: look.image, ...x.look }, ...(x.look.colors ? { theme: 'dark' as const } : {}) })}>{x.look.colors && <i className="chip" style={{ background: x.look.colors.accent }} />}{x.label}</button>)}</div>
+    <div className="row tight">{LOOKS.map((x) => <button key={x.id} className="tag" onClick={() => p({ look: { side: look.side, tray: look.tray, image: look.image, motion: look.motion, ...x.look }, ...(x.look.colors ? { theme: 'dark' as const } : {}) })}>{x.look.colors && <i className="chip" style={{ background: x.look.colors.accent }} />}{x.label}</button>)}</div>
     <h3>Cores</h3>
     <Seg label="Tema" value={set.theme} opts={[['dark', 'Escuro'], ['light', 'Claro']]} onChange={(theme) => p({ theme })} />
     <div className="look-row"><span>Destaque do tema</span><select aria-label="Destaque do tema" value={set.accent ?? 'azul'} onChange={(e) => { const { accent: _, ...rest } = look.colors ?? {}; p({ accent: e.target.value, look: { ...look, colors: rest } }); }}>{Object.entries(ACCENTS).map(([id, x]) => <option key={id} value={id}>{x.label}</option>)}</select></div>
     <div className="swatches" role="group" aria-label="Cores próprias">{(Object.keys(COLOR_LABEL) as LookColor[]).map((k) => <label key={k}><Color value={shown(k)} label={COLOR_LABEL[k]} onChange={(v) => color(k, v)} />{COLOR_LABEL[k]}</label>)}</div>
     {look.colors && Object.keys(look.colors).length > 0 && <button className="link" onClick={() => save({ colors: undefined })}>Voltar às cores do tema</button>}
     <Check label="Alto contraste" on={!!set.contrast} onChange={(contrast) => p({ contrast })} note="Textos secundários, bordas e foco do teclado mais fortes." />
+    <h3>Animações</h3>
+    <Seg label="Movimento da tela e do cubo" value={look.motion ?? (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'off' : 'smooth')} opts={[['smooth', 'Suaves'], ['fast', 'Rápidas'], ['off', 'Desligadas']]} onChange={(motion) => save({ motion })} />
     <h3>Fontes</h3>
     <FontPick label="Interface" none="Padrão (Rubik)" value={look.font} onChange={(font) => save({ font })} /><FontPick label="Tempo" none="A mesma da interface" value={look.timeFont} onChange={(timeFont) => save({ timeFont })} />
     <h3>Posição e tamanho</h3>
@@ -55,11 +57,19 @@ export function LookTab() {
     <Range label="Painel da sessão" k="opSide" unit="%" /><Range label="Lista de solves" k="opHist" unit="%" /><Range label="Timer" k="opStage" unit="%" /><Range label="Widgets" k="opTray" unit="%" />
     <Range label="Desfoque atrás dos painéis" k="glass" unit=" px" />
     <h3>Cubo</h3>
+    <ModelPick />
+    <Check label="Virar a cruz para baixo durante a solve" note="No Smart Cube sem giroscópio. Com giroscópio, o cubo na tela já segue a sua mão." on={set.cubeHold !== false} onChange={(cubeHold) => p({ cubeHold })} />
     <div className="look-row"><span>Cores do cubo</span><select aria-label="Cores do cubo" value={set.cube?.scheme ?? 'western'} onChange={(e) => p({ cube: { ...set.cube, scheme: e.target.value as 'western' | 'japanese' } })}>{Object.entries(SCHEMES).map(([id, x]) => <option key={id} value={id}>{x.label}</option>)}</select></div>
     <div className="swatches" role="group" aria-label="Cor de cada face">{FACES.map((f) => <label key={f}><Color value={cubeColors(set.cube)[f]} label={`Cor da face ${FACE_LABEL[f]}`} onChange={(v) => p({ cube: { ...set.cube, custom: { ...set.cube?.custom, [f]: v } } })} />{FACE_LABEL[f]}</label>)}</div>
-    <p className="k">Valem em 2D e 3D, do 2x2 ao 7x7, no Smart Cube e no treino. Os outros quebra-cabeças seguem as cores oficiais. {set.cube?.custom && <button className="link" onClick={() => p({ cube: { scheme: set.cube?.scheme } })}>Restaurar as cores do esquema</button>}</p>
+    <p className="k">Valem em 2D e 3D, do 2x2 ao 7x7, no Smart Cube e no treino. Os outros quebra-cabeças seguem as cores oficiais. {set.cube?.custom && <button className="link" onClick={() => p({ cube: { model: set.cube?.model, scheme: set.cube?.scheme } })}>Restaurar as cores do esquema</button>}</p>
     <div className="row end"><button className="btn" onClick={() => { p({ look: undefined, accent: undefined }); void bgImage.clear().catch(() => {}); }}>Restaurar todo o visual</button></div>
   </>);
+}
+/** Modelos do cubo, com a miniatura de cada um nas cores escolhidas. */
+function ModelPick() {
+  const { set, patchSettings } = useApp(), [pics, setPics] = useState<Partial<Record<CubeModel, string>>>({}), colors = JSON.stringify(cubeColors(set.cube));
+  useEffect(() => { let on = true; const t = setTimeout(() => void import('../cube/thumb').then((x) => { if (on) setPics(x.cubeThumbs()); }).catch(() => { /* sem WebGL: ficam só os nomes */ }), 60); return () => { on = false; clearTimeout(t); }; }, [colors]);
+  return (<div className="models" role="group" aria-label="Modelo do cubo">{(Object.keys(MODELS) as CubeModel[]).map((m) => <button key={m} aria-pressed={modelOf(set.cube) === m} onClick={() => patchSettings({ cube: { ...set.cube, model: m } })}>{pics[m] ? <img src={pics[m]} alt="" width={80} height={80} /> : <i />}{MODELS[m]}</button>)}</div>);
 }
 /** Seletor de cor: o do sistema dispara a cada movimento, então grava depois de uma breve pausa. */
 function Color({ value, label, onChange }: { value: string; label: string; onChange(v: string): void }) {

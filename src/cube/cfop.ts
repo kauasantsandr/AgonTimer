@@ -5,7 +5,7 @@ import type { TimedMove } from './training';
  * reconhecimento e de execução e TPS. Pura: parte do estado inicial e dos giros com horário.
  * Tudo é relativo aos centros (a cor de cada face é a do seu centro), então rotações do cubo inteiro não atrapalham.
  */
-const FACES = 'URFDLB';
+export const FACES = 'URFDLB';
 const OPP: Record<number, number> = { 0: 3, 1: 4, 2: 5, 3: 0, 4: 1, 5: 2 };
 const NORMAL: V3[] = [[0, 1, 0], [1, 0, 0], [0, 0, 1], [0, -1, 0], [-1, 0, 0], [0, 0, -1]];
 const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];

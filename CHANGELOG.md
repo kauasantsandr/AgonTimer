@@ -7,6 +7,9 @@ Novas versões entram no topo. Não reescreva entradas de versões já publicada
 ## [Não lançado]
 
 ### Major changes
+- Animações na tela toda: troca de página, janelas, cartões, menus, resultado e a entrada e saída da solve com Smart Cube. Os giros do cubo 3D ficam contínuos, um emendando no outro. Em Ajustes, Aparência, elas podem ser suaves, rápidas ou desligadas.
+- Durante a solve com um Smart Cube sem giroscópio, o cubo na tela reconhece onde a cruz foi feita e vira essa face para baixo. Com giroscópio, ele segue a mão, agora com o movimento suavizado, e há um botão para calibrar no próprio timer.
+- Modelos do cubo: preto, branco, stickerless e transparente, em 2D, 3D e no GIF.
 - Visual novo em todas as telas, nos temas escuro e claro. Os widgets saem da coluna da direita e viram uma bandeja de cartões embaixo do timer: arraste pelo título para mudar a ordem e use "+ Widgets" para escolher quais aparecem.
 - O cubo é o mesmo em todo lugar, em 2D ou 3D: scrambles do 2x2 ao 7x7, Smart Cube ao vivo, reconstrução e treino, sempre com as cores escolhidas em Ajustes. Os outros quebra-cabeças seguem com o desenho do cubing.js.
 - Com o Smart Cube conectado, o cubo 3D fica no centro do timer. Durante a solve nesse método, a tela mostra só o cubo, o tempo e, no canto, TPS e giros em tempo real. As duas coisas podem ser desligadas em Ajustes, Durante a solve.
@@ -19,6 +22,7 @@ Novas versões entram no topo. Não reescreva entradas de versões já publicada
 - Estatísticas do Smart Cube: tempo médio de cruz, F2L, OLL e PLL, casos de OLL e PLL mais lentos (com atalho para treiná-los) e pausas por solve.
 - Reconstrução: compara a sua cruz com a ótima, mostra o ritmo e as pausas da solve, e o replay pula direto para cada fase.
 - O replay da reconstrução mostra o cubo como ele foi segurado, com a cruz embaixo.
+- Os widgets ficam centralizados, e o botão de adicionar vai para o canto de baixo à direita.
 - Widgets novos: Próxima média, Evolução, Distribuição, Meta, Hoje, Cruz ótima e Fases do CFOP.
 - O botão de conectar o Smart Cube ou o Smart Timer aparece no próprio timer quando falta o aparelho, e as médias atuais ficam embaixo do tempo.
 

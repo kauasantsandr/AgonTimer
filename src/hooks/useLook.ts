@@ -1,6 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import type { Settings } from '../types';
-import { accentVars } from '../lib/appearance';
+import { accentVars, modelOf } from '../lib/appearance';
 import { FONTS, cleanLook, lookNum, lookVars } from '../lib/look';
 import { bgImage } from '../lib/bgImage';
 let applied: string[] = [];
@@ -15,11 +15,11 @@ export function useLook(set: Settings) {
   useEffect(() => { if (set.look?.image) void bgImage.load(); }, [set.look?.image]);
   useEffect(() => {
     const el = document.documentElement, l = cleanLook(set.look), { ac, on } = accentVars(set.accent, set.theme);
-    el.dataset.theme = set.theme; if (set.contrast) el.dataset.contrast = 'more'; else delete el.dataset.contrast;
+    el.dataset.theme = set.theme; el.dataset.motion = l.motion ?? (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'off' : 'smooth'); el.dataset.cube = modelOf(set.cube); if (set.contrast) el.dataset.contrast = 'more'; else delete el.dataset.contrast;
     const v: Record<string, string> = { ...(set.accent && set.accent !== 'azul' ? { '--ac': ac, '--on-ac': on } : {}), ...lookVars(l), ...(l.image && img ? { '--img': `url("${img}")` } : {}) };
     for (const k of applied) if (!(k in v)) el.style.removeProperty(k); for (const [k, x] of Object.entries(v)) el.style.setProperty(k, x); applied = Object.keys(v);
     if (l.image && img) el.dataset.image = 'on'; else delete el.dataset.image; const n = (k: 'opSide' | 'opHist' | 'opStage' | 'opTray') => lookNum(l, k) > 0, areas = [n('opSide') && 'side', !n('opSide') && n('opHist') && 'hist', n('opStage') && 'stage', n('opTray') && 'tray'].filter(Boolean).join(' '); // só onde há painel: sem fundo, não há o que desfocar
     if (v['--glass'] && areas) el.dataset.glass = areas; else delete el.dataset.glass;
     loadFont(l.font); loadFont(l.timeFont);
-  }, [set.theme, set.accent, set.contrast, set.look, img]);
+  }, [set.cube, set.theme, set.accent, set.contrast, set.look, img]);
 }

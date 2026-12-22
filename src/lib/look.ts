@@ -8,6 +8,7 @@ export interface Look {
   /** cores trocadas (#rrggbb); as ausentes seguem o tema */ colors?: Partial<Record<LookColor, string>>;
   /** há uma imagem de fundo guardada neste aparelho (lib/bgImage.ts) */ image?: boolean; /** desfoque da imagem em px e quanto ela é coberta pela cor de fundo, em % */ imgBlur?: number; imgDim?: number;
   /** opacidade em % do painel da sessão, da lista de solves, do fundo do timer e dos widgets */ opSide?: number; opHist?: number; opStage?: number; opTray?: number;
+  /** animações; ausente: suaves, ou desligadas se o sistema pede menos movimento */ motion?: 'smooth' | 'fast' | 'off';
   /** desfoque do que fica atrás dos painéis, em px */ glass?: number; /** cantos, em px */ radius?: number;
 }
 export type LookColor = 'bg' | 'panel' | 'text' | 'accent' | 'time' | 'scr';
@@ -30,6 +31,7 @@ export function cleanLook(x: unknown): Look {
   for (const k of ['font', 'timeFont'] as const) { const f = fontName(o[k]); if (f) out[k] = f; }
   if (o.side === 'right' || o.side === 'left') out.side = o.side;
   if (['bottom', 'top', 'left', 'right'].includes(o.tray as string)) out.tray = o.tray as TrayPos;
+  if (['smooth', 'fast', 'off'].includes(o.motion as string)) out.motion = o.motion as Look['motion'];
   if (o.image === true) out.image = true;
   const c = o.colors as Record<string, unknown> | undefined, colors: Look['colors'] = {};
   if (c && typeof c === 'object') for (const k of Object.keys(COLOR_LABEL) as LookColor[]) if (typeof c[k] === 'string' && HEX.test(c[k])) colors[k] = c[k].toLowerCase();

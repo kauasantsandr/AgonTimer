@@ -1,10 +1,18 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { motion } from '../lib/motion';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+/** Ao fechar, uma cópia sem interação some aos poucos: a janela de verdade já saiu, e nada espera a animação. */
+function ghost(d: HTMLDialogElement) {
+  if (!motion() || !d.open) return; const r = d.getBoundingClientRect(), z = d.currentCSSZoom ?? 1, g = document.createElement('div'), top = d.scrollTop; g.className = d.className + ' ghost'; g.append(...[...d.childNodes].map((x) => x.cloneNode(true)));
+  g.inert = true; g.setAttribute('aria-hidden', 'true'); g.querySelectorAll('[id]').forEach((x) => x.removeAttribute('id')); Object.assign(g.style, { left: `${r.x / z}px`, top: `${r.y / z}px`, width: `${r.width / z}px`, height: `${r.height / z}px` });
+  queueMicrotask(() => { if (d.isConnected) return; document.body.append(g); g.scrollTop = top; g.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(10px) scale(.97)' }], { duration: 240 * motion(), easing: 'ease-in', fill: 'forwards' }).finished.finally(() => g.remove()); });
+}
 /** Janela modal nativa: Esc, foco e fundo por conta do navegador. Com uma aberta, o timer ignora o teclado. */
 /** `footer`: ações que ficam sempre visíveis, presas ao pé da janela mesmo com rolagem. */
 export function Dialog({ title, wide, className, onClose, footer, children }: { title: string; wide?: boolean; className?: string; onClose(): void; footer?: ReactNode; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   // showModal leva o foco ao primeiro botão (o de fechar): o React não repassa autoFocus ao navegador, então o campo marcado é focado aqui.
   useEffect(() => { const d = ref.current!; if (!d.open) d.showModal(); d.querySelector<HTMLElement>('[data-autofocus]')?.focus(); return () => d.close(); }, []);
+  useLayoutEffect(() => { const d = ref.current!; return () => ghost(d); }, []);
   return (<dialog ref={ref} className={['dlg', wide && 'wide', className].filter(Boolean).join(' ')} aria-label={title} onCancel={(e) => { if (e.target !== ref.current) return; /* fechar o seletor de arquivos também dispara cancel */ e.preventDefault(); onClose(); }} onClick={(e) => { if (e.target === ref.current) onClose(); }}>
     <div className="dlg-in"><header className="dlg-head"><h2>{title}</h2><button className="icon" aria-label="Fechar" onClick={onClose}>✕</button></header>{children}{footer && <footer className="dlg-foot">{footer}</footer>}</div>
   </dialog>);

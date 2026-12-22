@@ -4,7 +4,7 @@ export const scrambleText = (at: Attempt, scr: Scr) => at.frozen ? at.scramble |
 /** Scramble com o progresso ao vivo quando há um Smart Cube seguindo. */
 export function ScrambleTrack({ at, scr }: { at: Attempt; scr: Scr }) {
   const t = at.training, text = scrambleText(at, scr);
-  if (t.phase === 'idle' || !t.tokens.length) return <div className={`scr${text.length > 160 ? ' long' : ''}`}>{text}</div>;
+  if (t.phase === 'idle' || !t.tokens.length) return <div key={text} className={`scr${text.length > 160 ? ' long' : ''}`}>{text}</div>;
   const done = (i: number) => t.phase !== 'scrambling' || i < t.progress;
-  return (<div className="scr">{t.tokens.map((x, i) => <span key={i} className={done(i) ? 'done' : i === t.progress ? (t.status === 'wrong' ? 'now wrong' : t.half ? 'now half' : 'now') : ''}>{x} </span>)}</div>);
+  return (<div key={t.tokens.join(' ')} className="scr">{t.tokens.map((x, i) => <span key={i} className={done(i) ? 'done' : i === t.progress ? (t.status === 'wrong' ? 'now wrong' : t.half ? 'now half' : 'now') : ''}>{x} </span>)}</div>);
 }

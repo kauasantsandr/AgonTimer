@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { Flip } from '../components/Flip';
+import { liveCross, type Cross } from '../cube/hold';
 import { metric } from '../lib/result';
 import { FmForm, MbfForm } from './ResultForms';
 import { useApp } from '../store/AppStore';
@@ -97,10 +99,14 @@ export function TimerStage({ at, scr, timer, cube, records, solo }: { /** só o 
   /** Falta um aparelho: o botão de conectar fica aqui mesmo. */
   const link = resting && !special && navigator.bluetooth ? (at.block === 'cube' ? { label: 'Conectar Smart Cube', d: cube } : at.block === 'timer' ? { label: 'Conectar Smart Timer', d: timer } : null) : null;
   const big = !special && cubeOnStage(a.set, a.session.event, cube.status === 'connected');
+  // Com giroscópio, quem manda na orientação é a mão da pessoa; sem ele, o cubo vira quando a cruz aparece e volta no fim.
+  const crossRef = useRef<Cross | null>(null), turns = big && c.phase === 'running' && at.method === 'cube' && a.set.cubeHold !== false && !cube.gyroOn;
+  crossRef.current = turns ? liveCross(cube.facelets, crossRef.current) : null;
   const avgs = m.defs.slice(0, 2).map((d) => [d.label, ao(solves, d.n, m.value, d.mean)] as const).filter(([, v]) => v != null);
   // Leitor de tela: o mostrador muda a cada quadro e não é lido; o resultado gravado é anunciado uma vez.
   const said = recorded ? `Tempo ${shown(recorded)}${recorded.pen === 2 ? ', com +2' : ''}` : '';
   return (<section className="stage" data-phase={c.phase} data-cube={big || undefined} aria-label="Timer" {...input}>
+    <Flip on={`${solo}${big}`} items={['.stage-cube', '#disp']} />
     <p className="sr-only" aria-live="polite" aria-atomic="true">{said}</p>
     <div className="stage-top" data-free>
       <div className="event">{eventLabel(a.session.event)}{scr.locked && ' · scramble da sala'}{scr.fixed != null && ' · scramble fixo'}</div>
@@ -111,10 +117,11 @@ export function TimerStage({ at, scr, timer, cube, records, solo }: { /** só o 
         {!scr.locked && <button className="btn flat" disabled={scr.loading || scr.fixed != null || !idleUi} onClick={next} title={`Atalho: ${keyLabel(keymapOf(a.set.keys).next)}`}>Próximo<Icon name="next" size={16} /></button>}
         {!scr.locked && <FixScramble event={a.session.event} scr={scr} disabled={!idleUi} />}
         {at.training.phase === 'scrambling' && <button className="btn flat" onClick={at.training.rebase}>Recomeçar do estado atual</button>}
+        {big && cube.gyroOn && <button className="btn flat" title="Segure com o branco em cima e o verde na frente, e clique" onClick={cube.calibrateGyro}>Calibrar giroscópio</button>}
       </div>}
     </div>
     <div className="stage-mid">
-      {big && <div className="stage-cube" data-free><CubeView facelets={cube.facelets} height="100%" zoom={false} gyro /></div>}
+      {big && <div className="stage-cube" data-free><CubeView facelets={cube.facelets} height="100%" zoom={false} gyro intro down={crossRef.current?.face} /></div>}
       {special ? (m.kind === 'fm' ? <FmForm at={at} /> : <MbfForm at={at} />)
         : typing ? <form onSubmit={submit} className="typed"><input autoFocus aria-label="Tempo" inputMode="decimal" autoComplete="off" placeholder="0.00" value={text} onChange={(e) => setText(e.target.value)} /><button className="btn primary" disabled={parsed == null}>Salvar{parsed != null ? ' ' + fmt(parsed) : ''}</button></form>
         : <TimerDisplay core={c} rest={live} hold={a.eff.hold} insp={insp} inspMs={(a.eff.inspS ?? 15) * 1000} upd={a.eff.upd} />}

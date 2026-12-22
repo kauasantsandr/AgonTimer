@@ -17,7 +17,11 @@ export const SCHEMES: Record<'western' | 'japanese', { label: string; colors: Re
   western: { label: 'Ocidental (padrão)', colors: { U: '#ffffff', D: '#ffd500', F: '#009b48', B: '#0051ba', R: '#c41e3a', L: '#ff6a00' } },
   japanese: { label: 'Japonês', colors: { U: '#ffffff', D: '#0051ba', F: '#009b48', B: '#ffd500', R: '#c41e3a', L: '#ff6a00' } },
 };
-export interface CubeLook { scheme?: keyof typeof SCHEMES; custom?: Partial<Record<Face, string>> }
+/** Corpo do cubo. Vale em 2D, 3D e no GIF. */
+export const MODELS = { black: 'Preto', white: 'Branco', stickerless: 'Stickerless', clear: 'Transparente' } as const;
+export type CubeModel = keyof typeof MODELS;
+export const modelOf = (look: { model?: string } | undefined): CubeModel => (look?.model && look.model in MODELS ? (look.model as CubeModel) : 'black');
+export interface CubeLook { model?: CubeModel; scheme?: keyof typeof SCHEMES; custom?: Partial<Record<Face, string>> }
 const HEX = /^#[0-9a-f]{6}$/i;
 /** Cor de cada face: o esquema escolhido, com as trocas da pessoa (só cores #rrggbb válidas). */
 export function cubeColors(look: CubeLook | undefined): Record<Face, string> {

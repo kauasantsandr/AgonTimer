@@ -62,6 +62,7 @@ Orientação por giroscópio (não usada; o estado por facelets independe da ori
 - Inspeção opcional (Ajustes, Timer), desligada por padrão, com aviso por voz ou bipe aos 8 e 12 s.
 - Ajustes é uma janela com seções. Cada ajuste do timer vale para todas as sessões (Global) ou só para a atual (Sessão).
 - Smart Cube conectado: cubo 3D no centro do timer e, na solve, só o cubo, o tempo e o TPS (`src/timer/smart.ts`).
+- Na solve, a face da cruz vai para baixo (`src/cube/hold.ts`) quando o cubo não tem giroscópio; modelos do cubo em `MODELS` (`src/lib/appearance.ts`).
 - Reconstrução em GIF, gerada no próprio aparelho (`src/cube/cubeGif.ts`, `src/lib/gif.ts`).
 - Visual personalizável (`src/lib/look.ts`): a imagem de fundo fica só no aparelho, no IndexedDB, fora do backup e do Drive.
 - Treinar: casos de OLL e PLL conferidos pelo Smart Cube, que pode estar em qualquer estado (`src/cube/drill.ts`). Nessa página, os giros não contam como solve.
