@@ -84,20 +84,27 @@ export const PLL: [string, string][] = [
 const AUF = ['', 'U', 'U2', "U'"];
 /** Rotação que leva a face da cruz para baixo. */
 export const HOLD = ['z2', 'z', "x'", '', "z'", 'x'];
-const downFace = (s: string, color: string) => [0, 1, 2, 3, 4, 5].find((f) => s[center(f)] === color)!;
-const solvedAfterAuf = (s: string) => isSolved(s) || [0, 1, 2, 3, 4, 5].some((f) => ['', '2', "'"].some((x) => isSolved(turn(s, FACES[f] + x)!)));
+export const solvedAfterAuf = (s: string) => isSolved(s) || [0, 1, 2, 3, 4, 5].some((f) => ['', '2', "'"].some((x) => isSolved(turn(s, FACES[f] + x)!)));
+/** Letra de cada adesivo pela face em que o centro da mesma cor está: o mesmo caso dá o mesmo texto em qualquer cor de cruz. */
+const normal = (s: string) => { const to: Record<string, string> = {}; for (let f = 0; f < 6; f++) to[s[center(f)]] = FACES[f]; return [...s].map((c) => to[c]).join(''); };
+/** Só onde está a cor de cima: basta para a OLL. */
+const topOnly = (s: string) => normal(s).replace(/[^U]/g, '-');
+/** O estado que o algoritmo resolve, com a cruz embaixo. */
+const solvedBy = (alg: string) => { const t = run(SOLVED, alg); return run([0, 1, 2, 3, 4, 5].map((f) => t[center(f)].repeat(9)).join(''), invert(alg)); };
+/** Tabelas de casos, montadas no primeiro uso: comparar textos é muito mais rápido do que aplicar todos os algoritmos a cada solve. */
+let ollMap: Map<string, string> | null = null, pllMap: Map<string, string> | null = null;
+const add = (m: Map<string, string>, k: string, name: string) => { if (!m.has(k)) m.set(k, name); };
 /** Caso de OLL de um estado com o F2L pronto e a cruz embaixo. 'skip': já orientado; null: não reconhecido. */
 export function ollCase(s: string): string | null {
-  const color = s[center(3)];
   if (ollDone(s, 3)) return 'skip';
-  for (const [name, alg] of OLL) for (const u of AUF) { const t = run(s, u + ' ' + alg), d = downFace(t, color); if (ollDone(t, d)) return name; }
-  return null;
+  if (!ollMap) { ollMap = new Map(); for (const [name, alg] of OLL) for (const u of AUF) add(ollMap, topOnly(run(solvedBy(alg), u)), name); }
+  return ollMap.get(topOnly(s)) ?? null;
 }
 /** Caso de PLL de um estado com a última camada orientada e a cruz embaixo. */
 export function pllCase(s: string): string | null {
   if (solvedAfterAuf(s)) return 'skip';
-  for (const [name, alg] of PLL) for (const u of AUF) if (solvedAfterAuf(run(s, u + ' ' + alg))) return name;
-  return null;
+  if (!pllMap) { pllMap = new Map(); for (const [name, alg] of PLL) { const c = [0, 1, 2, 3, 4, 5].map((f) => run(SOLVED, alg)[center(f)].repeat(9)).join(''); for (const v of AUF) for (const u of AUF) add(pllMap, normal(run(run(run(c, v), invert(alg)), u)), name); } }
+  return pllMap.get(normal(s)) ?? null;
 }
 
 export type StageKey = 'cross' | 'p1' | 'p2' | 'p3' | 'p4' | 'oll' | 'pll';
@@ -118,7 +125,7 @@ export function merge(ms: string[]): string[] {
   return out.map((o) => o.f + ['', '', '2', "'"][o.n]);
 }
 /** Nomes dos giros vistos depois da rotação `hold`. */
-function renamer(hold: string): (m: string) => string {
+export function renamer(hold: string): (m: string) => string {
   const t = run(SOLVED, hold), to: Record<string, string> = {};
   for (let f = 0; f < 6; f++) to[t[center(f)]] = FACES[f];
   return (m) => to[m[0]] + m.slice(1);

@@ -1,5 +1,5 @@
 import { renameLegacySessions } from '../lib/sessionNames';
-import { accentVars } from '../lib/appearance';
+import { useLook } from '../hooks/useLook';
 import { cubePalette } from '../cube/colors';
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Penalty, Session, SessionSettings, Settings, Solve, Source } from '../types';
@@ -32,12 +32,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [store] = useState(() => openStore(localStorage, DEF));
   const [d, setD] = useState<Data>(store.get); const [trash, setTrash] = useState<Trash | null>(null);
   const commit = (f: (p: Data) => Data) => setD(store.commit(f));
-  useEffect(() => { document.documentElement.dataset.theme = d.set.theme; }, [d.set.theme]);
-  useEffect(() => { // aparência: alto contraste, destaque e cores do cubo no 3D
-    const el = document.documentElement, { ac, on } = accentVars(d.set.accent, d.set.theme);
-    if (d.set.contrast) el.dataset.contrast = 'more'; else delete el.dataset.contrast;
-    if (d.set.accent && d.set.accent !== 'azul') { el.style.setProperty('--ac', ac); el.style.setProperty('--on-ac', on); } else { el.style.removeProperty('--ac'); el.style.removeProperty('--on-ac'); }
-  }, [d.set.contrast, d.set.accent, d.set.theme]);
+  useLook(d.set);
   useEffect(() => { cubePalette.set(d.set.cube); }, [d.set.cube]);
   useEffect(() => { // padrão antigo do servidor, salvo antes de VITE_SERVER_URL existir
     const url = migrateServerUrl(store.get().set.serverUrl, DEF.set.serverUrl, window.location.hostname);

@@ -1,20 +1,26 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Solve } from '../types';
 import type { TimedMove } from '../cube/training';
-import { SOLVED, applyAlg, applyMove } from '../cube/facelets';
-import { STAGE_LABEL, analyze, startState } from '../cube/cfop';
+import { applyMove } from '../cube/facelets';
+import { STAGE_LABEL, analyze, renamer, run } from '../cube/cfop';
+import { bestCross } from '../cube/cross';
+import { pausedMs, pauses, startOf, tpsSeries } from '../lib/smartStats';
 import { CubeView } from '../cube/CubeView';
-import { fmt } from '../lib/format';
-const COLOR: Record<string, string> = { U: 'branca', D: 'amarela', F: 'verde', B: 'azul', R: 'vermelha', L: 'laranja' };
+import { fmt, fmtSolve } from '../lib/format';
+import { GifMaker } from './GifMaker';
+export const COLOR: Record<string, string> = { U: 'branca', D: 'amarela', F: 'verde', B: 'azul', R: 'vermelha', L: 'laranja' };
+/** As mesmas cores das fases no CSS (.rb-*). */
+const TINT: Record<string, string> = { cross: '#7c8cff', p1: '#3ddc97', p2: '#2fbf82', p3: '#24a36e', p4: '#1a875a', oll: '#ffc857', pll: '#ff6b6b' };
 const SPEEDS = [0.25, 0.5, 1, 2];
 const sec = (ms: number) => (ms / 1000).toFixed(2);
-/** Estado antes do 1º giro. Solves antigos não o guardam: resolvido sem penalidade = giros desfeitos a partir do cubo resolvido. */
-export const startOf = (s: Solve, moves: TimedMove[]) => s.f0 ?? (s.pen === 0 ? startState(SOLVED, moves) : applyAlg(SOLVED, s.scr) ?? SOLVED);
 /** Reconstrução CFOP de um solve com Smart Cube: fases, casos, reconhecimento, execução, TPS e replay. */
 export function Reconstruction({ solve, moves }: { solve: Solve; moves: TimedMove[] }) {
   const start = useMemo(() => startOf(solve, moves), [solve, moves]);
   const a = useMemo(() => analyze(start, moves), [start, moves]);
   const states = useMemo(() => { const out = [start]; for (const m of moves) out.push(applyMove(out.at(-1)!, m.m) ?? out.at(-1)!); return out; }, [start, moves]);
+  /** O replay e o GIF mostram o cubo como ele foi segurado: a cruz embaixo, e os giros com o nome visto dali. */
+  const held = useMemo(() => { const hold = a?.hold ?? '', name = renamer(hold); return { states: states.map((s) => run(s, hold)), names: moves.map((m) => name(m.m)) }; }, [states, moves, a]);
+  const best = useMemo(() => (a ? bestCross(start, a.cross)[0] : undefined), [start, a]);
   if (!a) return <p className="status">Os giros deste solve não puderam ser analisados.</p>;
   const total = moves.at(-1)?.t ?? 0, secs = solve.t / 1000, text = textOf(a);
   return (<section className="recon">
@@ -37,8 +43,20 @@ export function Reconstruction({ solve, moves }: { solve: Solve; moves: TimedMov
     <details><summary>Reconstrução em texto</summary>
       <pre className="mono wrap recon-txt">{text}</pre>
     </details>
-    <Replay states={states} moves={moves} />
+    {best && a.stages[0] && <p className="cross-line"><b>Cruz:</b> você fez em {a.stages[0].moves.length}, a ótima tem {best.length} {best.length === 1 ? 'giro' : 'giros'}. <span className="mono">{[best.hold, ...best.moves].filter(Boolean).join(' ') || 'já estava pronta'}</span></p>}
+    <Flow a={a} moves={moves} />
+    <Replay states={held.states} moves={moves} names={held.names} stages={a.stages} />
+    {total > 0 && <GifMaker name={`agontimer-${fmtSolve(solve).replace(/[:+]/g, '-')}`} job={{ ...held, times: moves.map((m) => m.t), result: fmtSolve(solve), stages: a.stages.map((s) => ({ label: STAGE_LABEL[s.key] + (s.case && s.case !== 'skip' ? ` ${s.case}` : ''), to: s.to, color: TINT[s.key] })) }} />}
   </section>);
+}
+/** Ritmo da solve: giros por segundo ao longo do tempo, com as paradas marcadas. */
+function Flow({ a, moves }: { a: Analysis; moves: TimedMove[] }) {
+  const pts = useMemo(() => tpsSeries(moves), [moves]), stops = useMemo(() => pauses(moves, a), [moves, a]), end = moves.at(-1)?.t ?? 0;
+  if (end < 1500 || pts.length < 2) return null;
+  const top = Math.max(1, ...pts.map((p) => p.tps)), X = (t: number) => (t / end) * 600, Y = (v: number) => 92 - (v / top) * 84, worst = [...stops].sort((x, y) => y.ms - x.ms).slice(0, 3);
+  return (<figure className="flow"><figcaption>Ritmo: giros por segundo <span className="k">pico de {top.toFixed(1)}</span></figcaption>
+    <svg viewBox="0 0 600 96" preserveAspectRatio="none" role="img" aria-label="Giros por segundo ao longo da solve">{stops.map((p) => <rect key={p.i} x={X(p.from)} width={X(p.ms)} y="0" height="96" className="stop" />)}<path d={'M' + pts.map((p) => `${X(p.t).toFixed(1)},${Y(p.tps).toFixed(1)}`).join('L')} className="ln c1" vectorEffect="non-scaling-stroke" /></svg>
+    <p className="k">{stops.length ? `${stops.length} ${stops.length === 1 ? 'pausa' : 'pausas'} de 0,4 s ou mais, somando ${sec(pausedMs(stops))} s (${Math.round((pausedMs(stops) / end) * 100)}% da solve). Maiores: ${worst.map((p) => `${sec(p.ms)} s em ${STAGE_LABEL[p.stage]}`).join(', ')}.` : 'Nenhuma pausa de 0,4 s ou mais.'}</p></figure>);
 }
 type Analysis = NonNullable<ReturnType<typeof analyze>>;
 const textOf = (a: Analysis) => [a.hold && `${a.hold} // cruz ${COLOR[a.cross]} embaixo`, ...a.stages.map((s) => `${s.moves.join(' ')} // ${STAGE_LABEL[s.key]}${s.case && s.case !== 'skip' ? ` (${s.case})` : s.case === 'skip' ? ' (pulou)' : ''}`)].filter(Boolean).join('\n');
@@ -46,7 +64,7 @@ const textOf = (a: Analysis) => [a.hold && `${a.hold} // cruz ${COLOR[a.cross]} 
 export function reconText(solve: Solve, moves: TimedMove[]): string | null { const a = analyze(startOf(solve, moves), moves); return a ? textOf(a) : null; }
 export const caseName = (c?: string | null) => (c === 'skip' ? 'pulou' : c ? c : c === null ? '?' : '–');
 /** Replay no tempo real dos giros, com velocidade ajustável. Só troca o estado a cada giro. */
-function Replay({ states, moves }: { states: string[]; moves: TimedMove[] }) {
+function Replay({ states, moves, names, stages }: { states: string[]; moves: TimedMove[]; names: string[]; stages: Analysis['stages'] }) {
   const [i, setI] = useState(0), [play, setPlay] = useState(false), [speed, setSpeed] = useState(1);
   const clock = useRef({ base: 0, from: 0 });
   useEffect(() => {
@@ -64,7 +82,9 @@ function Replay({ states, moves }: { states: string[]; moves: TimedMove[] }) {
     return () => cancelAnimationFrame(raf);
   }, [play, speed]); // eslint-disable-line
   const at = i ? moves[i - 1].t : 0;
+  const jump = (from: number) => { setPlay(false); setI(from ? moves.findIndex((m) => m.t > from) : 0); };
   return (<div className="replay">
+    <div className="row center tight" role="group" aria-label="Ir para a fase">{stages.map((s) => <button key={s.key} className="tag" disabled={s.to === s.from} onClick={() => jump(s.from)}><span className={'dot rb-' + s.key} />{STAGE_LABEL[s.key]}</button>)}</div>
     <CubeView facelets={states[i]} height={240} zoom={false} />
     <div className="row center">
       <button className="btn" onClick={() => { setPlay(false); setI(0); }} aria-label="Início">⏮</button>
@@ -74,6 +94,6 @@ function Replay({ states, moves }: { states: string[]; moves: TimedMove[] }) {
       <div className="seg" role="group" aria-label="Velocidade">{SPEEDS.map((v) => <button key={v} className={speed === v ? 'on' : ''} aria-pressed={speed === v} onClick={() => setSpeed(v)}>{v}x</button>)}</div>
     </div>
     <input type="range" className="full" min={0} max={moves.length} value={i} aria-label="Posição no replay" onChange={(e) => { setPlay(false); setI(+e.target.value); }} />
-    <div className="status mono">{i ? `${i}/${moves.length} · ${moves[i - 1].m} · ${fmt(at)}` : `0/${moves.length}`}</div>
+    <div className="status mono">{i ? `${i}/${moves.length} · ${names[i - 1]} · ${fmt(at)}` : `0/${moves.length}`}</div>
   </div>);
 }

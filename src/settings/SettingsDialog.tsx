@@ -21,7 +21,7 @@ export function SettingsDialog({ sync, onClose }: { sync: DriveSync; onClose(): 
     const d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key]; if (!d) return;
     e.preventDefault(); const i = (TABS.findIndex((t) => t.id === id) + d + TABS.length) % TABS.length; setId(TABS[i].id); list.current?.querySelectorAll('button')[i].focus();
   };
-  return (<Dialog title="Ajustes" className="cfg" onClose={onClose} footer={<><span className="k">Salvo na hora, neste navegador · AgonTimer v{VERSION}</span><button className="btn primary" onClick={onClose}>Pronto</button></>}>
+  return (<Dialog title="Ajustes" className={id === 'look' ? 'cfg peek' : 'cfg'} onClose={onClose} footer={<><span className="k">Salvo na hora, neste navegador · AgonTimer v{VERSION}</span><button className="btn primary" onClick={onClose}>Pronto</button></>}>
     <div className="cfg-in">
       <div className="cfg-tabs" role="tablist" aria-label="Seções" ref={list} onKeyDown={arrow}>{TABS.map((t) => <button key={t.id} id={`cfg-t-${t.id}`} role="tab" aria-selected={t.id === id} aria-controls="cfg-panel" tabIndex={t.id === id ? 0 : -1} onClick={() => setId(t.id)}>{t.label}</button>)}</div>
       <div className="cfg-body" id="cfg-panel" role="tabpanel" aria-labelledby={`cfg-t-${id}`} key={id}>

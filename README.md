@@ -28,7 +28,7 @@ Depois dos testes, remova a CA do celular (Credenciais do usuário).
 ## Estrutura
 - `src/App.tsx` conexões, tentativa em andamento e navegação (Timer, Online Battle, Dispositivos; Ajustes é uma janela)
 - `src/timer` núcleo da cronometragem (máquina de estados), entrada por teclado/toque e mostrador · `src/hooks/useAttempt` liga teclado, GAN Timer e Smart Cube ao núcleo. Decisões e conflitos: `docs/timer.md`
-- `src/panels` painel da sessão e detalhes do solve · `src/widgets` widgets da lateral direita (para criar um, acrescente-o a `WIDGETS` em `registry.tsx`)
+- `src/panels` painel da sessão e detalhes do solve · `src/widgets` bandeja de widgets embaixo do timer (para criar um, acrescente-o a `WIDGETS` em `registry.tsx`)
 - `src/lib` formatação, estatísticas (Ao5/12/50/100, WCA), digitação de tempos e regras da Battle
 - `src/services/scrambles.ts` scrambles random-state oficiais via cubing.js (as 17 modalidades da WCA e o FTO, modalidades não oficiais e treino de casos do 3x3 em `EVENTS`; Smart Cube só nas de cubo 3x3) · `src/lib/result.ts` resultado por modalidade: tempo, movimentos (FMC) ou pontos (Multi-Blind)
 - `src/cube` estado padronizado (54 facelets Kociemba), motor de movimentos e `CubeView` 3D (só recebe `facelets`)
@@ -61,6 +61,11 @@ Orientação por giroscópio (não usada; o estado por facelets independe da ori
 - Smart Cube: cubo resolvido no fim vale sem penalidade; a uma rotação de face, +2; mais longe, DNF. Se o app não conseguir conferir o cubo, a pessoa decide. Detalhes em `docs/timer.md`.
 - Inspeção opcional (Ajustes, Timer), desligada por padrão, com aviso por voz ou bipe aos 8 e 12 s.
 - Ajustes é uma janela com seções. Cada ajuste do timer vale para todas as sessões (Global) ou só para a atual (Sessão).
+- Smart Cube conectado: cubo 3D no centro do timer e, na solve, só o cubo, o tempo e o TPS (`src/timer/smart.ts`).
+- Reconstrução em GIF, gerada no próprio aparelho (`src/cube/cubeGif.ts`, `src/lib/gif.ts`).
+- Visual personalizável (`src/lib/look.ts`): a imagem de fundo fica só no aparelho, no IndexedDB, fora do backup e do Drive.
+- Treinar: casos de OLL e PLL conferidos pelo Smart Cube, que pode estar em qualquer estado (`src/cube/drill.ts`). Nessa página, os giros não contam como solve.
+- Médias exibidas (Mo3 a Ao10000, ou outro tamanho): Escolher médias, no painel da sessão, ou Ajustes, Timer.
 - Durante a solve, some só o que estiver marcado em Ajustes, Durante a solve. Por padrão, o widget Solve ao vivo (giros e TPS) fica na tela.
 - "Fixar scramble" repete o scramble atual, ou um colado, até você soltar.
 

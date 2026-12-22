@@ -1,3 +1,4 @@
+import { cleanLook } from './look';
 import type { Penalty, Session, SessionSettings, Settings, Solve, Source } from '../types';
 import type { Data } from '../store/persistence';
 import { EVENTS } from '../services/scrambles';
@@ -37,10 +38,10 @@ const METHOD = oneOf<unknown>('keys', 'type', 'gan', 'cube'), CLOCK = oneOf<unkn
 const VALID: Partial<Record<keyof Settings, (x: unknown) => boolean>> = {
   theme: oneOf<unknown>('dark', 'light'), hold: between(0, 1500), name: (x) => typeof x === 'string' && x.length <= 40, entry: METHOD, clock: CLOCK, inspOn: bool, inspS: between(3, 60), inspAlert: oneOf<unknown>('off', 'voice', 'beep'),
   upd: oneOf<unknown>('cs', 'ds', 's', 'off'), hide: flags, sounds: bool, pb: bool, focus: bool, left: bool, right: bool, contrast: bool, draw3d: bool, accent: (x) => typeof x === 'string', keys: strings,
-  widgets: Array.isArray, goals: (x) => !!obj(x) && Object.values(obj(x)!).every((g) => int(obj(g)?.n) && num(obj(g)?.target)),
+  look: (x) => !!obj(x), cubeStage: bool, cubeFocus: bool, widgets: Array.isArray, avgs: (x) => Array.isArray(x) && x.every(int), cross: (x) => typeof x === 'string' && /^([URFDLB]|any)$/.test(x), drill: (x) => !!obj(x) && Object.values(obj(x)!).every((y) => Array.isArray(y) && y.length === 4 && y.every(num)), goals: (x) => !!obj(x) && Object.values(obj(x)!).every((g) => int(obj(g)?.n) && num(obj(g)?.target)),
   cube: (x) => !!obj(x) && (obj(x)!.scheme === undefined || oneOf<unknown>('western', 'japanese')(obj(x)!.scheme)) && (obj(x)!.custom === undefined || strings(obj(x)!.custom)),
 };
-const cleanSettings = (x: unknown, only?: readonly string[]) => Object.fromEntries(Object.entries(obj(x) ?? {}).filter(([k, v]) => (!only || only.includes(k)) && VALID[k as keyof Settings]?.(v))) as Partial<Settings>;
+const cleanSettings = (x: unknown, only?: readonly string[]) => Object.fromEntries(Object.entries(obj(x) ?? {}).filter(([k, v]) => (!only || only.includes(k)) && VALID[k as keyof Settings]?.(v)).map(([k, v]) => [k, k === 'look' ? { ...cleanLook(v), image: undefined } : v])) as Partial<Settings>; // a imagem de fundo não vai no arquivo
 
 function readCubing(d: Obj): ImportFile {
   let skipped = 0;

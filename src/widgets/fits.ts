@@ -4,7 +4,9 @@ import { kindOf } from '../lib/result';
  * Solve ao vivo: só no método Smart Cube. Dispositivos e desenho do scramble: não no FMC nem no Multi-Blind (resultado digitado).
  */
 export function widgetFits(id: string, event: string, method: string): boolean {
-  if (id === 'live') return method === 'cube';
+  if (id === 'live' || id === 'stages') return method === 'cube';
+  if (id === 'cross') return ['333', '333oh'].includes(event);
+  if (id === 'next' || id === 'goal') return kindOf(event) !== 'mbf';
   if (id === 'devices' || id === 'cube') return kindOf(event) === 'time';
   return true;
 }

@@ -2,18 +2,18 @@ import type { Solve } from '../types';
 import { aoSeries } from '../lib/stats';
 import { metric } from '../lib/result';
 /** Evolução da sessão: cada resultado e as duas primeiras médias da modalidade (Ao5 e Ao12; no FMC, Mo3 e Ao5). No Multi-Blind, os pontos. */
-export function EvolutionChart({ solves, event }: { solves: Solve[]; event: string }) {
-  const m = metric(event), v = solves.map(m.chart), ok = v.filter((x): x is number => x != null);
-  if (solves.length < 2) return <p className="sub">Faça ao menos 2 solves para ver o gráfico.</p>;
+export function EvolutionChart({ solves, event, last }: { solves: Solve[]; event: string; /** só os últimos: usado no widget */ last?: number }) {
+  const m = metric(event), cut = last ? Math.max(0, solves.length - last) : 0, v = solves.slice(cut).map(m.chart), ok = v.filter((x): x is number => x != null);
+  if (v.length < 2) return <p className="sub">Faça ao menos 2 solves para ver o gráfico.</p>;
   if (!ok.length) return <p className="sub">Só há DNF nesta sessão: ainda não há resultados para o gráfico.</p>;
-  const W = 700, H = 200, dots = solves.length <= 300, k = m.kind === 'time' ? 1000 : 1;
-  const mx = ok.reduce((a, b) => Math.max(a, b)), mn = ok.reduce((a, b) => Math.min(a, b)), X = (i: number) => 20 + (i * (W - 40)) / (solves.length - 1), Y = (x: number) => H - 20 - ((x - mn) / (mx - mn || 1)) * (H - 40);
-  const pts = (a: (number | null)[], div = 1) => a.map((x, i) => (x == null || x === Infinity ? '' : `${X(i)},${Y(x / div)}`)).filter(Boolean).join(' ');
-  const [d1, d2] = m.defs, s1 = d1 ? aoSeries(solves, d1.n, m.value, d1.mean) : [], s2 = d2 ? aoSeries(solves, d2.n, m.value, d2.mean) : [];
-  const num = (x: number) => (m.kind === 'time' ? x.toFixed(2) + 's' : `${+x.toFixed(2)} ${m.unit}`);
-  return (<div style={{ overflowX: 'auto' }}><svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', minWidth: 320 }}>
-    <polyline fill="none" stroke="var(--line)" strokeWidth="1.5" points={pts(v)} />
-    {dots && v.map((x, i) => x == null ? null : <circle key={i} cx={X(i)} cy={Y(x)} r="3" fill="var(--mut)" />)}
-    {d1 && <polyline fill="none" stroke="var(--ac)" strokeWidth="2" points={pts(s1, k)} />}{d2 && <polyline fill="none" stroke="var(--ok)" strokeWidth="2" points={pts(s2, k)} />}
-    <text x="20" y="14" fill="var(--mut)" fontSize="11">cinza: {m.kind === 'mbf' ? 'pontos' : 'solves'}{d1 ? ` · azul: ${d1.label}` : ''}{d2 ? ` · verde: ${d2.label}` : ''} · {num(mn)}–{num(mx)}</text></svg></div>);
+  const W = last ? 300 : 860, H = last ? 140 : 250, L = last ? 38 : 46, dots = v.length <= 300, k = m.kind === 'time' ? 1000 : 1;
+  const mx = ok.reduce((a, b) => Math.max(a, b)), mn = ok.reduce((a, b) => Math.min(a, b)), X = (i: number) => L + (i * (W - L - 8)) / (v.length - 1), Y = (x: number) => H - 12 - ((x - mn) / (mx - mn || 1)) * (H - 24);
+  const pts = (a: (number | null)[], div = 1) => a.map((x, i) => (x == null || x === Infinity ? '' : `${X(i).toFixed(1)},${Y(x / div).toFixed(1)}`)).filter(Boolean).join(' ');
+  const [d1, d2] = m.defs, avg = (d: typeof d1 | undefined) => (d ? aoSeries(solves, d.n, m.value, d.mean).slice(cut) : []), s1 = avg(d1), s2 = avg(d2);
+  const num = (x: number) => (m.kind === 'time' ? x.toFixed(last ? 1 : 2) : String(+x.toFixed(1)));
+  return (<div className="viz"><div className="viz-legend"><span><i className="sw c0" />{m.kind === 'mbf' ? 'Pontos' : 'Solves'}</span>{d1 && <span><i className="sw c1" />{d1.label}</span>}{d2 && <span><i className="sw c2" />{d2.label}</span>}</div>
+    <svg viewBox={`0 0 ${W} ${H}`} className="viz-svg" role="img" aria-label="Evolução por solve">
+      {[mx, (mx + mn) / 2, mn].slice(0, mx === mn ? 1 : 3).map((x) => <g key={x}><line x1={L} x2={W - 8} y1={Y(x)} y2={Y(x)} className="gl" /><text x={L - 6} y={Y(x) + 4} textAnchor="end" className="axis">{num(x)}</text></g>)}
+      <polyline className="ln c0" points={pts(v)} />{dots && v.map((x, i) => (x == null ? null : <circle key={i} cx={X(i)} cy={Y(x)} r={last ? 2 : 3} className="pt" />))}
+      {d1 && <polyline className="ln c1" points={pts(s1, k)} />}{d2 && <polyline className="ln c2" points={pts(s2, k)} />}</svg></div>);
 }

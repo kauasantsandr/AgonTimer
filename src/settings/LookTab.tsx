@@ -1,15 +1,68 @@
+import { useEffect, useRef, useState } from 'react';
 import { useApp } from '../store/AppStore';
-import { ACCENTS, FACES, FACE_LABEL, SCHEMES, cubeColors } from '../lib/appearance';
+import { ACCENTS, FACES, FACE_LABEL, SCHEMES, accentVars, cubeColors } from '../lib/appearance';
+import { COLOR_LABEL, FONTS, LOOKS, RANGES, lookNum, type Look, type LookColor, type LookNum } from '../lib/look';
+import { bgImage } from '../lib/bgImage';
 import { Check } from './parts';
+/** Cores do tema, para o seletor começar da cor em uso. */
+const BASE: Record<'dark' | 'light', Record<'bg' | 'panel' | 'text', string>> = { dark: { bg: '#0e1113', panel: '#161a1d', text: '#e8edef' }, light: { bg: '#e9edef', panel: '#fbfcfc', text: '#14191c' } };
+/** Controle deslizante: grava depois de uma breve pausa, para arrastar não reescrever os dados a cada pixel. */
+function Range({ label, k, unit }: { label: string; k: LookNum; unit: string }) {
+  const { set } = useApp(), save = useLookPatch(), [lo, hi, def] = RANGES[k], now = lookNum(set.look, k), [v, setV] = useState(now), t = useRef<ReturnType<typeof setTimeout>>(undefined), S = useRef(save); S.current = save;
+  useEffect(() => setV(now), [now]); useEffect(() => () => clearTimeout(t.current), []);
+  return (<label className="range"><span>{label}</span><input type="range" min={lo} max={hi} step={hi - lo > 150 ? 2 : 1} value={v} onDoubleClick={() => S.current({ [k]: def })} onChange={(e) => { const x = +e.target.value; setV(x); clearTimeout(t.current); t.current = setTimeout(() => S.current({ [k]: x }), 60); }} /><output>{v}{unit}</output></label>);
+}
+function useLookPatch() { const { set, patchSettings } = useApp(); return (p: Partial<Look>) => patchSettings({ look: { ...set.look, ...p } }); }
+const Seg = <T extends string>({ label, value, opts, onChange }: { label: string; value: T; opts: [T, string][]; onChange(v: T): void }) => <div className="look-row"><span>{label}</span><div className="seg small" role="group" aria-label={label}>{opts.map(([id, l]) => <button key={id} className={value === id ? 'on' : ''} aria-pressed={value === id} onClick={() => onChange(id)}>{l}</button>)}</div></div>;
+/** Fonte da lista, ou o nome de uma instalada no aparelho. */
+function FontPick({ label, value, none, onChange }: { label: string; value?: string; none: string; onChange(v: string | undefined): void }) {
+  const own = value != null && !FONTS.includes(value), [other, setOther] = useState(own), [text, setText] = useState(own ? value : '');
+  return (<div className="look-row"><span>{label}</span><div className="row"><select aria-label={label} value={other ? '*' : value ?? ''} onChange={(e) => { const v = e.target.value; setOther(v === '*'); if (v !== '*') onChange(v || undefined); }}><option value="">{none}</option>{FONTS.map((f) => <option key={f}>{f}</option>)}<option value="*">Outra, instalada aqui</option></select>
+    {other && <input aria-label={`${label}: nome da fonte instalada`} placeholder="Nome da fonte" maxLength={60} value={text} onChange={(e) => setText(e.target.value)} onBlur={() => onChange(text.trim() || undefined)} onKeyDown={(e) => { if (e.key === 'Enter') onChange(text.trim() || undefined); }} />}</div></div>);
+}
 export function LookTab() {
-  const { set, patchSettings: p } = useApp();
+  const { set, patchSettings: p } = useApp(), look = set.look ?? {}, save = useLookPatch(), file = useRef<HTMLInputElement>(null), [bad, setBad] = useState(false);
+  const auto = { ...BASE[set.theme], accent: accentVars(set.accent, set.theme).ac }, shown = (k: LookColor) => look.colors?.[k] ?? (k === 'time' || k === 'scr' ? look.colors?.text ?? auto.text : auto[k]);
+  const color = (k: LookColor, v?: string) => { const { [k]: _, ...rest } = look.colors ?? {}; save({ colors: v ? { ...rest, [k]: v } : rest }); };
+  const pick = async (f?: File) => { if (file.current) file.current.value = ''; if (!f) return; try { await bgImage.set(f); setBad(false); save({ image: true }); } catch { setBad(true); } };
+  /** "Tudo" move as quatro opacidades juntas. */
+  const all = Math.round((lookNum(look, 'opSide') + lookNum(look, 'opTray') + lookNum(look, 'opStage') + lookNum(look, 'opHist')) / 4);
+  const [mix, setMix] = useState(all), t = useRef<ReturnType<typeof setTimeout>>(undefined); useEffect(() => setMix(all), [all]);
   return (<>
-    <label className="opt col">Tema<select value={set.theme} onChange={(e) => p({ theme: e.target.value as 'dark' | 'light' })}><option value="dark">Escuro</option><option value="light">Claro</option></select></label>
-    <label className="opt col">Cor de destaque<select value={set.accent ?? 'azul'} onChange={(e) => p({ accent: e.target.value })}>{Object.entries(ACCENTS).map(([id, x]) => <option key={id} value={id}>{x.label}</option>)}</select></label>
+    <h3>Visuais prontos</h3>
+    <div className="row tight">{LOOKS.map((x) => <button key={x.id} className="tag" onClick={() => p({ look: { side: look.side, tray: look.tray, image: look.image, ...x.look }, ...(x.look.colors ? { theme: 'dark' as const } : {}) })}>{x.look.colors && <i className="chip" style={{ background: x.look.colors.accent }} />}{x.label}</button>)}</div>
+    <h3>Cores</h3>
+    <Seg label="Tema" value={set.theme} opts={[['dark', 'Escuro'], ['light', 'Claro']]} onChange={(theme) => p({ theme })} />
+    <div className="look-row"><span>Destaque do tema</span><select aria-label="Destaque do tema" value={set.accent ?? 'azul'} onChange={(e) => { const { accent: _, ...rest } = look.colors ?? {}; p({ accent: e.target.value, look: { ...look, colors: rest } }); }}>{Object.entries(ACCENTS).map(([id, x]) => <option key={id} value={id}>{x.label}</option>)}</select></div>
+    <div className="swatches" role="group" aria-label="Cores próprias">{(Object.keys(COLOR_LABEL) as LookColor[]).map((k) => <label key={k}><Color value={shown(k)} label={COLOR_LABEL[k]} onChange={(v) => color(k, v)} />{COLOR_LABEL[k]}</label>)}</div>
+    {look.colors && Object.keys(look.colors).length > 0 && <button className="link" onClick={() => save({ colors: undefined })}>Voltar às cores do tema</button>}
     <Check label="Alto contraste" on={!!set.contrast} onChange={(contrast) => p({ contrast })} note="Textos secundários, bordas e foco do teclado mais fortes." />
-    <h3>Cubo 3D</h3>
-    <label className="opt col">Cores do cubo<select value={set.cube?.scheme ?? 'western'} onChange={(e) => p({ cube: { ...set.cube, scheme: e.target.value as 'western' | 'japanese' } })}>{Object.entries(SCHEMES).map(([id, x]) => <option key={id} value={id}>{x.label}</option>)}</select></label>
-    <div className="swatches" role="group" aria-label="Cor de cada face">{FACES.map((f) => <label key={f}><input type="color" aria-label={`Cor da face ${FACE_LABEL[f]}`} value={cubeColors(set.cube)[f]} onChange={(e) => p({ cube: { ...set.cube, custom: { ...set.cube?.custom, [f]: e.target.value } } })} />{FACE_LABEL[f]}</label>)}</div>
-    <p className="k">Valem para o cubo 3D (Smart Cube e reconstrução). O desenho 2D do scramble segue as cores oficiais. {set.cube?.custom && <button className="link" onClick={() => p({ cube: { scheme: set.cube?.scheme } })}>Restaurar as cores do esquema</button>}</p>
+    <h3>Fontes</h3>
+    <FontPick label="Interface" none="Padrão (Rubik)" value={look.font} onChange={(font) => save({ font })} /><FontPick label="Tempo" none="A mesma da interface" value={look.timeFont} onChange={(timeFont) => save({ timeFont })} />
+    <h3>Posição e tamanho</h3>
+    <Seg label="Painel da sessão" value={look.side ?? 'left'} opts={[['left', 'Esquerda'], ['right', 'Direita']]} onChange={(side) => save({ side })} />
+    <Seg label="Widgets" value={look.tray ?? 'bottom'} opts={[['bottom', 'Embaixo'], ['top', 'Em cima'], ['left', 'Esquerda'], ['right', 'Direita']]} onChange={(tray) => save({ tray })} />
+    <Range label="Tudo" k="scale" unit="%" /><Range label="Tempo" k="timeSize" unit="%" /><Range label="Scramble" k="scrSize" unit="%" /><Range label="Cubo no centro" k="cubeSize" unit="%" />
+    <Range label="Largura da sessão" k="sideW" unit=" px" /><Range label={look.tray === 'left' || look.tray === 'right' ? 'Largura dos widgets' : 'Altura dos widgets'} k="trayH" unit=" px" /><Range label="Cantos arredondados" k="radius" unit=" px" />
+    <h3>Imagem de fundo</h3>
+    <input ref={file} type="file" accept="image/*" hidden onChange={(e) => void pick(e.target.files?.[0])} />
+    <div className="row"><button className="btn" onClick={() => file.current?.click()}>{look.image ? 'Trocar imagem' : 'Escolher imagem'}</button>{look.image && <button className="btn" onClick={() => { void bgImage.clear().catch(() => {}); save({ image: undefined }); }}>Tirar imagem</button>}</div>
+    {bad && <p className="bad-t" role="alert">Não foi possível usar esta imagem.</p>}
+    {look.image && <><Range label="Desfoque da imagem" k="imgBlur" unit=" px" /><Range label="Escurecer com a cor de fundo" k="imgDim" unit="%" /></>}
+    <p className="k">A imagem fica só neste aparelho: não vai no backup nem no Google Drive.</p>
+    <h3>Opacidade dos fundos</h3>
+    <label className="range"><span>Todos juntos</span><input type="range" min={0} max={100} value={mix} onChange={(e) => { const v = +e.target.value; setMix(v); clearTimeout(t.current); t.current = setTimeout(() => save({ opSide: v, opTray: v, opStage: v, opHist: v }), 60); }} /><output>{mix}%</output></label>
+    <Range label="Painel da sessão" k="opSide" unit="%" /><Range label="Lista de solves" k="opHist" unit="%" /><Range label="Timer" k="opStage" unit="%" /><Range label="Widgets" k="opTray" unit="%" />
+    <Range label="Desfoque atrás dos painéis" k="glass" unit=" px" />
+    <h3>Cubo</h3>
+    <div className="look-row"><span>Cores do cubo</span><select aria-label="Cores do cubo" value={set.cube?.scheme ?? 'western'} onChange={(e) => p({ cube: { ...set.cube, scheme: e.target.value as 'western' | 'japanese' } })}>{Object.entries(SCHEMES).map(([id, x]) => <option key={id} value={id}>{x.label}</option>)}</select></div>
+    <div className="swatches" role="group" aria-label="Cor de cada face">{FACES.map((f) => <label key={f}><Color value={cubeColors(set.cube)[f]} label={`Cor da face ${FACE_LABEL[f]}`} onChange={(v) => p({ cube: { ...set.cube, custom: { ...set.cube?.custom, [f]: v } } })} />{FACE_LABEL[f]}</label>)}</div>
+    <p className="k">Valem em 2D e 3D, do 2x2 ao 7x7, no Smart Cube e no treino. Os outros quebra-cabeças seguem as cores oficiais. {set.cube?.custom && <button className="link" onClick={() => p({ cube: { scheme: set.cube?.scheme } })}>Restaurar as cores do esquema</button>}</p>
+    <div className="row end"><button className="btn" onClick={() => { p({ look: undefined, accent: undefined }); void bgImage.clear().catch(() => {}); }}>Restaurar todo o visual</button></div>
   </>);
+}
+/** Seletor de cor: o do sistema dispara a cada movimento, então grava depois de uma breve pausa. */
+function Color({ value, label, onChange }: { value: string; label: string; onChange(v: string): void }) {
+  const [v, setV] = useState(value), t = useRef<ReturnType<typeof setTimeout>>(undefined), F = useRef(onChange); F.current = onChange; useEffect(() => setV(value), [value]); useEffect(() => () => clearTimeout(t.current), []);
+  return <input type="color" aria-label={label} value={v} onChange={(e) => { const x = e.target.value; setV(x); clearTimeout(t.current); t.current = setTimeout(() => F.current(x), 80); }} />;
 }

@@ -1,9 +1,10 @@
 import { memo, useEffect, useMemo, useState } from 'react';
 import { useApp } from '../store/AppStore';
 import { EventOptions } from '../components/EventOptions';
-import { metric } from '../lib/result';
+import { useMetric } from '../hooks/useMetric';
+import { AvgPicker } from '../components/AvgPicker';
 import { aoSeries, summary, type AvgDef } from '../lib/stats';
-import { Ask, type Question } from '../components/Dialog';
+import { Ask, Dialog, type Question } from '../components/Dialog';
 import { SolveDialog } from './SolveDialog';
 import { AverageDialog } from './AverageDialog';
 import { ExportDialog } from './ExportDialog';
@@ -39,7 +40,7 @@ export function SessionPicker() {
 export const SessionPanel = memo(function SessionPanel({ onStats }: { onStats(): void }) {
   const a = useApp(), list = a.session.solves; const [open, setOpen] = useState<string | null>(null); const [shown, setShown] = useState(PAGE);
   const [avg, setAvg] = useState<{ def: AvgDef; which: 'now' | 'best' } | null>(null);
-  const m = metric(a.session.event), col = m.defs[0]; // a coluna do histórico mostra a primeira média (Ao5, ou Mo3 no FMC)
+  const [pick, setPick] = useState(false), m = useMetric(), col = m.defs[0]; // a coluna do histórico mostra a primeira média (Ao5, ou Mo3 no FMC)
   const st = useMemo(() => summary(list, m.value, m.defs), [list, m]), a5 = useMemo(() => (col ? aoSeries(list, col.n, m.value, col.mean) : []), [list, m, col]);
   const bestId = useMemo(() => list.find((s) => m.value(s) === st.best)?.id, [list, st.best, m]);
   const [filter, setFilter] = useState<Filter | null>(null), [exp, setExp] = useState(false), on = !!filter && isFiltering(filter);
@@ -51,11 +52,12 @@ export const SessionPanel = memo(function SessionPanel({ onStats }: { onStats():
   return (<>
     <SessionPicker />
     <section aria-label="Estatísticas da sessão">
-      <table className="stats"><thead><tr><th></th><th>Atual</th><th>Melhor</th></tr></thead><tbody>
+      <div className="stats-box"><table className="stats"><thead><tr><th></th><th>Atual</th><th>Melhor</th></tr></thead><tbody>
         <tr><th>{m.kind === 'time' ? 'Tempo' : 'Single'}</th>{cell(m.single(st.single), 'Último solve', list.length ? () => setOpen(list[list.length - 1].id) : null)}{cell(m.single(st.best), 'Melhor solve', bestId ? () => setOpen(bestId) : null, true)}</tr>
         {m.defs.map((d) => <tr key={d.n}><th>{d.label}</th>{cell(m.avg(st.avg[d.n].now), `${d.label} atual`, st.avg[d.n].now == null ? null : () => setAvg({ def: d, which: 'now' }))}{cell(m.avg(st.avg[d.n].best), `Melhor ${d.label}`, st.avg[d.n].best == null ? null : () => setAvg({ def: d, which: 'best' }), true)}</tr>)}
-      </tbody></table>
-      <div className="line">{m.kind !== 'mbf' && <span>Média <b>{m.avg(st.mean)}</b></span>}<span title="Solves válidos / total">Solves <b>{st.ok}/{st.count}</b></span><button className="link" onClick={onStats}>Estatísticas</button></div>
+      </tbody></table></div>
+      <div className="line">{m.kind !== 'mbf' && <span>Média <b>{m.avg(st.mean)}</b></span>}<span title="Solves válidos / total">Solves <b>{st.ok}/{st.count}</b></span></div>
+      <div className="row between"><button className="link" onClick={onStats}>Estatísticas</button>{m.kind === 'time' && <button className="link" onClick={() => setPick(true)}>Escolher médias</button>}</div>
     </section>
     <section className="hist" aria-label="Histórico">
       {list.length > 0 && <div className="row between"><button className="link" aria-expanded={!!filter} onClick={() => setFilter(filter ? null : NO_FILTER)}>{filter ? 'Fechar filtro' : 'Filtrar'}</button>{on && <span className="k" role="status">{rows.length} de {list.length}</span>}<button className="link" onClick={() => setExp(true)}>Exportar</button></div>}
@@ -66,6 +68,7 @@ export const SessionPanel = memo(function SessionPanel({ onStats }: { onStats():
       </ol>}
       {rows.length > shown && <button className="btn full" onClick={() => setShown(shown + PAGE)}>Mostrar mais ({rows.length - shown})</button>}
     </section>
+    {pick && <Dialog title="Médias exibidas" onClose={() => setPick(false)}><p className="sub">Aparecem na tabela da sessão, nas estatísticas e nos widgets. Mo3 é a média simples; as Ao descartam 5% de cada ponta. A primeira também vai para a lista de solves.</p><AvgPicker /></Dialog>}
     {exp && <ExportDialog onClose={() => setExp(false)} />}
     {avg && <AverageDialog def={avg.def} which={avg.which} onOpen={setOpen} onClose={() => setAvg(null)} />}
     {open && <SolveDialog key={open} id={open} onClose={() => setOpen(null)} />}

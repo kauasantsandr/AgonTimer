@@ -16,8 +16,10 @@ export interface Settings { theme: 'dark' | 'light'; /** antigo, sem uso: ficava
   /** painéis laterais abertos no desktop (padrão sim) */ left?: boolean; right?: boolean;
   /** widgets na ordem de exibição; os ausentes usam o padrão do registro */ widgets?: WidgetState[];
   /** metas por modalidade: n = 0 é o single, senão a média de n (Ao5, Mo3…); target no valor da modalidade (ms ou movimentos) */ goals?: Record<string, Goal>;
+  /** médias da tabela da sessão, pelo tamanho; 3 = Mo3 (padrão: 5, 12, 50 e 100; lib/averages.ts) */ avgs?: number[]; /** cor da cruz (face): treino e cruz ótima; 'any' = todas (padrão: U, branca) */ cross?: string; /** treino de algoritmos, por caso (cube/drill.ts) */ drill?: import('./cube/drill').DrillLog;
+  /** personalização do visual (lib/look.ts) */ look?: import('./lib/look').Look; /** Smart Cube conectado: cubo 3D no centro do timer (padrão sim) */ cubeStage?: boolean; /** solve com Smart Cube: só o cubo, o tempo e o TPS na tela (padrão sim) */ cubeFocus?: boolean;
   /** aparência: alto contraste, cor de destaque e cores do cubo no 3D */ contrast?: boolean; accent?: string; /** desenho do scramble em 3D (fora do 3x3) */ draw3d?: boolean;
   /** atalhos de uma tecla no Timer (KeyboardEvent.key em minúsculas); os ausentes usam o padrão */ keys?: Partial<Record<import('./timer/keymap').KeyAction, string>>; cube?: import('./lib/appearance').CubeLook }
-export type SessionSettings = Partial<Pick<Settings, 'hold' | 'inspOn' | 'inspS' | 'inspAlert' | 'upd' | 'hide' | 'sounds' | 'pb'>>;
+export type SessionSettings = Partial<Pick<Settings, 'hold' | 'inspOn' | 'inspS' | 'inspAlert' | 'upd' | 'hide' | 'sounds' | 'pb' | 'avgs'>>;
 export interface Goal { n: number; target: number }
 export interface WidgetState { id: string; on: boolean; open: boolean }

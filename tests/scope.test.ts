@@ -23,6 +23,7 @@ describe('o que esconder durante a solve', () => {
   const ids = [...PARTS.map((p) => p.id), 'w:cube', 'w:live'];
   it('por padrão, o Solve ao vivo (TPS) continua na tela', () => { expect(isHidden({}, 'w:live')).toBe(false); expect(isHidden({}, 'w:cube')).toBe(true); expect(isHidden({}, 'session')).toBe(true); });
   it('respeita quem já tinha pedido para não esconder nada', () => { expect(ids.some((id) => isHidden({ focus: false }, id))).toBe(false); expect(isHidden({ focus: false, hide: { session: true } }, 'session')).toBe(true); });
+  it('quem escolheu não esconder nada também vê os widgets que surgirem depois', () => { expect(isHidden({ hide: { session: false, nav: false } }, 'w:novo')).toBe(false); expect(isHidden({ hide: { session: true } }, 'w:novo')).toBe(true); });
   it('escolhas prontas são reconhecidas; uma mistura não é nenhuma', () => { for (const p of ['none', 'default', 'focus'] as const) expect(presetOf({ hide: preset(p, ids) }, ids)).toBe(p); expect(presetOf({ hide: { ...preset('focus', ids), scramble: false } }, ids)).toBeNull(); });
 });
 describe('inspeção e tempo correndo', () => {

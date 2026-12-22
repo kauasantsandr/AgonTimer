@@ -16,9 +16,8 @@ const PH: Record<string, string> = { idle: 'sem scramble', scrambling: 'executan
 type C = ReturnType<typeof useSmartCube>; type T = ReturnType<typeof useSmartTimer>;
 export function DevicesView({ cube, timer, training }: { cube: C; timer: T; training: Training }) {
   const bt = !!navigator.bluetooth, on = cube.status === 'connected', st = cube.stats;
-  return (<><h2>Dispositivos</h2><p className="sub">Conexões reais via Web Bluetooth. A tabela abaixo mostra a compatibilidade de cada aparelho.</p>
-    <div className="row" style={{ marginBottom: 14 }}><span className="tag">Web Bluetooth: {bt ? 'disponível' : 'indisponível neste navegador'}</span></div>
-    <div className="split"><div>
+  return (<div><h2>Dispositivos</h2><p className="sub">{bt ? 'Conecte por Bluetooth, direto do navegador.' : 'Este navegador não tem Web Bluetooth. Use Chrome ou Edge no computador ou no Android.'}</p>
+    <div className="dev-cards"><section className="card">
       <h3>Smart Cube</h3>
       <div className="row"><span className="tag">{cube.status === 'connecting' ? 'conectando…' : on ? 'conectado' : 'desconectado'}{cube.name ? ' · ' + cube.name : ''}{cube.battery != null ? ` · bateria ${cube.battery}%` : ''}</span>
         {on && SYNC[cube.sync] && <span className="tag" style={cube.sync === 'missed' ? { color: 'var(--warn)' } : undefined}>{SYNC[cube.sync]}</span>}
@@ -30,7 +29,7 @@ export function DevicesView({ cube, timer, training }: { cube: C; timer: T; trai
       {on && <p className="k" style={{ marginTop: 10 }}>Últimos movimentos: {cube.moves.slice(-14).map((m) => m.move).join(' ') || '—'}<br />
         {st.moves} recebidos · {st.duplicates} duplicados ignorados · {st.stale} fora de ordem · {st.missed} perdidos · {st.divergences} divergências corrigidas</p>}
       {on && <p className="k">Treino: {PH[training.phase]}{training.phase === 'scrambling' && training.tokens.length ? ` (${training.progress}/${training.tokens.length})` : ''}</p>}
-      <h3>Smart Timer</h3>
+      </section><section className="card"><h3>Smart Timer</h3>
       <div className="row"><span className="tag">{timer.status === 'connecting' ? 'conectando…' : timer.status === 'connected' ? 'conectado' : 'desconectado'}{timer.status === 'connected' ? ' · ' + (timer.reading ? PHASE[timer.view.phase] : 'leitura parada') : ''}{timer.view.ms != null && timer.status === 'connected' ? ' · último ' + fmt(timer.view.ms) : ''}</span>
         {timer.status === 'connected' ? <button className="btn" onClick={timer.disconnect}>Desconectar</button> : <button className="btn" disabled={!bt || timer.status === 'connecting'} onClick={timer.connect}>{timer.lost ? 'Reconectar timer' : 'Buscar Smart Timer'}</button>}</div>
       {timer.lost && <div className="note">O timer desconectou inesperadamente. Reconecte para continuar registrando tempos.</div>}
@@ -38,7 +37,8 @@ export function DevicesView({ cube, timer, training }: { cube: C; timer: T; trai
       {timer.warning && <div className="note">{timer.warning}</div>}
       {timer.invalid > 0 && <p className="k">{timer.invalid} {timer.invalid === 1 ? 'pacote inválido ignorado' : 'pacotes inválidos ignorados'}</p>}
       <p className="hint">No método Smart Timer (ou como fonte do tempo do Smart Cube), o tempo medido pelo timer é gravado automaticamente na sessão atual, uma única vez por resolução.</p>
-      <table style={{ marginTop: 16 }}><thead><tr><th>Dispositivo</th><th>Tipo</th><th>Compatibilidade</th></tr></thead><tbody>{DEV.map((d) => <tr key={d[0]}><td>{d[0]}</td><td>{d[1]}</td><td>{d[2]}</td></tr>)}</tbody></table></div>
-    <div><CubeView facelets={on ? cube.facelets : SOLVED} height={360} gyro={on} /><div className="hint">{on ? 'Cubo físico ao vivo' : 'Cubo demonstrativo (simulação): conecte um Smart Cube'}</div>
-      {on && cube.gyroOn && <div className="row"><button className="btn" onClick={cube.calibrateGyro}>Calibrar giroscópio</button><span className="hint">Segure com o branco em cima e o verde na frente e clique.</span></div>}</div></div></>);
+      </section>
+    <section className="card"><CubeView facelets={on ? cube.facelets : SOLVED} height={220} gyro={on} /><p className="k">{on ? 'Cubo físico ao vivo' : 'Demonstração: conecte um Smart Cube para vê-lo aqui.'}</p>
+      {on && cube.gyroOn && <><button className="btn" onClick={cube.calibrateGyro}>Calibrar giroscópio</button><p className="k">Segure com o branco em cima e o verde na frente e clique.</p></>}</section></div>
+    <section className="card"><h3>Compatibilidade</h3><table><thead><tr><th>Dispositivo</th><th>Tipo</th><th>Compatibilidade</th></tr></thead><tbody>{DEV.map((d) => <tr key={d[0]}><td>{d[0]}</td><td>{d[1]}</td><td>{d[2]}</td></tr>)}</tbody></table></section></div>);
 }

@@ -20,16 +20,22 @@ import { useFeedback } from './hooks/useFeedback';
 import { newRecords } from './lib/records';
 import { metric } from './lib/result';
 import { isHidden } from './timer/hide';
-type V = 'timer' | 'battles' | 'stats' | 'dev';
+import { soloSolve } from './timer/smart';
+import { TrainView } from './views/TrainView';
+import { Icon, type IconName } from './components/Icon';
+import type { CubeUpdate } from './hooks/useSmartCube';
+type V = 'timer' | 'battles' | 'stats' | 'train' | 'dev';
 /**
  * Aqui vivem as conexões (cubo, timer, sala) e a tentativa em andamento: as páginas só as exibem, então trocar de página não derruba nada.
  */
 function Shell() {
-  const a = useApp(); const [view, setView] = useState<V>('timer'), [cfg, setCfg] = useState(false);
-  const trainable = usesSmartCube(a.session.event);
+  const a = useApp(); const [view, setView] = useState<V>('timer'), [cfg, setCfg] = useState(false), [kase, setKase] = useState<string | null>(null);
+  // Na página Treinar, os giros são do treino: a tentativa do timer deixa de seguir o cubo, para nenhuma solve começar sozinha.
+  const [drilling, setDrilling] = useState(false), drill = useRef<((e: CubeUpdate) => void) | null>(null);
+  const trainable = usesSmartCube(a.session.event) && !drilling;
   const room = useRoom(a.set.serverUrl, a.set.name);
   const attempt = useRef<Attempt | null>(null);
-  const cube = useSmartCube((e) => { room.forward(e); attempt.current?.onCube(e); });
+  const cube = useSmartCube((e) => { room.forward(e); attempt.current?.onCube(e); drill.current?.(e); });
   const timer = useSmartTimer((e) => attempt.current?.onGan(e));
   const own = useScramble(a.session.event);
   // Durante uma rodada, o Timer usa o scramble da sala até existir um solve com ele; depois volta aos scrambles próprios.
@@ -38,30 +44,31 @@ function Shell() {
   const scr: Scr = { ...own, ...(inRound ? { scramble: battle.scramble, loading: false, failed: false, fixed: null } : {}), locked: inRound };
   const at = useAttempt({ app: a, scr, trainable, cube: { connected: cube.status === 'connected', facelets: cube.facelets, sync: cube.sync, request: cube.resync }, ganReady: timer.status === 'connected' && timer.reading });
   attempt.current = at;
+  const resting = at.core.phase === 'idle' || at.core.phase === 'done'; useEffect(() => { if (view !== 'train') setDrilling(false); else if (resting) setDrilling(true); }, [view, resting]);
   const records = useMemo(() => (at.lastId && a.eff.pb !== false ? newRecords(a.sessions, at.lastId, metric) : []), [a.sessions, at.lastId, a.eff.pb]);
   const sync = useDriveSync(a, at.core.phase !== 'idle' && at.core.phase !== 'done');
   useFeedback(at.core, a.eff, records.length ? at.lastId : null);
   const playRound = () => { if (battle) { a.goToEvent(battle.event); setView('timer'); } };
   const submitRound = () => { if (battle?.solve) void room.submit(battle.round, battle.solve.t, battle.solve.pen); };
-  const nav = (v: V, label: string, extra?: React.ReactNode, short?: string) => <button className={view === v ? 'on' : ''} aria-current={view === v ? 'page' : undefined} onClick={() => setView(v)}>{extra}{short ? <><span className="lg">{label}</span><span className="sm">{short}</span></> : label}</button>;
+  const nav = (v: V, label: string, icon: IconName, extra?: React.ReactNode) => <button className={view === v ? 'on' : ''} title={label} aria-label={label} aria-current={view === v ? 'page' : undefined} onClick={() => { if (v === 'train') setKase(null); setView(v); }}><Icon name={icon} /><span className="nl">{label}</span>{extra}</button>;
   const linked = cube.status === 'connected' || timer.status === 'connected', trouble = cube.lost || timer.lost || (timer.status === 'connected' && !timer.reading);
   const away = view !== 'timer' && (at.running || at.core.phase === 'inspecting' || at.core.review != null);
   return (<>
-    <nav aria-label="Principal" data-gone={(view === 'timer' && at.running && isHidden(a.eff, 'nav')) || undefined}><div className="logo">AgonTimer</div>
-      <div className="modes">{nav('timer', 'Timer')}{BATTLES && nav('battles', 'Online Battle', room.room && <span className="dot" data-on="on" title={`Na sala ${room.room.code}`} />, 'Battle')}</div>
+    <nav aria-label="Principal" data-gone={(view === 'timer' && at.running && (isHidden(a.eff, 'nav') || soloSolve(a.set, at, cube.status === 'connected'))) || undefined}><div className="logo">AgonTimer</div>
+      <div className="modes">{nav('timer', 'Timer', 'timer')}{nav('stats', 'Estatísticas', 'stats')}{nav('train', 'Treinar', 'train')}{BATTLES && nav('battles', 'Online Battle', 'battle', room.room && <span className="dot" data-on="on" title={`Na sala ${room.room.code}`} />)}</div>
       {away && <button className="resume" onClick={() => setView('timer')}>{at.running ? 'Solve em andamento' : at.core.review ? 'Solve a confirmar' : 'Inspeção em andamento'}: voltar</button>}
-      <div className="tools">{sync.on && <SyncButton sync={sync} />}{nav('dev', 'Dispositivos', <span className="dot" data-on={trouble ? 'bad' : linked ? 'on' : 'off'} />)}<button aria-haspopup="dialog" disabled={at.running} title={at.running ? 'Termine a solve para abrir os ajustes' : undefined} onClick={() => setCfg(true)}>Ajustes</button></div></nav>
-    {view === 'timer' ? <TimerPage ctx={{ at, scr, cube, timer, openDevices: () => setView('dev') }} records={records} onStats={goStats}
+      <div className="tools">{sync.on && <SyncButton sync={sync} />}{nav('dev', 'Dispositivos', 'devices', (trouble || linked) && <span className="dot" data-on={trouble ? 'bad' : 'on'} />)}<button aria-haspopup="dialog" aria-label="Ajustes" disabled={at.running} title={at.running ? 'Termine a solve para abrir os ajustes' : 'Ajustes'} onClick={() => setCfg(true)}><Icon name="settings" /><span className="nl">Ajustes</span></button></div></nav>
+    {view === 'timer' ? <TimerPage ctx={{ at, scr, cube, timer, openDevices: () => setView('dev'), openStats: () => setView('stats') }} records={records}
       bar={battle ? <BattleBar b={battle} event={a.session.event} onPlay={playRound} onSubmit={submitRound} onBack={() => setView('battles')} /> : null} />
       : <main>
         {view === 'battles' && <BattlesView r={room} cube={cube} battle={battle} onPlay={playRound} onSubmit={submitRound} />}
-        {view === 'stats' && <StatsView onBack={() => setView('timer')} />}
+        {view === 'stats' && <StatsView onTrain={(id) => { setKase(id); setView('train'); }} />}
+        {view === 'train' && <TrainView cube={cube} input={drill} ready={drilling} first={kase} />}
         {view === 'dev' && <DevicesView cube={cube} timer={timer} training={at.training} />}
       </main>}
     {cfg && <SettingsDialog sync={sync} onClose={() => setCfg(false)} />}
     {a.trash && <Undo key={'session' in a.trash ? a.trash.session.id : a.trash.solve.id} label={'session' in a.trash ? `Sessão "${a.trash.session.name}" excluída` : `Solve ${metric(a.sessions.find((s) => s.id === (a.trash as { sid: string }).sid)?.event ?? a.session.event).solve(a.trash.solve)} excluído`} onUndo={a.restore} onClose={a.dropTrash} />}
   </>);
-  function goStats() { setView('stats'); }
 }
 function Undo({ label, onUndo, onClose }: { label: string; onUndo(): void; onClose(): void }) {
   const close = useRef(onClose); close.current = onClose;

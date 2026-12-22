@@ -4,7 +4,7 @@ import { dayKey, weekStart } from '../lib/insights';
 /** Dica que segue o mouse dentro do gráfico. */
 function useTip() {
   const box = useRef<HTMLDivElement>(null); const [tip, setTip] = useState<{ x: number; y: number; body: ReactNode } | null>(null);
-  const show = (e: { clientX: number; clientY: number }, body: ReactNode) => { const r = box.current?.getBoundingClientRect(); if (r) setTip({ x: e.clientX - r.left, y: e.clientY - r.top, body }); };
+  const show = (e: { clientX: number; clientY: number }, body: ReactNode) => { const r = box.current?.getBoundingClientRect(); const z = box.current?.currentCSSZoom ?? 1; /* tamanho do layout em Ajustes */ if (r) setTip({ x: (e.clientX - r.left) / z, y: (e.clientY - r.top) / z, body }); };
   const el = tip && <div className="viz-tip" style={{ left: tip.x, top: tip.y }} role="status">{tip.body}</div>;
   return { box, show, hide: () => setTip(null), el };
 }
@@ -42,8 +42,8 @@ export function PeriodChart({ points, moving, k, fmt, period }: { points: Period
 }
 
 /** Distribuição dos resultados válidos; os DNF aparecem à parte, sem barra. */
-export function HistogramChart({ bins, dnf, fmt, unit }: { bins: Bin[]; dnf: number; fmt(v: number): string; unit: string }) {
-  const t = useTip(), W = 720, H = 200, L = 8, R = 8, T = 18, B = 26;
+export function HistogramChart({ bins, dnf, fmt, unit, small }: { bins: Bin[]; dnf: number; fmt(v: number): string; unit: string; /** versão do widget */ small?: boolean }) {
+  const t = useTip(), W = small ? 300 : 720, H = small ? 150 : 200, L = 8, R = 8, T = 18, B = 26;
   if (!bins.length) return <p className="sub">Ainda não há resultados válidos para a distribuição.</p>;
   const max = Math.max(...bins.map((b) => b.count)), bw = (W - L - R) / bins.length, total = bins.reduce((a, b) => a + b.count, 0), top = bins.findIndex((b) => b.count === max);
   return (<div className="viz" ref={t.box}>
@@ -57,7 +57,7 @@ export function HistogramChart({ bins, dnf, fmt, unit }: { bins: Bin[]; dnf: num
       <text x={L} y={H - 6} className="axis">{fmt(bins[0].from)}</text><text x={W - R} y={H - 6} textAnchor="end" className="axis">{fmt(bins.at(-1)!.to)}</text>
     </svg>{t.el}
     <p className="k">{total} válidos{dnf ? ` · ${dnf} DNF fora do gráfico` : ''} · faixas de {fmt(bins[0].to - bins[0].from)}{unit === 's' ? ' s' : ''}</p>
-    <details className="viz-table"><summary>Ver como tabela</summary><table><thead><tr><th>Faixa</th><th>Solves</th></tr></thead><tbody>{bins.map((b, i) => <tr key={i}><td>{fmt(b.from)} a {fmt(b.to)}</td><td>{b.count}</td></tr>)}</tbody></table></details>
+    {!small && <details className="viz-table"><summary>Ver como tabela</summary><table><thead><tr><th>Faixa</th><th>Solves</th></tr></thead><tbody>{bins.map((b, i) => <tr key={i}><td>{fmt(b.from)} a {fmt(b.to)}</td><td>{b.count}</td></tr>)}</tbody></table></details>}
   </div>);
 }
 /** Barra com o topo arredondado (4px) e a base reta, presa ao eixo. */

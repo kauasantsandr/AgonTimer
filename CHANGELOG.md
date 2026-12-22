@@ -6,6 +6,22 @@ Novas versões entram no topo. Não reescreva entradas de versões já publicada
 
 ## [Não lançado]
 
+### Major changes
+- Visual novo em todas as telas, nos temas escuro e claro. Os widgets saem da coluna da direita e viram uma bandeja de cartões embaixo do timer: arraste pelo título para mudar a ordem e use "+ Widgets" para escolher quais aparecem.
+- O cubo é o mesmo em todo lugar, em 2D ou 3D: scrambles do 2x2 ao 7x7, Smart Cube ao vivo, reconstrução e treino, sempre com as cores escolhidas em Ajustes. Os outros quebra-cabeças seguem com o desenho do cubing.js.
+- Com o Smart Cube conectado, o cubo 3D fica no centro do timer. Durante a solve nesse método, a tela mostra só o cubo, o tempo e, no canto, TPS e giros em tempo real. As duas coisas podem ser desligadas em Ajustes, Durante a solve.
+- GIF animado da reconstrução, com cubo, tempo, fase, giro e TPS, em três tamanhos e com velocidade ajustável, para baixar ou compartilhar.
+- Personalização do visual em Ajustes, Aparência: fontes da interface e do tempo, tamanhos, posição do painel da sessão e dos widgets, cores, imagem de fundo com desfoque, opacidade de cada fundo (sessão, lista de solves, timer e widgets) e desfoque atrás dos painéis. Há visuais prontos e um botão para restaurar tudo.
+- Nova página Treinar: o app mostra um caso de OLL ou PLL e o Smart Cube confere se a execução está certa, com reconhecimento, execução e TPS. O cubo pode estar em qualquer estado, e os casos lentos aparecem mais.
+- Escolha das médias exibidas, como no csTimer: de Mo3 a Ao10000, ou outro tamanho, para todas as sessões ou só para uma.
+
+### Minor changes
+- Estatísticas do Smart Cube: tempo médio de cruz, F2L, OLL e PLL, casos de OLL e PLL mais lentos (com atalho para treiná-los) e pausas por solve.
+- Reconstrução: compara a sua cruz com a ótima, mostra o ritmo e as pausas da solve, e o replay pula direto para cada fase.
+- O replay da reconstrução mostra o cubo como ele foi segurado, com a cruz embaixo.
+- Widgets novos: Próxima média, Evolução, Distribuição, Meta, Hoje, Cruz ótima e Fases do CFOP.
+- O botão de conectar o Smart Cube ou o Smart Timer aparece no próprio timer quando falta o aparelho, e as médias atuais ficam embaixo do tempo.
+
 ## [1.0.0-beta.6] - 2026-12-22
 
 ### Major changes

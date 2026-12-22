@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { eventDef } from '../services/scrambles';
+import { applyN } from '../cube/nxn';
+import { CubeView } from '../cube/CubeView';
+import { CubeNet } from './CubeNet';
 /** Evento do cubing.js (ou id da modalidade) → quebra-cabeça do TwistyPlayer. */
 const PUZZLE: Record<string, string> = {
   '222': '2x2x2', '333': '3x3x3', '333bf': '3x3x3', '333fm': '3x3x3', '333oh': '3x3x3', '333mbf': '3x3x3', '444': '4x4x4', '444bf': '4x4x4',
@@ -14,8 +17,14 @@ export function drawParts(event: string, scramble: string): { puzzle: string; al
   const gen = def?.train ? '333' : typeof def?.gen === 'string' ? def.gen : event;
   return [{ puzzle: PUZZLE[gen] ?? '3x3x3', alg: lines.join(' ') }];
 }
+/** Cubos NxN usam o desenho do app, igual ao do Smart Cube; os outros quebra-cabeças, o do cubing.js. */
+function Part(p: { puzzle: string; alg: string; height: number | string; onFail(): void; view: '2D' | '3D' }) {
+  const n = Number(/^([2-7])x\1x\1$/.exec(p.puzzle)?.[1] ?? 0), state = useMemo(() => (n ? applyN(n, p.alg) : null), [n, p.alg]);
+  if (!state) return <Draw {...p} />;
+  return p.view === '3D' ? <CubeView facelets={state} height={p.height} zoom={false} /> : <CubeNet facelets={state} height={p.height} />;
+}
 /** Um TwistyPlayer, em 2D (planificado) ou 3D (arraste para girar). Import dinâmico, como em services/scrambles.ts: o código com DOM não entra no pacote principal nem no worker. */
-function Draw({ puzzle, alg, height, onFail, view }: { puzzle: string; alg: string; height: number; onFail(): void; view: '2D' | '3D' }) {
+function Draw({ puzzle, alg, height, onFail, view }: { puzzle: string; alg: string; height: number | string; onFail(): void; view: '2D' | '3D' }) {
   const host = useRef<HTMLDivElement>(null);
   // Um elemento novo a cada scramble: trocar as propriedades de um já montado não redesenha.
   useEffect(() => {
@@ -31,9 +40,9 @@ function Draw({ puzzle, alg, height, onFail, view }: { puzzle: string; alg: stri
   return <div ref={host} className="scr-draw" style={{ height }} aria-label="Desenho do scramble" />;
 }
 /** Desenho do estado após o scramble, para qualquer modalidade: 2D por padrão, ou 3D. */
-export function ScrambleDraw({ event, scramble, height = 200, view = '2D' }: { event: string; scramble: string; height?: number; view?: '2D' | '3D' }) {
+export function ScrambleDraw({ event, scramble, height = 200, view = '2D' }: { event: string; scramble: string; height?: number | string; view?: '2D' | '3D' }) {
   const [failed, setFailed] = useState(false), parts = useMemo(() => drawParts(event, scramble), [event, scramble]);
   if (failed) return <p className="sub">Não foi possível desenhar o scramble.</p>;
-  if (parts.length === 1) return <Draw {...parts[0]} view={view} height={height} onFail={() => setFailed(true)} />;
-  return (<div className="scr-draws">{parts.map((p, i) => <Draw key={i} {...p} view={view} height={Math.round(height * 0.7)} onFail={() => setFailed(true)} />)}</div>);
+  if (parts.length === 1) return <Part {...parts[0]} view={view} height={height} onFail={() => setFailed(true)} />;
+  return (<div className="scr-draws">{parts.map((p, i) => <Part key={i} {...p} view={view} height={typeof height === 'number' ? Math.round(height * 0.7) : height} onFail={() => setFailed(true)} />)}</div>);
 }

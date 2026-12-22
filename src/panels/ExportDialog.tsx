@@ -2,13 +2,13 @@ import { useMemo } from 'react';
 import { useApp } from '../store/AppStore';
 import { Dialog } from '../components/Dialog';
 import { CopyButton } from '../components/CopyButton';
-import { metric } from '../lib/result';
+import { useMetric } from '../hooks/useMetric';
 import { sessionCsv, sessionText } from '../lib/share';
 import { download, fileDate, fileName } from '../lib/download';
 import { eventLabel } from '../services/scrambles';
 /** Exporta a sessão atual: texto para colar numa conversa, ou CSV para planilha. */
 export function ExportDialog({ onClose }: { onClose(): void }) {
-  const { session: s } = useApp(), m = metric(s.event), text = useMemo(() => sessionText(s.name, eventLabel(s.event), s.solves, m), [s, m]);
+  const { session: s } = useApp(), m = useMetric(), text = useMemo(() => sessionText(s.name, eventLabel(s.event), s.solves, m), [s, m]);
   const csv = () => download(`cubing-${fileName(`${eventLabel(s.event)}-${s.name}`)}-${fileDate()}.csv`, sessionCsv(s.solves, m), 'text/csv;charset=utf-8');
   return (<Dialog title={`Exportar ${s.name}`} onClose={onClose} footer={<><button className="btn" onClick={csv}>Baixar CSV</button><CopyButton primary label="Copiar texto" text={text} /></>}>
     <p className="sub">Texto para colar no Discord ou no WhatsApp:</p>

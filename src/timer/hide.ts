@@ -1,12 +1,13 @@
 import { BATTLES } from '../lib/features';
 import type { Settings } from '../types';
 /** Partes da tela que podem sumir durante a solve. Os widgets entram como "w:<id>". */
-export const PARTS = [{ id: 'nav', label: 'Menu do topo' }, { id: 'session', label: 'Painel da sessão' }, { id: 'bar', label: BATTLES ? 'Botões Sessão e Widgets, e a faixa da sala' : 'Botões Sessão e Widgets' }, { id: 'scramble', label: 'Scramble' }];
+export const PARTS = [{ id: 'nav', label: 'Menu do topo' }, { id: 'session', label: 'Painel da sessão' }, { id: 'bar', label: BATTLES ? 'Barra do método e dos painéis, e a faixa da sala' : 'Barra do método e dos painéis' }, { id: 'scramble', label: 'Scramble' }];
 /** O que fica à vista por padrão: o menu e o Solve ao vivo (giros e TPS só servem se aparecerem durante a solve). */
 const VISIBLE = new Set(['nav', 'w:live']);
 /** `focus: false` é o ajuste antigo "não esconder os painéis", respeitado enquanto a pessoa não escolher de novo. */
 export function isHidden(set: Pick<Settings, 'hide' | 'focus'>, id: string): boolean {
-  return set.hide?.[id] ?? (set.focus === false ? false : !VISIBLE.has(id));
+  const own = set.hide && Object.values(set.hide), none = !!own?.length && !own.includes(true); // quem escolheu não esconder nada continua assim quando surge um widget novo
+  return set.hide?.[id] ?? (none || set.focus === false ? false : !VISIBLE.has(id));
 }
 export type Preset = 'none' | 'default' | 'focus';
 /** Escolhas prontas. `focus`: só o tempo na tela. */

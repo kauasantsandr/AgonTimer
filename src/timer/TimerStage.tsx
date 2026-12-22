@@ -18,8 +18,15 @@ import { inspects, type Method, type TimeSource } from './mode';
 import { MethodOptions, SourceOptions } from './MethodOptions';
 import { FixScramble } from './FixScramble';
 import type { NewRecord } from '../lib/records';
-const BLOCK = { cube: 'Conecte o Smart Cube em Dispositivos, ou mude o método.', timer: 'Conecte o Smart Timer, ou mude a fonte do tempo para Teclado.', scramble: '' };
-const BLOCK_GAN = 'Conecte o Smart Timer em Dispositivos, ou mude o método para Teclado.';
+import type { useSmartCube } from '../hooks/useSmartCube';
+import { FlagHelp } from '../components/FlagHelp';
+import { Icon } from '../components/Icon';
+import { ao } from '../lib/stats';
+import { CubeView } from '../cube/CubeView';
+import { LiveTps } from './LiveTps';
+import { cubeOnStage } from './smart';
+const BLOCK = { cube: 'Conecte o Smart Cube, ou mude o método.', timer: 'Conecte o Smart Timer, ou mude a fonte do tempo para Teclado.', scramble: '' };
+const BLOCK_GAN = 'Conecte o Smart Timer, ou mude o método para Teclado.';
 const FLAG = { disconnected: 'o cubo desconectou', sync: 'o cubo não confirmou o estado final', invalid: 'o cubo informou um estado impossível', time: '' };
 const VERDICT = { solved: 'Cubo resolvido: sem penalidade.', one: '+2: o cubo terminou a uma rotação de face de resolvido.', far: 'DNF: o cubo terminou a mais de uma rotação de face de resolvido.' };
 /** Guia do scramble no cubo, no modelo do ONCUBE Timer. */
@@ -46,7 +53,7 @@ function status(at: Attempt, gan: boolean, typing: boolean, insp: boolean): stri
   if (cube) {
     if (at.block && at.block !== 'scramble') return why(BLOCK[at.block]);
     // O resultado fica visível até o primeiro giro do próximo scramble.
-    if (c.phase === 'done' && c.judge && c.verdict && !c.note && t.phase === 'scrambling' && t.progress === 0 && t.status === 'ok') return `${VERDICT[c.verdict]} Faça o próximo scramble.`;
+    if (c.phase === 'done' && c.judge && c.verdict && !c.note && t.phase === 'scrambling' && t.progress === 0 && t.status === 'ok' && !t.routing && !t.rerouted) return `${VERDICT[c.verdict]} Faça o próximo scramble.`;
     if (t.phase === 'scrambling') return why(scrambleMsg(t));
     if (t.phase !== 'ready') return why('Aguardando o estado do cubo…');
     if (at.source === 'cube') return 'Scramble conferido: o tempo começa no primeiro giro';
@@ -60,7 +67,16 @@ function status(at: Attempt, gan: boolean, typing: boolean, insp: boolean): stri
   if (gan) return 'Coloque as mãos no Smart Timer';
   return 'Segure e solte espaço, ou a tela, para iniciar';
 }
-export function TimerStage({ at, scr, timer, records }: { at: Attempt; scr: Scr; timer: ReturnType<typeof useSmartTimer>; records: NewRecord[] }) {
+/** Como o tempo é medido nesta sessão. */
+export function MethodBar({ at }: { at: Attempt }) {
+  const a = useApp(), c = at.core, off = !(c.phase === 'idle' || c.phase === 'done') || at.frozen, blur = (e: React.ChangeEvent<HTMLSelectElement>) => e.currentTarget.blur();
+  if (metric(a.session.event).kind !== 'time') return <span className="k">Resultado digitado</span>;
+  return (<div className="method">
+    <select aria-label="Método" title="Método" disabled={off} value={at.method} onChange={(e) => { blur(e); a.setTiming({ method: e.target.value as Method }); }}><MethodOptions event={a.session.event} /></select>
+    {at.method === 'cube' && <label className="k inline"><span className="lg">Tempo por</span><select aria-label="Fonte do tempo" title="Fonte do tempo" disabled={off} value={at.source} onChange={(e) => { blur(e); a.setTiming({ clock: e.target.value as TimeSource }); }}><SourceOptions event={a.session.event} /></select></label>}
+  </div>);
+}
+export function TimerStage({ at, scr, timer, cube, records, solo }: { /** só o cubo, o tempo e o TPS */ solo: boolean; at: Attempt; scr: Scr; timer: ReturnType<typeof useSmartTimer>; cube: ReturnType<typeof useSmartCube>; records: NewRecord[] }) {
   const a = useApp(), c = at.core, solves = a.session.solves, gan = at.source === 'gan';
   const resting = c.phase === 'idle' || c.phase === 'done';
   const m = metric(a.session.event), special = m.kind !== 'time'; // FMC e Multi-Blind: só resultado digitado
@@ -78,43 +94,46 @@ export function TimerStage({ at, scr, timer, records }: { at: Attempt; scr: Scr;
   const shown = (x: Solve) => m.solve(x);
   const idleUi = resting && !at.frozen;
   const pick = (pen: Penalty, label: string) => <button key={label} className="btn" onPointerDown={(e) => e.stopPropagation()} onClick={() => at.resolve(pen)}>{label}</button>;
-  const blur = (e: React.ChangeEvent<HTMLSelectElement>) => e.currentTarget.blur();
+  /** Falta um aparelho: o botão de conectar fica aqui mesmo. */
+  const link = resting && !special && navigator.bluetooth ? (at.block === 'cube' ? { label: 'Conectar Smart Cube', d: cube } : at.block === 'timer' ? { label: 'Conectar Smart Timer', d: timer } : null) : null;
+  const big = !special && cubeOnStage(a.set, a.session.event, cube.status === 'connected');
+  const avgs = m.defs.slice(0, 2).map((d) => [d.label, ao(solves, d.n, m.value, d.mean)] as const).filter(([, v]) => v != null);
   // Leitor de tela: o mostrador muda a cada quadro e não é lido; o resultado gravado é anunciado uma vez.
   const said = recorded ? `Tempo ${shown(recorded)}${recorded.pen === 2 ? ', com +2' : ''}` : '';
-  return (<section className="stage" data-phase={c.phase} aria-label="Timer" {...input}>
+  return (<section className="stage" data-phase={c.phase} data-cube={big || undefined} aria-label="Timer" {...input}>
     <p className="sr-only" aria-live="polite" aria-atomic="true">{said}</p>
     <div className="stage-top" data-free>
       <div className="event">{eventLabel(a.session.event)}{scr.locked && ' · scramble da sala'}{scr.fixed != null && ' · scramble fixo'}</div>
       {m.kind === 'mbf' && !scr.locked ? <p className="k">Multi-Blind: embaralhe os seus cubos e registre a tentativa abaixo.</p> : <ScrambleTrack at={at} scr={scr} />}
       {m.kind !== 'mbf' && <div className="row center quiet" data-off={!idleUi || undefined}>
-        {!scr.locked && <button className="btn" disabled={!scr.hasPrev || scr.loading || !idleUi} onClick={prev} title={`Atalho: ${keyLabel(keymapOf(a.set.keys).prev)}`}>Anterior</button>}
-        <CopyButton text={scr.loading || !scr.scramble ? null : scr.scramble} label="Copiar scramble" />
-        {!scr.locked && <button className="btn" disabled={scr.loading || scr.fixed != null || !idleUi} onClick={next} title={`Atalho: ${keyLabel(keymapOf(a.set.keys).next)}`}>Próximo</button>}
+        {!scr.locked && <button className="btn flat" disabled={!scr.hasPrev || scr.loading || !idleUi} onClick={prev} title={`Atalho: ${keyLabel(keymapOf(a.set.keys).prev)}`}><Icon name="prev" size={16} />Anterior</button>}
+        <CopyButton text={scr.loading || !scr.scramble ? null : scr.scramble} label="Copiar" flat />
+        {!scr.locked && <button className="btn flat" disabled={scr.loading || scr.fixed != null || !idleUi} onClick={next} title={`Atalho: ${keyLabel(keymapOf(a.set.keys).next)}`}>Próximo<Icon name="next" size={16} /></button>}
         {!scr.locked && <FixScramble event={a.session.event} scr={scr} disabled={!idleUi} />}
-        {at.training.phase === 'scrambling' && <button className="btn" onClick={at.training.rebase}>Recomeçar do estado atual</button>}
+        {at.training.phase === 'scrambling' && <button className="btn flat" onClick={at.training.rebase}>Recomeçar do estado atual</button>}
       </div>}
     </div>
     <div className="stage-mid">
+      {big && <div className="stage-cube" data-free><CubeView facelets={cube.facelets} height="100%" zoom={false} gyro /></div>}
       {special ? (m.kind === 'fm' ? <FmForm at={at} /> : <MbfForm at={at} />)
         : typing ? <form onSubmit={submit} className="typed"><input autoFocus aria-label="Tempo" inputMode="decimal" autoComplete="off" placeholder="0.00" value={text} onChange={(e) => setText(e.target.value)} /><button className="btn primary" disabled={parsed == null}>Salvar{parsed != null ? ' ' + fmt(parsed) : ''}</button></form>
         : <TimerDisplay core={c} rest={live} hold={a.eff.hold} insp={insp} inspMs={(a.eff.inspS ?? 15) * 1000} upd={a.eff.upd} />}
       {!special && <p className="status" role="status" data-alert={c.note || c.review === 'flagged' || at.training.status === 'wrong' || (c.verdict && c.verdict !== 'solved' && c.phase === 'done') || undefined}>{status(at, gan, typing, insp)}</p>}
       {records.length > 0 && recorded && resting && <p className="pb" role="status"><b>Novo recorde!</b> {records.map((r) => `${r.label} ${(r.single ? m.single : m.avg)(r.value)} (antes ${(r.single ? m.single : m.avg)(r.prev)})`).join(' · ')}</p>}
+      {link && <button className="btn primary" disabled={link.d.status === 'connecting'} onClick={link.d.connect}>{link.d.status === 'connecting' ? 'Conectando…' : link.label}</button>}
+      {link && (link.d === cube && cube.needsFlag ? <div data-free><FlagHelp compact /></div> : link.d.error && <p className="note">{link.d.error}</p>)}
       {timer.warning && <p className="note">{timer.warning}</p>}
       {c.review === 'flagged' && <div className="row center" data-free>{pick(0, 'Sem penalidade')}{pick(2, '+2')}{pick('DNF', 'DNF')}<button className="btn" onClick={at.discard}>Descartar</button></div>}
       {c.phase === 'inspecting' && <div className="row center"><button className="btn" onPointerDown={(e) => e.stopPropagation()} onClick={at.cancel}>Cancelar (Esc)</button></div>}
-    </div>
-    <div className="stage-low quiet" data-off={!idleUi || undefined} inert={!idleUi}>
-      <div className="row center">{last && <><span className="k">{recorded && !special ? 'Este solve' : `Último: ${shown(last)}`}</span>
+      <div className="stage-low quiet" data-off={!idleUi || undefined} inert={!idleUi}>
+      {avgs.length > 0 && <p className="now-avg">{avgs.map(([l, v]) => <span key={l}>{l} <b>{m.avg(v)}</b></span>)}</p>}
+      <div className="row center">{last && <>{(!recorded || special) && <span className="k">Último: {shown(last)}</span>}
         {!special && <button className="btn" aria-pressed={last.pen === 2} title={`Atalho: ${keyLabel(keymapOf(a.set.keys).plus2)}`} onClick={toggle(2)}>+2</button>}
         <button className="btn" aria-pressed={last.pen === 'DNF'} title={`Atalho: ${keyLabel(keymapOf(a.set.keys).dnf)}`} onClick={toggle('DNF')}>DNF</button>
         <button className="btn" title={`Atalho: ${keyLabel(keymapOf(a.set.keys).remove)}`} onClick={remove}>Excluir</button></>}</div>
       {del && <div data-free><Ask q={del} onClose={() => setDel(null)} /></div>}
-      {!special && <div className="row center">
-        <select aria-label="Método" value={at.method} onChange={(e) => { blur(e); a.setTiming({ method: e.target.value as Method }); }}>
-          <MethodOptions event={a.session.event} /></select>
-        {at.method === 'cube' && <label className="k inline">Fonte do tempo <select aria-label="Fonte do tempo" value={at.source} onChange={(e) => { blur(e); a.setTiming({ clock: e.target.value as TimeSource }); }}><SourceOptions event={a.session.event} /></select></label>}
-      </div>}
+      </div>
     </div>
+    {solo && <LiveTps at={at} className="live-corner" />}
   </section>);
 }
