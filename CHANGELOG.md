@@ -6,13 +6,21 @@ Novas versões entram no topo. Não reescreva entradas de versões já publicada
 
 ## [Não lançado]
 
+## [1.0.0-beta.4] - 2026-12-21
+
 ### Major changes
+- Aparência: cor de destaque (azul, verde, laranja, rosa, roxo), alto contraste e cores do cubo 3D (esquema ocidental ou japonês, ou cada face à mão). O tempo gravado é anunciado para leitores de tela.
+- Atalhos de uma tecla configuráveis em Ajustes (próximo/anterior, +2, DNF, excluir), com aviso de conflito.
+- Cubo 3D com animação dos giros. Fora do 3x3, o desenho do scramble pode ser visto em 3D (botão 2D/3D no widget).
 - Estatísticas novas: evolução por dia ou por semana com média móvel, distribuição dos tempos, calendário de prática com sequência de dias, comparação entre duas sessões da mesma modalidade e meta pessoal (single ou média) com progresso. Os gráficos têm dica ao passar o mouse e versão em tabela.
 - Novas modalidades: FTO (WCA, oficial a partir de 02/01/2027), as não oficiais 2x2 OH, 4x4 OH, Relay 2-3-4 (um scramble e um desenho por cubo), Kilominx, Master Tetraminx, Redi Cube e Baby FTO, e o treino de casos no 3x3 (PLL, OLL, ZBLL e última camada), com o F2L resolvido e a camada de cima sorteada, que também funciona com o Smart Cube. O seletor de modalidade agrupa WCA, não oficiais e treino.
 - Resultado próprio do Fewest Moves e do Multi-Blind. FMC: cole a solução (o app conta os movimentos, com rotação valendo 0 e Rw valendo 1) ou digite só os movimentos; depois de enviar e confirmar, o app confere se a solução resolve (se não resolver ou passar de 80, vale DNF). A tabela mostra Mo3, a média oficial. Multi-Blind: só registra a tentativa, sem scramble do app (cada um embaralha os próprios cubos): resolvidos, tentados (até 999) e o tempo; resultado em pontos, com DNF abaixo de 2 resolvidos ou com pontos negativos, e sem médias. Painel, modais, resumo, gráfico e estatísticas mostram movimentos ou pontos nessas modalidades.
 - Detalhes das médias e do single: na tabela da sessão, o tempo e cada média (Ao5, Ao12, Ao50, Ao100, atual e melhor) abrem um modal. O da média mostra o valor, os solves com scramble (os descartados pela WCA entre parênteses), um gráfico de barras, melhor, pior, média simples e desvio padrão, e copia no estilo do csTimer. O do solve tem rodapé fixo com "Copiar tempo" (tempo e scramble) e, no Smart Cube, "Copiar com reconstrução"; solves sem Smart Cube ganham o desenho do scramble.
 
 ### Minor changes
+- Smart Timer: se o pacote com o tempo final chegar corrompido, o tempo é lido do próprio timer e conferido com a duração do solve, em vez de o solve se perder.
+- Servidor do multiplayer mais protegido: limite de mensagens por segundo (o excesso de chat é descartado), no máximo 32 pessoas por sala e 1000 salas, e códigos de sala com 6 caracteres sorteados de forma segura, sem letras e números que se confundem.
+- Cubo Smart medindo o tempo: se o cubo não mandar o horário do primeiro ou do último giro, o app mostra o tempo medido pela chegada dos giros e pede confirmação, em vez de não gravar nada.
 - O 3x3 Blind aceita o Smart Cube (scramble conferido, giros e penalidade pelo estado final), mas o tempo vem do teclado ou do Smart Timer: o cubo não mede, porque a memorização também conta.
 - Botão "Copiar scramble" ao lado de Anterior e Próximo, também no scramble da sala.
 - O botão "Gráfico" do painel da sessão agora se chama "Estatísticas".
@@ -92,12 +100,12 @@ Primeira versão numerada, que abre a geração 1.0 do CUBING. Ela registra o qu
 - O Smart Cube precisa da flag `enable-experimental-web-platform-features` no Chrome/Edge. O GAN356 i Carry S não informa o MAC pelo System ID (testado no PC e no Android), então o caminho sem flag não vale para ele.
 - Web Bluetooth não existe no Firefox, no Safari nem em navegadores do iOS.
 - Testado em hardware apenas o GAN356 i Carry S e o GAN Smart Timer. No celular, só a conexão do cubo sem a flag foi tentada (no Android, e falhou como esperado); com a flag no celular e o GAN Smart Timer no celular, sem teste.
-- Se o pacote com o tempo final do GAN Smart Timer chegar corrompido, o solve não é gravado; o app só avisa.
-- Se o primeiro ou o último movimento do cubo vier sem horário, o solve é detectado sem tempo e não é gravado.
-- Não implementado: orientação por giroscópio, animação dos giros no 3D, prévia 3D de 4x4+, contas e banco de dados, resultado próprio de Fewest Moves e Multi-Blind, reentrada automática na sala após queda.
-- O servidor multiplayer não limita taxa nem número de membros e aceita qualquer origem.
+- Se o pacote com o tempo final do GAN Smart Timer chegar corrompido, o solve não é gravado; o app só avisa.- A recuperação do tempo final do Smart Timer e o tempo aproximado do Cubo Smart foram testados só com o aparelho simulado; falta teste em hardware.
+- Não implementado: contas e banco de dados, reentrada automática na sala após queda, 3D próprio (ao vivo) para quebra-cabeças além do 3x3.
+- O servidor multiplayer aceita qualquer origem quando `ALLOWED_ORIGINS` está vazio, e o limite de mensagens é por conexão, não por IP.
 
-[Não lançado]: https://github.com/kauasantsandr/Resenha-Timer/compare/v1.0.0-beta.3...HEAD
+[Não lançado]: https://github.com/kauasantsandr/Resenha-Timer/compare/v1.0.0-beta.4...HEAD
+[1.0.0-beta.4]: https://github.com/kauasantsandr/Resenha-Timer/compare/v1.0.0-beta.3...v1.0.0-beta.4
 [1.0.0-beta.3]: https://github.com/kauasantsandr/Resenha-Timer/compare/v1.0.0-beta.2...v1.0.0-beta.3
 [1.0.0-beta.2]: https://github.com/kauasantsandr/Resenha-Timer/compare/v1.0.0-beta.1...v1.0.0-beta.2
 [1.0.0-beta.1]: https://github.com/kauasantsandr/Resenha-Timer/releases/tag/v1.0.0-beta.1
