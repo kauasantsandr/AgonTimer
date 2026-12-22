@@ -93,7 +93,7 @@ export const drive = {
       await fetch('https://www.googleapis.com/generate_204', { mode: 'no-cors', cache: 'no-store', signal: AbortSignal.timeout(2500) });
       if (touched) return false;
       const state = crypto.randomUUID(); sessionStorage.setItem(TRIP, JSON.stringify({ state, at: Date.now() }));
-      location.replace('https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({ client_id: CLIENT!, redirect_uri: location.origin + '/', response_type: 'token', scope: SCOPE, prompt: 'none', login_hint: email, state }));
+      location.replace('https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({ client_id: CLIENT!, redirect_uri: location.origin, /* sem barra no fim: precisa ser idêntico ao cadastrado no Google */ response_type: 'token', scope: SCOPE, prompt: 'none', login_hint: email, state }));
       return true;
     } catch { return false; }
   },
