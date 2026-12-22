@@ -8,7 +8,13 @@ coverage/
 .env
 .env.*
 !.env.example
-.claude/settings.local.json
 
 # Certificados HTTPS de desenvolvimento (scripts/dev-cert.sh)
 .cert/
+
+# Ferramentas de IA: só no computador de quem desenvolve
+.claude/
+CLAUDE.md
+.impeccable/
+.ignore
+docs/handoff.md
