@@ -76,12 +76,12 @@ function Shell() {
         {view === 'dev' && <DevicesView cube={cube} timer={smart} cable={cable} training={at.training} />}
       </main>}
     {cfg && <SettingsDialog sync={sync} onClose={() => setCfg(false)} />}
-    {a.trash && <Undo key={'session' in a.trash ? a.trash.session.id : a.trash.solve.id} label={'session' in a.trash ? `Sessão "${a.trash.session.name}" excluída` : `Solve ${metric(a.sessions.find((s) => s.id === (a.trash as { sid: string }).sid)?.event ?? a.session.event).solve(a.trash.solve)} excluído`} onUndo={a.restore} onClose={a.dropTrash} />}
+    {a.trash && ('all' in a.trash ? <Undo key="all" ms={60000} label="Solves excluídos" onUndo={a.restore} onClose={a.dropTrash} /> : <Undo key={'session' in a.trash ? a.trash.session.id : a.trash.solve.id} label={'session' in a.trash ? `Sessão "${a.trash.session.name}" excluída` : `Solve ${metric(a.sessions.find((s) => s.id === (a.trash as { sid: string }).sid)?.event ?? a.session.event).solve(a.trash.solve)} excluído`} onUndo={a.restore} onClose={a.dropTrash} />)}
   </>);
 }
-function Undo({ label, onUndo, onClose }: { label: string; onUndo(): void; onClose(): void }) {
+function Undo({ label, ms = 12000, onUndo, onClose }: { label: string; ms?: number; onUndo(): void; onClose(): void }) {
   const close = useRef(onClose); close.current = onClose;
-  useEffect(() => { const t = setTimeout(() => close.current(), 12000); return () => clearTimeout(t); }, []);
+  useEffect(() => { const t = setTimeout(() => close.current(), ms); return () => clearTimeout(t); }, []);
   return <div className="toast" role="status"><span>{label}</span><button className="btn" onClick={onUndo}>Desfazer</button><button className="icon" aria-label="Dispensar" onClick={onClose}>✕</button></div>;
 }
 export default function App() { return <AppProvider><Shell /></AppProvider>; }

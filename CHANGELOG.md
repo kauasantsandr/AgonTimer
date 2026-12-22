@@ -6,6 +6,9 @@ Novas versões entram no topo. Não reescreva entradas de versões já publicada
 
 ## [Não lançado]
 
+### Major changes
+- Zona de risco em Ajustes, Dados: excluir todos os solves (dá para desfazer por 1 minuto) e resetar o AgonTimer inteiro neste navegador. As duas pedem uma palavra digitada e oferecem o backup antes. Para quem sincroniza, um alerta avisa que os solves somem também dos outros aparelhos.
+
 ## [1.0.0] - 2026-12-22
 
 Primeira versão estável do AgonTimer.

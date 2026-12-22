@@ -8,15 +8,18 @@ import { mergeImport, type Incoming } from '../lib/backup';
 import { EVENTS } from '../services/scrambles';
 import { isDuplicate } from '../lib/dedupe';
 import { KEY, openStore, uid, type Data } from './persistence';
+import { clearSolves, restoreSolves, wipeStorage } from './wipe';
+import { bgImage } from '../lib/bgImage';
 import { defaultServerUrl, migrateServerUrl } from '../lib/serverUrl';
 const DEF: Data = { sessions: [{ id: 's1', name: 'Sessão 1', event: '333', solves: [] }], cur: 's1',
   set: { theme: 'dark', insp: false, hold: 300, name: 'Cubista', serverUrl: defaultServerUrl(import.meta.env.VITE_SERVER_URL, window.location.hostname) } };
-export type Trash = { solve: Solve; sid: string } | { session: Session };
+export type Trash = { solve: Solve; sid: string } | { session: Session } | { /** exclusão de todos os solves: as sessões como eram */ all: Session[] };
 interface Ctx extends Data {
   session: Session; /** ajustes que valem na sessão atual: os globais com as trocas dela */ eff: Settings; /** última exclusão, que pode ser desfeita */ trash: Trash | null;
   /** Retorna o id gravado, ou null se for duplicado (evento repetido do dispositivo) ou se o tempo for inválido. `sid`: sessão de destino (padrão: a atual). */
   addSolve(t: number, pen: Penalty, scr: string, extra?: { src?: Source; mv?: string; f0?: string; sid?: string; fm?: number; sol?: string; mb?: [number, number]; /** scramble fixo: repetir o scramble não indica evento duplicado */ repeat?: boolean }): string | null;
   patchSolve(id: string, p: Partial<Solve>): void; removeSolve(id: string): void; restore(): void; dropTrash(): void;
+  /** Esvazia todas as sessões; `restore` desfaz. */ removeAllSolves(): void; /** Apaga tudo deste navegador e recarrega a página. Não tem volta. */ resetAll(): Promise<void>;
   /** Método e fonte do tempo da sessão atual. */ setTiming(p: Pick<Session, 'method' | 'clock'>): void;
   newSession(name: string, event: string): void; renameSession(name: string): void; selectSession(id: string): void; removeSession(id: string): void;
   /** Vai para a sessão da modalidade, sem misturar modalidades numa mesma sessão; cria uma se não houver. */ goToEvent(event: string): void;
@@ -42,7 +45,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (renameLegacySessions(store.get().sessions) !== store.get().sessions) commit((x) => ({ ...x, sessions: renameLegacySessions(x.sessions) }));
   }, [store]); // eslint-disable-line
   useEffect(() => { // outra aba gravou
-    const on = (e: StorageEvent) => { if (e.key === KEY && e.newValue) setD(store.sync()); };
+    const on = (e: StorageEvent) => { if (e.key !== KEY) return; if (e.newValue) return setD(store.sync()); store.close(); location.reload(); /* o app foi resetado em outra aba */ };
     addEventListener('storage', on); return () => removeEventListener('storage', on);
   }, [store]);
   const recent = useRef<Solve[]>([]);
@@ -69,12 +72,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
     },
     restore: () => {
       if (!trash) return;
-      if ('session' in trash) { const x = { ...trash.session, id: 's' + uid() }; commit((p) => ({ ...p, sessions: [...p.sessions, x], cur: x.id })); } // id novo: o antigo segue marcado como excluído
+      if ('all' in trash) commit((p) => restoreSolves(p, trash.all, uid));
+      else if ('session' in trash) { const x = { ...trash.session, id: 's' + uid() }; commit((p) => ({ ...p, sessions: [...p.sessions, x], cur: x.id })); } // id novo: o antigo segue marcado como excluído
       else { const { sid } = trash, solve = { ...trash.solve, m: Date.now() }; store.own(solve.id); // editado depois da exclusão: volta também nos outros aparelhos
          patchSession((s) => ({ ...s, solves: [...s.solves.filter((x) => x.id !== solve.id), solve].sort((a, b) => a.ts - b.ts) }), store.get().sessions.some((s) => s.id === sid) ? sid : undefined); }
       setTrash(null);
     },
     dropTrash: () => setTrash(null),
+    removeAllSolves: () => {
+      let old: Session[] = []; commit((p) => { old = p.sessions; return clearSolves(p); });
+      for (const s of old) for (const x of s.solves) store.disown(x.id); recent.current = []; setTrash({ all: old });
+    },
+    resetAll: async () => {
+      store.close(); await bgImage.clear().catch(() => { /* sem IndexedDB não há imagem */ });
+      wipeStorage(sessionStorage, localStorage); location.reload();
+    },
     newSession: (name, event) => commit((p) => addSession(p, name, event)),
     renameSession: (name) => patchSession((s) => ({ ...s, name, m: Date.now() })),
     setTiming: (p) => patchSession((s) => ({ ...s, ...p })),

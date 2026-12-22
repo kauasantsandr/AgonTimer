@@ -28,7 +28,7 @@ export function mergeMissing(stored: Data, local: Data, keep: (s: Solve) => bool
  * não sobre a cópia em memória da aba, então uma aba não desfaz o que a outra gravou. A sessão selecionada é de cada aba.
  */
 export function openStore(storage: Storage_, def: Data, now: () => number = Date.now) {
-  const own = new Map<string, number>(); let unsaved = false; // unsaved: a última gravação falhou (ex.: cota)
+  const own = new Map<string, number>(); let closed = false, unsaved = false; // unsaved: a última gravação falhou (ex.: cota)
   const keep = (s: Solve) => unsaved || now() - (own.get(s.id) ?? -Infinity) < OWN_MS;
   const read = (): Data | null => {
     const raw = storage.getItem(KEY); if (!raw) return null;
@@ -38,7 +38,7 @@ export function openStore(storage: Storage_, def: Data, now: () => number = Date
       return withCur(d, d.cur);
     } catch { try { if (!storage.getItem(BACKUP_KEY)) storage.setItem(BACKUP_KEY, raw); } catch { /* cota */ } return null; }
   };
-  const write = (d: Data) => { try { storage.setItem(KEY, JSON.stringify(d)); unsaved = false; } catch { unsaved = true; } };
+  const write = (d: Data) => { if (closed) return; try { storage.setItem(KEY, JSON.stringify(d)); unsaved = false; } catch { unsaved = true; } };
   const migrateV1 = (): Data | null => { // dados do protótipo
     try {
       const v1 = storage.getItem('cubing.v1'); if (!v1) return null; const o = JSON.parse(v1);
@@ -54,6 +54,7 @@ export function openStore(storage: Storage_, def: Data, now: () => number = Date
     commit(f: (d: Data) => Data): Data { data = f(withCur(latest().next, data.cur)); write(data); return data; },
     /** Outra aba gravou: adota o estado dela e recoloca um solve recém-criado aqui que ela não tenha visto. */
     sync(): Data { const { stored, next } = latest(); data = withCur(next, data.cur); if (stored && next !== stored) write(data); return data; },
+    /** Os dados foram apagados (reset): esta aba não grava mais nada até recarregar. */ close: () => { closed = true; },
     own: (id: string) => { own.set(id, now()); }, disown: (id: string) => { own.delete(id); },
   };
 }

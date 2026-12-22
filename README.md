@@ -83,7 +83,8 @@ As solves ficam no seu navegador, sem conta. Em Ajustes, Dados, você pode:
 
 - baixar um backup e restaurá-lo depois;
 - importar do csTimer, do UkraTimer e do CubeDesk, sem apagar o que já existe;
-- salvar o backup no seu Google Drive e sincronizar as sessões entre aparelhos.
+- salvar o backup no seu Google Drive e sincronizar as sessões entre aparelhos;
+- excluir todas as solves ou resetar o timer inteiro, com confirmação digitada.
 
 A imagem de fundo fica só no aparelho e não entra no backup. Veja também a [Política de Privacidade](https://agontimer.vercel.app/privacidade.html) e os [Termos de Serviço](https://agontimer.vercel.app/termos.html).
 
