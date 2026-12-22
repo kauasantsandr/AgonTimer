@@ -1,36 +1,43 @@
 # AgonTimer
 
-Timer de speedcubing no navegador, com suporte a Smart Cube e Smart Timer da GAN. Gratuito, sem cadastro e em português.
+Timer de speedcubing no navegador, feito para quem usa Smart Cube e bom para quem não usa. Gratuito, sem cadastro, sem anúncios e em português.
 
 **[Abrir o AgonTimer](https://agontimer.vercel.app)** · [Novidades](CHANGELOG.md) · [Relatar um problema](https://github.com/kauasantsandr/AgonTimer/issues)
 
-![Tela do timer, com a sessão à esquerda, o tempo no centro e os widgets à direita](docs/img/timer.png)
+![AgonTimer no computador: sessão à esquerda, Smart Cube conectado e tempo no centro, widgets à direita](docs/img/timer.png)
 
-> Versão candidata à 1.0. Se algo falhar, [avise](https://github.com/kauasantsandr/AgonTimer/issues).
+![AgonTimer no celular: timer com o cubo ao vivo, reconstrução da solve, penalidades por gesto e histórico](docs/img/celular.png)
 
-## O que ele faz
+> Se algo falhar, [avise](https://github.com/kauasantsandr/AgonTimer/issues).
 
-**Timer**
-- Cinco formas de medir, escolhidas por sessão: cronômetro (teclado ou toque), tempo digitado, Smart Timer, timer com cabo P2 ou Smart Cube.
-- Scrambles oficiais (random-state) das modalidades da WCA, além de modalidades não oficiais e treino de casos do 3x3. No Multi-Blind, só a tentativa é registrada.
+## Destaques
+
+**Ele entende a sua solve.** Com um Smart Cube, cada solve vira uma reconstrução CFOP: tempo, reconhecimento, giros e TPS de cada fase, os casos de OLL e PLL, e a cruz que você fez ao lado da melhor possível. Ele também reconhece **XCross, pseudo slotting, multi slotting e keyhole**. Dá para rever em replay e compartilhar em GIF.
+
+**Errou o scramble? Ele conserta.** O cubo acompanha o embaralhamento giro a giro e mostra o que desfazer. Se você se perder, ele calcula outro caminho a partir de onde o cubo está, até o mesmo scramble.
+
+**O cubo decide a penalidade.** Ao parar, o AgonTimer confere o estado final: resolvido, +2 ou DNF. E o próprio cubo pode ser o cronômetro, do primeiro giro até resolver.
+
+**Cubo 3D ao vivo no centro da tela.** Com giros e TPS em tempo real, e seguindo a sua mão nos cubos com giroscópio.
+
+**Treino conferido pelo cubo.** Na página Treinar, você pratica OLL e PLL no cubo físico, e ele diz se o caso foi resolvido.
+
+**Um celular na mão, sem botões no caminho.** Deslize para trocar o scramble, dar +2 ou DNF e abrir os painéis. Você escolhe o que cada gesto faz, e a tela não apaga no meio da solve.
+
+**Cada sessão do seu jeito.** Método, fonte do tempo, inspeção, médias e o que some da tela podem ser diferentes em cada sessão.
+
+**Seus dados são seus.** Tudo fica no navegador, com backup e sincronização opcionais pelo seu próprio Google Drive.
+
+## E o que se espera de um bom timer
+
+- Scrambles oficiais (random-state) das modalidades da WCA, mais modalidades não oficiais, relays e treino de casos do 3x3. No Multi-Blind, só a tentativa é registrada.
+- Cinco formas de medir: cronômetro (teclado ou toque), tempo digitado, Smart Timer, timer com cabo P2 e Smart Cube.
 - Inspeção opcional, com aviso por voz ou bipe.
-- Você escolhe o que some da tela durante a solve.
-
-**Smart Cube**
-- Acompanha o scramble giro a giro e mostra o que desfazer quando você erra.
-- Cubo 3D ao vivo, com giros e TPS em tempo real. Nos cubos com giroscópio, ele segue a sua mão.
-- Penalidade definida pelo estado final do cubo.
-- Reconstrução CFOP de cada solve: tempo, reconhecimento e TPS por fase, casos de OLL e PLL, replay e GIF para compartilhar.
-- Página Treinar, com casos de OLL e PLL conferidos pelo próprio cubo.
-
-**Estatísticas**
 - Médias de Mo3 a Ao10000, recordes, evolução, distribuição, calendário de prática, metas e comparação entre sessões.
+- Previsão da próxima média: o melhor caso, o pior e o tempo que bate o recorde.
 - Histórico com tags, comentários, filtros e exportação em texto ou CSV.
-
-**Do seu jeito**
-- Temas, cores, fontes, imagem de fundo, modelos de cubo e posição dos painéis.
-- Widgets que você liga, desliga e reordena.
-- Atalhos configuráveis.
+- Temas, cores, fontes, imagem de fundo, modelos de cubo, posição dos painéis e widgets que você liga, desliga e reordena.
+- Funciona sem internet depois da primeira visita e pode ser instalado como aplicativo.
 
 ## Como usar
 
@@ -38,21 +45,20 @@ Timer de speedcubing no navegador, com suporte a Smart Cube e Smart Timer da GAN
 2. Faça o scramble que aparece no topo.
 3. Segure e solte a barra de espaço, ou a tela, para iniciar. Qualquer tecla, ou um toque, para o tempo.
 
-| Tecla | O que faz |
-|---|---|
-| `Espaço` | Inicia, ao segurar e soltar |
-| `Esc` | Cancela a tentativa |
-| `N` / `B` | Próximo scramble / anterior |
-| `P` / `D` | Marca +2 / DNF na última solve |
-| `Delete` | Exclui a última solve, com confirmação |
+| No computador | No celular | O que faz |
+|---|---|---|
+| `N` | Deslizar para a esquerda | Próximo scramble |
+| `B` | Deslizar para a direita | Scramble anterior |
+| `P` / `D` | Deslizar para baixo | +2 / DNF na última solve |
+| `Delete` | Deslizar para baixo | Exclui a última solve |
+| | Deslizar para cima | Abre os widgets |
+| `Esc` | | Cancela a tentativa |
 
-As teclas de letra e o `Delete` podem ser trocados em Ajustes, Atalhos. O site também pode ser instalado como aplicativo e funciona sem internet depois da primeira visita.
+Tudo isso, menos o `Esc`, pode ser trocado em Ajustes, Atalhos e gestos.
 
-## Smart Cube e Smart Timer
+## Aparelhos
 
-A conexão usa Web Bluetooth, disponível no Chrome e no Edge. Firefox, Safari e os navegadores do iPhone e do iPad não têm esse recurso.
-
-Alguns cubos, como o GAN356 i Carry S, precisam de uma opção experimental do navegador ligada. Quando for o caso, o AgonTimer mostra o passo a passo.
+Os aparelhos sem fio usam Web Bluetooth, disponível no Chrome e no Edge, no computador e no Android. Firefox, Safari e os navegadores do iPhone e do iPad não têm esse recurso.
 
 | Aparelho | Situação |
 |---|---|
@@ -61,8 +67,13 @@ Alguns cubos, como o GAN356 i Carry S, precisam de uma opção experimental do n
 | GAN16 ui Max | Testado |
 | GAN Smart Timer | Testado |
 | GAN Halo Smart Timer | Testado |
-| Timers com cabo P2, padrão Stackmat (Speed Stacks e compatíveis) | Leitura conferida com sinal simulado, ainda sem teste com o aparelho |
 | GAN356 i Carry, i 3 e i Carry 2 | Previstos pela biblioteca, ainda sem teste com o aparelho |
+| QiYi Smart Timer e adaptador QiYi | Conferidos com aparelho simulado, ainda sem teste com o real |
+| Timers com cabo P2, padrão Stackmat (Speed Stacks, QiYi Timer e compatíveis) | Conferidos com sinal simulado, ainda sem teste com o real |
+| Timer da MoYu com cabo | Conferido com sinal simulado, ainda sem teste com o real |
+
+- Alguns cubos, como o GAN356 i Carry S, precisam de uma opção experimental do navegador. Quando for o caso, o AgonTimer mostra o passo a passo.
+- Os timers com cabo entram pela entrada de microfone. Em celulares e notebooks com uma entrada só, costuma ser preciso um adaptador USB com entrada de microfone.
 
 Tem um aparelho sem teste? [Conte como foi](https://github.com/kauasantsandr/AgonTimer/issues).
 
@@ -78,12 +89,12 @@ A imagem de fundo fica só no aparelho e não entra no backup. Veja também a [P
 
 ## O que ainda falta
 
-- Smart Cubes de outras marcas.
+- Smart Cubes de outras marcas e o timer da MoYu com Bluetooth.
 - Online Battle: as salas existem no código, mas estão fora do site até terem um servidor publicado.
 
 ## Para desenvolvedores
 
-Feito com React, TypeScript, Vite e Three.js. Os scrambles vêm do [cubing.js](https://js.cubing.net/cubing/), e o Bluetooth, do [gan-web-bluetooth](https://github.com/afedotov/gan-web-bluetooth).
+Feito com React, TypeScript, Vite e Three.js. Os scrambles vêm do [cubing.js](https://js.cubing.net/cubing/), e o Bluetooth da GAN, do [gan-web-bluetooth](https://github.com/afedotov/gan-web-bluetooth). Os protocolos dos timers da QiYi, da MoYu e do padrão Stackmat foram entendidos com a ajuda do [csTimer](https://github.com/cs0x7f/cstimer), do [stackmat](https://github.com/stilesdev/stackmat) e do [StackmatTimer](https://github.com/PaddyCo/StackmatTimer).
 
 Com o Node.js 22.12 ou mais recente:
 

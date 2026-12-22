@@ -6,23 +6,35 @@ Novas versões entram no topo. Não reescreva entradas de versões já publicada
 
 ## [Não lançado]
 
+## [1.0.0] - 2026-12-22
+
+Primeira versão estável do AgonTimer.
+
 ### Major changes
+- QiYi Smart Timer e adaptador QiYi por Bluetooth, no mesmo botão do timer da GAN e sem precisar de opção experimental. Ainda sem teste com o aparelho real.
+- Timer da MoYu, que é por cabo: reconhecido sozinho no método Timer com cabo (P2). Ainda sem teste com o aparelho real.
 - Timers com cabo P2 no padrão Stackmat, pela entrada de microfone: método próprio e também fonte do tempo do Smart Cube. Ainda sem teste com o aparelho real.
-- Gestos no Timer pelo celular, configuráveis em Ajustes, Atalhos e gestos. Por padrão: para a direita, próximo scramble; para a esquerda, o anterior; para baixo, penalidades (no Smart Cube, exclusão); para cima, os widgets.
+- Gestos no Timer pelo celular, configuráveis em Ajustes, Atalhos e gestos. Por padrão: para a esquerda, próximo scramble; para a direita, o anterior; para baixo, penalidades (no Smart Cube, exclusão); para cima, os widgets.
 
 ### Minor changes
 - No celular, +2, DNF e Excluir saem da tela e ficam no gesto, e Copiar vira só o ícone de prancheta. O cubo 3D do centro não gira mais com o dedo, para o gesto valer por cima dele.
+- No celular, segurar o dedo não seleciona mais os textos da tela, só o scramble.
 - Voltar o scramble agora vai só um para trás, por gesto, tecla ou botão.
 - No celular, o desenho do scramble fica sempre no rodapé, à direita, com Ao5, Ao12 e Ao100 à esquerda.
 - O método e a fonte do tempo "Teclado" voltam a se chamar "Cronômetro": também funcionam por toque.
 - Smart Cube: sem escolha feita, quem mede é o próprio cubo, do primeiro giro até resolver. Antes era o teclado.
-- Seletores de método e de fonte do tempo menores, numa linha só, no computador e no celular.
+- Seletores de método e de fonte do tempo menores e numa linha só. No computador, eles ficam no cabeçalho, e o scramble sobe.
 - A tela não apaga mais sozinha no Timer e no Treinar.
 - No celular, TPS e giros durante a solve ficam pequenos, embaixo do tempo.
 - GAN16 ui Max testado com o aparelho.
 - Reconstrução: reconhece XCross (e XXCross em diante), pseudo slotting, multi slotting e keyhole. O nome aparece na fase em que a técnica foi usada, no texto para copiar e no GIF.
 - No celular, a tabela da reconstrução cabe na tela.
 - Novo endereço: https://agontimer.vercel.app.
+
+### Known Issues
+- Timers com cabo P2 (Stackmat e MoYu) e os da QiYi por Bluetooth foram testados só com sinal e aparelho simulados. Falta validar com os aparelhos.
+- O timer da MoYu com Bluetooth ainda não é reconhecido.
+- Em telas de até cerca de 1536 px, com a sessão e os widgets abertos do mesmo lado, o tempo fica um pouco fora do centro, por falta de espaço.
 
 ## [1.0.0-rc.1] - 2026-12-22
 
@@ -203,7 +215,8 @@ Primeira versão numerada, que abre a geração 1.0 do AgonTimer. Ela registra o
 - Não implementado: contas e banco de dados, reentrada automática na sala após queda, 3D próprio (ao vivo) para quebra-cabeças além do 3x3.
 - O servidor multiplayer aceita qualquer origem quando `ALLOWED_ORIGINS` está vazio, e o limite de mensagens é por conexão, não por IP.
 
-[Não lançado]: https://github.com/kauasantsandr/AgonTimer/compare/v1.0.0-rc.1...HEAD
+[Não lançado]: https://github.com/kauasantsandr/AgonTimer/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/kauasantsandr/AgonTimer/compare/v1.0.0-rc.1...v1.0.0
 [1.0.0-rc.1]: https://github.com/kauasantsandr/AgonTimer/compare/v1.0.0-beta.7...v1.0.0-rc.1
 [1.0.0-beta.7]: https://github.com/kauasantsandr/AgonTimer/compare/v1.0.0-beta.6...v1.0.0-beta.7
 [1.0.0-beta.6]: https://github.com/kauasantsandr/AgonTimer/compare/v1.0.0-beta.5...v1.0.0-beta.6
