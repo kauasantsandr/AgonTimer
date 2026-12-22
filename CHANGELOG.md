@@ -6,6 +6,8 @@ Novas versões entram no topo. Não reescreva entradas de versões já publicada
 
 ## [Não lançado]
 
+## [1.0.0-beta.7] - 2026-12-22
+
 ### Major changes
 - Animações na tela toda: troca de página, janelas, cartões, menus, resultado e a entrada e saída da solve com Smart Cube. Os giros do cubo 3D ficam contínuos, um emendando no outro. Em Ajustes, Aparência, elas podem ser suaves, rápidas ou desligadas.
 - Durante a solve com um Smart Cube sem giroscópio, o cubo na tela reconhece onde a cruz foi feita e vira essa face para baixo. Com giroscópio, ele segue a mão, agora com o movimento suavizado, e há um botão para calibrar no próprio timer.
@@ -29,6 +31,9 @@ Novas versões entram no topo. Não reescreva entradas de versões já publicada
 - Embaixo do tempo, os botões de penalidade ficam em cima e as médias atuais, uma embaixo da outra.
 - Widgets novos: Próxima média, Evolução, Distribuição, Meta, Hoje, Cruz ótima e Fases do CFOP.
 - O botão de conectar o Smart Cube ou o Smart Timer aparece no próprio timer quando falta o aparelho, e as médias atuais ficam embaixo do tempo.
+
+### Known Issues
+- Cubo no centro, tela da solve, cruz automática, giroscópio suavizado e página Treinar foram testados só com um cubo simulado. Falta validar com o aparelho.
 
 ## [1.0.0-beta.6] - 2026-12-22
 
@@ -161,7 +166,8 @@ Primeira versão numerada, que abre a geração 1.0 do CUBING. Ela registra o qu
 - Não implementado: contas e banco de dados, reentrada automática na sala após queda, 3D próprio (ao vivo) para quebra-cabeças além do 3x3.
 - O servidor multiplayer aceita qualquer origem quando `ALLOWED_ORIGINS` está vazio, e o limite de mensagens é por conexão, não por IP.
 
-[Não lançado]: https://github.com/kauasantsandr/AgonTimer/compare/v1.0.0-beta.6...HEAD
+[Não lançado]: https://github.com/kauasantsandr/AgonTimer/compare/v1.0.0-beta.7...HEAD
+[1.0.0-beta.7]: https://github.com/kauasantsandr/AgonTimer/compare/v1.0.0-beta.6...v1.0.0-beta.7
 [1.0.0-beta.6]: https://github.com/kauasantsandr/AgonTimer/compare/v1.0.0-beta.5...v1.0.0-beta.6
 [1.0.0-beta.5]: https://github.com/kauasantsandr/AgonTimer/compare/v1.0.0-beta.4...v1.0.0-beta.5
 [1.0.0-beta.4]: https://github.com/kauasantsandr/AgonTimer/compare/v1.0.0-beta.3...v1.0.0-beta.4
