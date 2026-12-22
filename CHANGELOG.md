@@ -6,9 +6,13 @@ Novas versões entram no topo. Não reescreva entradas de versões já publicada
 
 ## [Não lançado]
 
+## [1.0.0-rc.1] - 2026-12-22
+
+Candidata à versão 1.0: daqui até ela, a prioridade são correções e a validação com os aparelhos.
+
 ### Major changes
 - Layout equilibrado: por padrão, a sessão fica de um lado e os widgets do outro, com o tempo no centro da tela, mesmo com um deles escondido. Em Ajustes, Aparência, dá para centralizar no espaço entre os painéis.
-- O painel da sessão também pode ficar em cima ou embaixo, menor e resumido: sessão, três médias e os últimos 5 solves.
+- O painel da sessão também pode ficar em cima ou embaixo, menor e resumido: sessão, três médias e os últimos 5 solves. Ele acompanha o centro da tela, e na mesma faixa dos widgets o conjunto fica centralizado.
 
 ### Minor changes
 - Alinhamento dos widgets: no topo, no centro ou no rodapé (à esquerda, no centro ou à direita, quando estão em fileira), com largura própria quando ficam de lado.
@@ -16,6 +20,10 @@ Novas versões entram no topo. Não reescreva entradas de versões já publicada
 - Histórico: com 10.000 solves ou mais, o número da solve não fica mais por baixo do tempo.
 - Licença MIT: o código pode ser usado, modificado e distribuído livremente, mantendo o aviso de autoria.
 - Tela do timer mais limpa: as instruções de rotina saem da tela e continuam para leitores de tela. Só aparece o que pede atenção.
+
+### Known Issues
+- Cubo no centro, tela da solve, cruz automática, giroscópio suavizado e página Treinar foram testados só com um cubo simulado. Falta validar com o aparelho.
+- Em telas de até cerca de 1536 px, com a sessão e os widgets abertos do mesmo lado, o tempo fica um pouco fora do centro, por falta de espaço. Em janelas de cerca de 1024 px, isso também acontece com a sessão embaixo ou em cima e os widgets de lado.
 
 ## [1.0.0-beta.7] - 2026-12-22
 
@@ -177,7 +185,8 @@ Primeira versão numerada, que abre a geração 1.0 do AgonTimer. Ela registra o
 - Não implementado: contas e banco de dados, reentrada automática na sala após queda, 3D próprio (ao vivo) para quebra-cabeças além do 3x3.
 - O servidor multiplayer aceita qualquer origem quando `ALLOWED_ORIGINS` está vazio, e o limite de mensagens é por conexão, não por IP.
 
-[Não lançado]: https://github.com/kauasantsandr/AgonTimer/compare/v1.0.0-beta.7...HEAD
+[Não lançado]: https://github.com/kauasantsandr/AgonTimer/compare/v1.0.0-rc.1...HEAD
+[1.0.0-rc.1]: https://github.com/kauasantsandr/AgonTimer/compare/v1.0.0-beta.7...v1.0.0-rc.1
 [1.0.0-beta.7]: https://github.com/kauasantsandr/AgonTimer/compare/v1.0.0-beta.6...v1.0.0-beta.7
 [1.0.0-beta.6]: https://github.com/kauasantsandr/AgonTimer/compare/v1.0.0-beta.5...v1.0.0-beta.6
 [1.0.0-beta.5]: https://github.com/kauasantsandr/AgonTimer/compare/v1.0.0-beta.4...v1.0.0-beta.5

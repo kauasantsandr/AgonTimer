@@ -6,7 +6,7 @@ Timer de speedcubing no navegador, com suporte a Smart Cube e Smart Timer da GAN
 
 ![Tela do timer, com a sessão à esquerda, o tempo no centro e os widgets à direita](docs/img/timer.png)
 
-> O projeto está em beta, a caminho da versão 1.0.
+> Versão candidata à 1.0. Se algo falhar, [avise](https://github.com/kauasantsandr/AgonTimer/issues).
 
 ## O que ele faz
 
