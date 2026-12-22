@@ -1,7 +1,7 @@
 /**
  * Google Drive da própria pessoa, direto do navegador: não há servidor nosso no caminho.
  * Permissão `drive.file`: o app só enxerga os arquivos que ele mesmo criou.
- * Precisa de VITE_GOOGLE_CLIENT_ID (variável do deploy, ver README). Sem ela, a opção não aparece.
+ * Precisa de VITE_GOOGLE_CLIENT_ID (variável do deploy, ver docs/desenvolvimento.md). Sem ela, a opção não aparece.
  *
  * O acesso do Google vale cerca de 1 hora, e renová-lo sem clique exige sair da página e voltar. Isso só é feito logo ao abrir (`renewOnOpen`),
  * antes de a pessoa mexer em algo: no meio do uso, derrubaria o Bluetooth e a solve. Depois disso, a renovação é por um clique.

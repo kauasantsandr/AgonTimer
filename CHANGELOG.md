@@ -1,10 +1,18 @@
 # Changelog
 
-Todas as mudanças relevantes do CUBING ficam registradas aqui. O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o projeto usa [Semantic Versioning](https://semver.org/lang/pt-BR/). A política está em `docs/versionamento.md`.
+Todas as mudanças relevantes do AgonTimer ficam registradas aqui. O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o projeto usa [Semantic Versioning](https://semver.org/lang/pt-BR/). A política está em `docs/versionamento.md`.
 
 Novas versões entram no topo. Não reescreva entradas de versões já publicadas.
 
 ## [Não lançado]
+
+### Major changes
+- Layout equilibrado: por padrão, a sessão fica de um lado e os widgets do outro, com o tempo no meio. Em Ajustes, Aparência, dá para escolher se o centro é o espaço entre os painéis ou a janela.
+- O painel da sessão também pode ficar em cima ou embaixo, menor e resumido: sessão, três médias e os últimos 5 solves.
+
+### Minor changes
+- Alinhamento dos widgets: no topo, no centro ou no rodapé (à esquerda, no centro ou à direita, quando estão em fileira), com largura própria quando ficam de lado.
+- Tela do timer mais limpa: as instruções de rotina saem da tela e continuam para leitores de tela. Só aparece o que pede atenção.
 
 ## [1.0.0-beta.7] - 2026-12-22
 
@@ -48,9 +56,9 @@ Novas versões entram no topo. Não reescreva entradas de versões já publicada
 ### Major changes
 - Ajustes em janela, dividida em seções como no csTimer: Timer, Durante a solve, Aparência, Atalhos, Dados, Perfil e salas, e Aplicativo. Cada ajuste do timer pode valer para todas as sessões (Global) ou só para a atual (Sessão), inclusive o método e a fonte do tempo.
 - Escolha do que esconder durante a solve, parte por parte e widget por widget, com três opções prontas (Nada, Padrão e Modo foco, só com o tempo). No padrão, o widget Solve ao vivo agora continua na tela, então dá para ver giros e TPS em tempo real. O tempo correndo pode aparecer em centésimos, décimos, segundos ou ficar escondido.
-- Backup e importação: baixe todas as sessões e ajustes num arquivo, e importe do CUBING, do csTimer ou do CubeDesk. Você confere as sessões e modalidades antes; nada é apagado e solves repetidos não entram de novo. O backup também pode ser salvo no Google Drive de cada pessoa e restaurado de lá, direto do navegador, quando o site tem o acesso do Google configurado.
+- Backup e importação: baixe todas as sessões e ajustes num arquivo, e importe do AgonTimer, do csTimer ou do CubeDesk. Você confere as sessões e modalidades antes; nada é apagado e solves repetidos não entram de novo. O backup também pode ser salvo no Google Drive de cada pessoa e restaurado de lá, direto do navegador, quando o site tem o acesso do Google configurado.
 - Sincronização automática entre aparelhos pelo Google Drive de cada pessoa: as sessões são buscadas ao abrir e enviadas depois de cada solve. Solves dos dois lados são juntados, e edições e exclusões também passam de um aparelho para o outro.
-- Aplicativo: o CUBING pode ser instalado no computador e no celular, e o timer, os scrambles e as estatísticas funcionam sem internet.
+- Aplicativo: o AgonTimer pode ser instalado no computador e no celular, e o timer, os scrambles e as estatísticas funcionam sem internet.
 - Inspeção de volta, desligada por padrão, com duração ajustável e aviso por voz ou bipe aos 8 e 12 segundos.
 - Histórico: tags nos solves, filtro por texto, penalidade, tag e data, e exportação da sessão em texto (para Discord ou WhatsApp) ou CSV.
 
@@ -139,10 +147,10 @@ Novas versões entram no topo. Não reescreva entradas de versões já publicada
 
 ## [1.0.0-beta.1] - 2026-12-20
 
-Primeira versão numerada, que abre a geração 1.0 do CUBING. Ela registra o que o projeto já tinha ao adotar o versionamento.
+Primeira versão numerada, que abre a geração 1.0 do AgonTimer. Ela registra o que o projeto já tinha ao adotar o versionamento.
 
 ### Added
-- Versionamento: versão única no `package.json`, mostrada em "Perfil e ajustes" (`CUBING v1.0.0-beta.1`), este CHANGELOG e a política em `docs/versionamento.md`.
+- Versionamento: versão única no `package.json`, mostrada em "Perfil e ajustes" (`AgonTimer v1.0.0-beta.1`), este CHANGELOG e a política em `docs/versionamento.md`.
 - Timer com núcleo único (máquina de estados) para teclado/toque, GAN Smart Timer e Smart Cube. Cada sessão escolhe o método: Cronômetro, Digitar tempo ou Cubo Smart (3x3), que tem sua própria fonte do tempo (Teclado ou Timer Smart).
 - Cubo Smart: o cubo só libera o início com o scramble conferido, registra os giros do solve e define a penalidade pelo estado final (resolvido, +2 a uma rotação de face, DNF além disso). Quando não dá para conferir, a pessoa decide.
 - Scrambles random-state oficiais via cubing.js para as 17 modalidades da WCA.

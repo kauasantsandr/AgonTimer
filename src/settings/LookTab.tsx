@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useApp } from '../store/AppStore';
 import { ACCENTS, FACES, FACE_LABEL, MODELS, SCHEMES, accentVars, cubeColors, modelOf, type CubeModel } from '../lib/appearance';
-import { COLOR_LABEL, FONTS, LOOKS, RANGES, lookNum, type Look, type LookColor, type LookNum } from '../lib/look';
+import { COLOR_LABEL, FONTS, LOOKS, RANGES, inColumn, lookNum, trayOf, type Look, type LookColor, type LookNum } from '../lib/look';
 import { bgImage } from '../lib/bgImage';
 import { Check } from './parts';
 /** Cores do tema, para o seletor começar da cor em uso. */
@@ -21,7 +21,7 @@ function FontPick({ label, value, none, onChange }: { label: string; value?: str
     {other && <input aria-label={`${label}: nome da fonte instalada`} placeholder="Nome da fonte" maxLength={60} value={text} onChange={(e) => setText(e.target.value)} onBlur={() => onChange(text.trim() || undefined)} onKeyDown={(e) => { if (e.key === 'Enter') onChange(text.trim() || undefined); }} />}</div></div>);
 }
 export function LookTab() {
-  const { set, patchSettings: p } = useApp(), look = set.look ?? {}, save = useLookPatch(), file = useRef<HTMLInputElement>(null), [bad, setBad] = useState(false);
+  const { set, patchSettings: p } = useApp(), look = set.look ?? {}, save = useLookPatch(), pos = trayOf(look), col = inColumn(pos), file = useRef<HTMLInputElement>(null), [bad, setBad] = useState(false);
   const auto = { ...BASE[set.theme], accent: accentVars(set.accent, set.theme).ac }, shown = (k: LookColor) => look.colors?.[k] ?? (k === 'time' || k === 'scr' ? look.colors?.text ?? auto.text : auto[k]);
   const color = (k: LookColor, v?: string) => { const { [k]: _, ...rest } = look.colors ?? {}; save({ colors: v ? { ...rest, [k]: v } : rest }); };
   const pick = async (f?: File) => { if (file.current) file.current.value = ''; if (!f) return; try { await bgImage.set(f); setBad(false); save({ image: true }); } catch { setBad(true); } };
@@ -30,7 +30,7 @@ export function LookTab() {
   const [mix, setMix] = useState(all), t = useRef<ReturnType<typeof setTimeout>>(undefined); useEffect(() => setMix(all), [all]);
   return (<>
     <h3>Visuais prontos</h3>
-    <div className="row tight">{LOOKS.map((x) => <button key={x.id} className="tag" onClick={() => p({ look: { side: look.side, tray: look.tray, image: look.image, motion: look.motion, ...x.look }, ...(x.look.colors ? { theme: 'dark' as const } : {}) })}>{x.look.colors && <i className="chip" style={{ background: x.look.colors.accent }} />}{x.label}</button>)}</div>
+    <div className="row tight">{LOOKS.map((x) => <button key={x.id} className="tag" onClick={() => p({ look: { side: look.side, tray: look.tray, trayAt: look.trayAt, center: look.center, image: look.image, motion: look.motion, ...x.look }, ...(x.look.colors ? { theme: 'dark' as const } : {}) })}>{x.look.colors && <i className="chip" style={{ background: x.look.colors.accent }} />}{x.label}</button>)}</div>
     <h3>Cores</h3>
     <Seg label="Tema" value={set.theme} opts={[['dark', 'Escuro'], ['light', 'Claro']]} onChange={(theme) => p({ theme })} />
     <div className="look-row"><span>Destaque do tema</span><select aria-label="Destaque do tema" value={set.accent ?? 'azul'} onChange={(e) => { const { accent: _, ...rest } = look.colors ?? {}; p({ accent: e.target.value, look: { ...look, colors: rest } }); }}>{Object.entries(ACCENTS).map(([id, x]) => <option key={id} value={id}>{x.label}</option>)}</select></div>
@@ -42,10 +42,12 @@ export function LookTab() {
     <h3>Fontes</h3>
     <FontPick label="Interface" none="Padrão (Rubik)" value={look.font} onChange={(font) => save({ font })} /><FontPick label="Tempo" none="A mesma da interface" value={look.timeFont} onChange={(timeFont) => save({ timeFont })} />
     <h3>Posição e tamanho</h3>
-    <Seg label="Painel da sessão" value={look.side ?? 'left'} opts={[['left', 'Esquerda'], ['right', 'Direita']]} onChange={(side) => save({ side })} />
-    <Seg label="Widgets" value={look.tray ?? 'bottom'} opts={[['bottom', 'Embaixo'], ['top', 'Em cima'], ['left', 'Esquerda'], ['right', 'Direita']]} onChange={(tray) => save({ tray })} />
+    <Seg label="Painel da sessão" value={look.side ?? 'left'} opts={[['left', 'Esquerda'], ['right', 'Direita'], ['top', 'Em cima'], ['bottom', 'Embaixo']]} onChange={(side) => save({ side })} />
+    <Seg label="Widgets" value={pos} opts={[['left', 'Esquerda'], ['right', 'Direita'], ['top', 'Em cima'], ['bottom', 'Embaixo']]} onChange={(tray) => save({ tray })} />
+    <Seg label="Alinhar widgets" value={look.trayAt ?? (col ? 'start' : 'center')} opts={[['start', col ? 'No topo' : 'À esquerda'], ['center', 'No centro'], ['end', col ? 'No rodapé' : 'À direita']]} onChange={(trayAt) => save({ trayAt })} />
+    <Seg label="Centro do tempo" value={look.center ?? 'free'} opts={[['free', 'Entre os painéis'], ['screen', 'Na janela']]} onChange={(center) => save({ center })} />
     <Range label="Tudo" k="scale" unit="%" /><Range label="Tempo" k="timeSize" unit="%" /><Range label="Scramble" k="scrSize" unit="%" /><Range label="Cubo no centro" k="cubeSize" unit="%" />
-    <Range label="Largura da sessão" k="sideW" unit=" px" /><Range label={look.tray === 'left' || look.tray === 'right' ? 'Largura dos widgets' : 'Altura dos widgets'} k="trayH" unit=" px" /><Range label="Cantos arredondados" k="radius" unit=" px" />
+    <Range label="Largura da sessão" k="sideW" unit=" px" />{col ? <Range key="w" label="Largura dos widgets" k="trayW" unit=" px" /> : <Range key="h" label="Altura dos widgets" k="trayH" unit=" px" />}<Range label="Cantos arredondados" k="radius" unit=" px" />
     <h3>Imagem de fundo</h3>
     <input ref={file} type="file" accept="image/*" hidden onChange={(e) => void pick(e.target.files?.[0])} />
     <div className="row"><button className="btn" onClick={() => file.current?.click()}>{look.image ? 'Trocar imagem' : 'Escolher imagem'}</button>{look.image && <button className="btn" onClick={() => { void bgImage.clear().catch(() => {}); save({ image: undefined }); }}>Tirar imagem</button>}</div>

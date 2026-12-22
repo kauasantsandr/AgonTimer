@@ -39,35 +39,37 @@ function scrambleMsg(t: Attempt['training']): string {
   if (t.routing) return 'Calculando o caminho a partir de onde o cubo está…';
   return t.rerouted ? 'Caminho novo a partir de onde o cubo está: faça os giros mostrados.' : 'Faça o scramble no cubo.';
 }
-/** O que está acontecendo agora, em uma frase. */
-function status(at: Attempt, gan: boolean, typing: boolean, insp: boolean): string {
+/** Instrução de rotina: fica só para o leitor de tela, para a página não encher de texto. */
+const tip = (text: string) => ({ text, quiet: true });
+/** O que está acontecendo agora, em uma frase. Na tela aparece só o que pede atenção. */
+function status(at: Attempt, gan: boolean, typing: boolean, insp: boolean): string | ReturnType<typeof tip> {
   const c = at.core, t = at.training, cube = at.method === 'cube', keys = at.source === 'keys';
-  if (c.phase === 'running' && c.clock === 'cube') return `Cronometrando pelo cubo: para quando ele ficar resolvido · ${t.solveMoves} movimentos · Esc cancela`;
-  if (c.phase === 'running') return c.clock === 'gan' ? `Cronometrando no Smart Timer${cube ? ` · ${t.solveMoves} movimentos` : ''}` : `Toque ou aperte qualquer tecla para parar${cube ? ` · ${t.solveMoves} movimentos` : ''}`;
-  if (c.phase === 'holding') return c.clock === 'gan' ? (c.armed ? 'Pronto: solte as mãos para iniciar' : 'Mãos no Smart Timer') : insp && c.inspAt == null ? 'Solte para iniciar a inspeção' : 'Solte quando ficar verde';
-  if (c.phase === 'inspecting') return gan ? 'Inspeção: inicie pelo Smart Timer' : 'Inspeção: segure e solte para iniciar';
+  if (c.phase === 'running' && c.clock === 'cube') return tip(`Cronometrando pelo cubo: para quando ele ficar resolvido · ${t.solveMoves} movimentos · Esc cancela`);
+  if (c.phase === 'running') return tip(c.clock === 'gan' ? `Cronometrando no Smart Timer${cube ? ` · ${t.solveMoves} movimentos` : ''}` : `Toque ou aperte qualquer tecla para parar${cube ? ` · ${t.solveMoves} movimentos` : ''}`);
+  if (c.phase === 'holding') return tip(c.clock === 'gan' ? (c.armed ? 'Pronto: solte as mãos para iniciar' : 'Mãos no Smart Timer') : insp && c.inspAt == null ? 'Solte para iniciar a inspeção' : 'Solte quando ficar verde');
+  if (c.phase === 'inspecting') return tip(gan ? 'Inspeção: inicie pelo Smart Timer' : 'Inspeção: segure e solte para iniciar');
   if (c.review === 'checking') return 'Conferindo o estado final do cubo…';
   if (c.review === 'flagged' && c.flag === 'time') return `O cubo não mandou o horário do primeiro ou do último giro: ${fmt(c.ms)} foi medido pela chegada dos giros e pode estar um pouco acima. Grave com a penalidade certa, ou descarte.`;
   if (c.review === 'flagged') return `Não foi possível conferir o resultado: ${FLAG[c.flag!]}. Escolha a penalidade de ${fmt(c.ms)}, ou descarte.${c.approx ? ' O tempo foi medido pela chegada dos giros e pode estar um pouco acima.' : ''}`;
   if (c.note === 'cube-lost') return 'O cubo perdeu o horário do último giro: o tempo não pôde ser medido e nada foi gravado.';
   if (c.note === 'gan-lost') return 'O Smart Timer desconectou durante o solve. Nada foi gravado.';
-  const why = (s: string) => (c.note === 'blocked' ? 'Não dá para iniciar: ' + s.charAt(0).toLowerCase() + s.slice(1) : s);
+  const why = (s: string) => (c.note === 'blocked' ? 'Não dá para iniciar: ' + s.charAt(0).toLowerCase() + s.slice(1) : tip(s));
   if (cube) {
     if (at.block && at.block !== 'scramble') return why(BLOCK[at.block]);
     // O resultado fica visível até o primeiro giro do próximo scramble.
     if (c.phase === 'done' && c.judge && c.verdict && !c.note && t.phase === 'scrambling' && t.progress === 0 && t.status === 'ok' && !t.routing && !t.rerouted) return `${VERDICT[c.verdict]} Faça o próximo scramble.`;
-    if (t.phase === 'scrambling') return why(scrambleMsg(t));
+    if (t.phase === 'scrambling') return t.status === 'unknown' ? scrambleMsg(t) : why(scrambleMsg(t));
     if (t.phase !== 'ready') return why('Aguardando o estado do cubo…');
-    if (at.source === 'cube') return 'Scramble conferido: o tempo começa no primeiro giro';
-    if (insp) return `Scramble conferido: aperte espaço, ou a tela, para iniciar a inspeção${keys ? '' : '; depois use o Smart Timer'}`;
-    return keys ? 'Scramble conferido: segure e solte espaço, ou a tela, para iniciar' : 'Scramble conferido: inicie pelo Smart Timer';
+    if (at.source === 'cube') return tip('Scramble conferido: o tempo começa no primeiro giro');
+    if (insp) return tip(`Scramble conferido: aperte espaço, ou a tela, para iniciar a inspeção${keys ? '' : '; depois use o Smart Timer'}`);
+    return tip(keys ? 'Scramble conferido: segure e solte espaço, ou a tela, para iniciar' : 'Scramble conferido: inicie pelo Smart Timer');
   }
-  if (t.phase === 'scrambling') return scrambleMsg(t);
-  if (typing) return 'Digite e tecle Enter. 1234 = 12.34 · 10234 = 1:02.34';
+  if (t.phase === 'scrambling') return t.status === 'unknown' ? scrambleMsg(t) : tip(scrambleMsg(t));
+  if (typing) return tip('Digite e tecle Enter. 1234 = 12.34 · 10234 = 1:02.34');
   if (at.block === 'timer') return why(BLOCK_GAN);
-  if (insp) return `Aperte espaço, ou a tela, para iniciar a inspeção${gan ? '; depois use o Smart Timer' : ''}`;
-  if (gan) return 'Coloque as mãos no Smart Timer';
-  return 'Segure e solte espaço, ou a tela, para iniciar';
+  if (insp) return tip(`Aperte espaço, ou a tela, para iniciar a inspeção${gan ? '; depois use o Smart Timer' : ''}`);
+  if (gan) return tip('Coloque as mãos no Smart Timer');
+  return tip('Segure e solte espaço, ou a tela, para iniciar');
 }
 /** Como o tempo é medido nesta sessão. */
 export function MethodBar({ at }: { at: Attempt }) {
@@ -103,14 +105,15 @@ export function TimerStage({ at, scr, timer, cube, records, solo, wide }: { /** 
   const crossRef = useRef<Cross | null>(null), turns = big && c.phase === 'running' && at.method === 'cube' && a.set.cubeHold !== false && !cube.gyroOn;
   crossRef.current = turns ? liveCross(cube.facelets, crossRef.current) : null;
   const wrong = at.training.phase === 'scrambling' && at.training.status === 'wrong';
+  const say = status(at, gan, typing, insp), tag = scr.locked ? 'Scramble da sala' : scr.fixed != null ? 'Scramble fixo' : ''; // a modalidade já está no painel da sessão
   const avgs = m.defs.slice(0, 2).map((d) => [d.label, ao(solves, d.n, m.value, d.mean)] as const).filter(([, v]) => v != null);
   // Leitor de tela: o mostrador muda a cada quadro e não é lido; o resultado gravado é anunciado uma vez.
   const said = recorded ? `Tempo ${shown(recorded)}${recorded.pen === 2 ? ', com +2' : ''}` : '';
   return (<section className="stage" data-phase={c.phase} data-cube={big || undefined} aria-label="Timer" {...input}>
-    <Flip on={JSON.stringify([solo, wide, big, a.set.left, a.set.right, a.set.widgets, a.set.look?.tray, a.set.look?.side])} items={['.stage-cube', '#disp']} ms={solo || wide ? 420 : 720} />
+    <Flip on={JSON.stringify([solo, wide, big, a.set.left, a.set.right, a.set.widgets, a.set.look?.tray, a.set.look?.side, a.set.look?.center])} items={['.stage-cube', '#disp']} ms={solo || wide ? 420 : 720} />
     <p className="sr-only" aria-live="polite" aria-atomic="true">{said}</p>
     <div className="stage-top" data-free>
-      <div className="event">{eventLabel(a.session.event)}{scr.locked && ' · scramble da sala'}{scr.fixed != null && ' · scramble fixo'}</div>
+      {(tag || a.set.left === false) && <div className="event">{[a.set.left === false && eventLabel(a.session.event), tag].filter(Boolean).join(' · ')}</div>}
       {m.kind === 'mbf' && !scr.locked ? <p className="k">Multi-Blind: embaralhe os seus cubos e registre a tentativa abaixo.</p> : <ScrambleTrack at={at} scr={scr} />}
       {wrong ? <UndoTrack at={at} /> : m.kind !== 'mbf' && <div className="row center quiet acts" data-off={!idleUi || undefined}>
         {!scr.locked && <button className="btn flat" disabled={!scr.hasPrev || scr.loading || !idleUi} onClick={prev} title={`Atalho: ${keyLabel(keymapOf(a.set.keys).prev)}`}><Icon name="prev" size={16} />Anterior</button>}
@@ -126,7 +129,7 @@ export function TimerStage({ at, scr, timer, cube, records, solo, wide }: { /** 
       {special ? (m.kind === 'fm' ? <FmForm at={at} /> : <MbfForm at={at} />)
         : typing ? <form onSubmit={submit} className="typed"><input autoFocus aria-label="Tempo" inputMode="decimal" autoComplete="off" placeholder="0.00" value={text} onChange={(e) => setText(e.target.value)} /><button className="btn primary" disabled={parsed == null}>Salvar{parsed != null ? ' ' + fmt(parsed) : ''}</button></form>
         : <TimerDisplay core={c} rest={live} hold={a.eff.hold} insp={insp} inspMs={(a.eff.inspS ?? 15) * 1000} upd={a.eff.upd} />}
-      {!special && <p className="status" role="status" data-alert={c.note || c.review === 'flagged' || at.training.status === 'wrong' || (c.verdict && c.verdict !== 'solved' && c.phase === 'done') || undefined}>{status(at, gan, typing, insp)}</p>}
+      {!special && <p className="status" role="status" data-alert={c.note || c.review === 'flagged' || at.training.status === 'wrong' || (c.verdict && c.verdict !== 'solved' && c.phase === 'done') || undefined}>{typeof say === 'string' ? say : ''}{typeof say !== 'string' && <span className="sr-only">{say.text}</span>}</p>}
       {records.length > 0 && recorded && resting && <p className="pb" role="status"><b>Novo recorde!</b> {records.map((r) => `${r.label} ${(r.single ? m.single : m.avg)(r.value)} (antes ${(r.single ? m.single : m.avg)(r.prev)})`).join(' · ')}</p>}
       {link && <button className="btn primary" disabled={link.d.status === 'connecting'} onClick={link.d.connect}>{link.d.status === 'connecting' ? 'Conectando…' : link.label}</button>}
       {link && (link.d === cube && cube.needsFlag ? <div data-free><FlagHelp compact /></div> : link.d.error && <p className="note">{link.d.error}</p>)}

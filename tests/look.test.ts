@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LOOKS, cleanLook, contrast, inkOn, lookVars } from '../src/lib/look';
+import { LOOKS, cleanLook, contrast, inkOn, lookVars, trayOf, type Look } from '../src/lib/look';
 import { GifWriter, indexer, paletteOf } from '../src/lib/gif';
 describe('personalização', () => {
   it('sem escolhas não muda nada no CSS', () => { expect(lookVars(undefined)).toEqual({}); expect(lookVars({ scale: 100, opSide: 100 })).toEqual({}); });
@@ -8,6 +8,7 @@ describe('personalização', () => {
     for (const x of [null, 3, [], 'x']) expect(cleanLook(x)).toEqual({});
   });
   it('gera as variáveis e deriva os tons das cores escolhidas', () => { const v = lookVars({ font: 'Inter', opSide: 40, glass: 12, colors: { panel: '#202020', accent: '#ffff00' }, image: true }); expect(v).toMatchObject({ '--tfont': '"Inter",system-ui,sans-serif', '--op-side': '40%', '--glass': 'blur(12px)', '--panel': '#202020', '--on-ac': '#0b0b0d', '--img-dim': '35%' }); expect(v['--mut']).toContain('color-mix'); });
+  it('os widgets ficam do lado oposto ao da sessão, ou na mesma faixa, até a pessoa escolher', () => { expect([undefined, { side: 'right' }, { side: 'top' }, { side: 'bottom' }, { side: 'bottom', tray: 'left' }].map((l) => trayOf(l as Look))).toEqual(['right', 'left', 'top', 'bottom', 'left']); expect(cleanLook({ side: 'bottom', trayAt: 'end', center: 'screen' })).toEqual({ side: 'bottom', trayAt: 'end', center: 'screen' }); expect(cleanLook({ side: 'x', trayAt: 'x', center: 1 })).toEqual({}); });
   it('com imagem de fundo, o scramble ganha um fundo sozinho, e a escolha da pessoa vale mais', () => { expect(lookVars({ image: true })['--op-scr']).toBe('80%'); expect(lookVars({ image: true, opScr: 0 })['--op-scr']).toBeUndefined(); expect(lookVars({ opScr: 100 })['--op-scr']).toBe('100%'); });
   it('os visuais prontos têm texto legível', () => { expect(inkOn('#101010')).toBe('#ffffff'); for (const { look } of LOOKS) { const c = look.colors; if (c) { expect(contrast(c.text!, c.panel!)).toBeGreaterThan(7); expect(contrast(c.accent!, c.panel!)).toBeGreaterThan(4.5); } } });
 });

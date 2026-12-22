@@ -37,7 +37,7 @@ export function SessionPicker() {
   </div>);
 }
 /** Painel esquerdo: sessão, estatísticas e histórico. */
-export const SessionPanel = memo(function SessionPanel({ onStats }: { onStats(): void }) {
+export const SessionPanel = memo(function SessionPanel({ onStats, compact }: { onStats(): void; /** resumo para a faixa de cima ou de baixo: poucas médias e os últimos 5 solves */ compact?: boolean }) {
   const a = useApp(), list = a.session.solves; const [open, setOpen] = useState<string | null>(null); const [shown, setShown] = useState(PAGE);
   const [avg, setAvg] = useState<{ def: AvgDef; which: 'now' | 'best' } | null>(null);
   const [pick, setPick] = useState(false), m = useMetric(), col = m.defs[0]; // a coluna do histórico mostra a primeira média (Ao5, ou Mo3 no FMC)
@@ -54,19 +54,19 @@ export const SessionPanel = memo(function SessionPanel({ onStats }: { onStats():
     <section aria-label="Estatísticas da sessão">
       <div className="stats-box"><table className="stats"><thead><tr><th></th><th>Atual</th><th>Melhor</th></tr></thead><tbody>
         <tr><th>{m.kind === 'time' ? 'Tempo' : 'Single'}</th>{cell(m.single(st.single), 'Último solve', list.length ? () => setOpen(list[list.length - 1].id) : null)}{cell(m.single(st.best), 'Melhor solve', bestId ? () => setOpen(bestId) : null, true)}</tr>
-        {m.defs.map((d) => <tr key={d.n}><th>{d.label}</th>{cell(m.avg(st.avg[d.n].now), `${d.label} atual`, st.avg[d.n].now == null ? null : () => setAvg({ def: d, which: 'now' }))}{cell(m.avg(st.avg[d.n].best), `Melhor ${d.label}`, st.avg[d.n].best == null ? null : () => setAvg({ def: d, which: 'best' }), true)}</tr>)}
+        {(compact ? m.defs.slice(0, 3) : m.defs).map((d) => <tr key={d.n}><th>{d.label}</th>{cell(m.avg(st.avg[d.n].now), `${d.label} atual`, st.avg[d.n].now == null ? null : () => setAvg({ def: d, which: 'now' }))}{cell(m.avg(st.avg[d.n].best), `Melhor ${d.label}`, st.avg[d.n].best == null ? null : () => setAvg({ def: d, which: 'best' }), true)}</tr>)}
       </tbody></table></div>
-      <div className="line">{m.kind !== 'mbf' && <span>Média <b>{m.avg(st.mean)}</b></span>}<span title="Solves válidos / total">Solves <b>{st.ok}/{st.count}</b></span></div>
-      <div className="row between"><button className="link" onClick={onStats}>Estatísticas</button>{m.kind === 'time' && <button className="link" onClick={() => setPick(true)}>Escolher médias</button>}</div>
+      {!compact && <><div className="line">{m.kind !== 'mbf' && <span>Média <b>{m.avg(st.mean)}</b></span>}<span title="Solves válidos / total">Solves <b>{st.ok}/{st.count}</b></span></div>
+      <div className="row between"><button className="link" onClick={onStats}>Estatísticas</button>{m.kind === 'time' && <button className="link" onClick={() => setPick(true)}>Escolher médias</button>}</div></>}
     </section>
     <section className="hist" aria-label="Histórico">
-      {list.length > 0 && <div className="row between"><button className="link" aria-expanded={!!filter} onClick={() => setFilter(filter ? null : NO_FILTER)}>{filter ? 'Fechar filtro' : 'Filtrar'}</button>{on && <span className="k" role="status">{rows.length} de {list.length}</span>}<button className="link" onClick={() => setExp(true)}>Exportar</button></div>}
+      {!compact && list.length > 0 && <div className="row between"><button className="link" aria-expanded={!!filter} onClick={() => setFilter(filter ? null : NO_FILTER)}>{filter ? 'Fechar filtro' : 'Filtrar'}</button>{on && <span className="k" role="status">{rows.length} de {list.length}</span>}<button className="link" onClick={() => setExp(true)}>Exportar</button></div>}
       {filter && <FilterForm f={filter} tags={tags} onChange={(p) => { setFilter({ ...filter, ...p }); setShown(PAGE); }} />}
       {!list.length ? <p className="sub">Os tempos desta sessão aparecem aqui.</p> : !rows.length ? <p className="sub">Nenhum solve com esse filtro.</p> : <ol>
-        {rows.slice(-shown).map((i) => { const s = list[i]; return (
+        {rows.slice(compact ? -5 : -shown).map((i) => { const s = list[i]; return (
           <li key={s.id}><button onClick={() => setOpen(s.id)} aria-label={`Solve ${i + 1}: ${m.solve(s)}`}><span className="n">{i + 1}</span><span className={s.pen === 'DNF' ? 't dnf' : 't'}>{m.solve(s)}{(s.c || s.tags) && <i title={[s.tags?.join(', '), s.c].filter(Boolean).join(' · ')}> ✎</i>}</span><span className="a">{a5[i] == null ? '' : m.avg(a5[i])}</span></button></li>); }).reverse()}
       </ol>}
-      {rows.length > shown && <button className="btn full" onClick={() => setShown(shown + PAGE)}>Mostrar mais ({rows.length - shown})</button>}
+      {!compact && rows.length > shown && <button className="btn full" onClick={() => setShown(shown + PAGE)}>Mostrar mais ({rows.length - shown})</button>}
     </section>
     {pick && <Dialog title="Médias exibidas" onClose={() => setPick(false)}><p className="sub">Aparecem na tabela da sessão, nas estatísticas e nos widgets. Mo3 é a média simples; as Ao descartam 5% de cada ponta. A primeira também vai para a lista de solves.</p><AvgPicker /></Dialog>}
     {exp && <ExportDialog onClose={() => setExp(false)} />}

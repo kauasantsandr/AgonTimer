@@ -44,21 +44,26 @@ main{flex:1;min-height:0;overflow:auto;padding:18px 24px 40px}main>*{max-width:1
 /* a letra acompanha a largura do palco (cqi), para um scramble de 3x3 caber em uma linha */
 .stage-top .scr:not(.long){font-size:calc(clamp(16px,min(1.6vw,2.55cqi),23px)*var(--ss,1))}
 /* o mesmo fundo do scramble nos outros textos soltos, para uma imagem atrás não atrapalhar a leitura */
-.status:not(:empty),.now-avg,.stage-low .k,.mid-bar .btn.flat,.method .inline{background:color-mix(in srgb,var(--panel) var(--op-scr,0%),transparent);border-radius:var(--r2)}:root[data-image] :is(.status:not(:empty),.stage-low .k,.method .inline){padding:4px 12px}:root[data-image] .now-avg{padding:6px 14px}:root[data-image] .stage-top .scr{text-wrap:wrap}:root[data-image] .page[data-wide] #disp{margin-top:40px}:root[data-image] nav{background:color-mix(in srgb,var(--panel) var(--op-scr,0%),transparent)}
-/* centro da janela: o palco compensa o que a sessão e os widgets ocupam de um lado só (--pl, --pr), sem ficar com menos de 540px */
+.status:not(:empty,:has(.sr-only)),.now-avg,.stage-low .k,.mid-bar .btn.flat,.method .inline{background:color-mix(in srgb,var(--panel) var(--op-scr,0%),transparent);border-radius:var(--r2)}:root[data-image] :is(.status:not(:empty,:has(.sr-only)),.stage-low .k,.method .inline){padding:4px 12px}:root[data-image] .now-avg{padding:6px 14px}:root[data-image] .stage-top .scr{text-wrap:wrap}:root[data-image] nav{background:color-mix(in srgb,var(--panel) var(--op-scr,0%),transparent)}
+/* opção "centro na janela": o palco compensa o que a sessão e os widgets ocupam de um lado só (--pl, --pr), sem ficar com menos de 540px */
 .page{--sl:0px;--sr:0px;--tl:0px;--tr:0px}
 @media(min-width:961px) and (min-height:561px){
   .page:has(>.side:not(.on-right,[data-closed])){--sl:calc(var(--side-w,276px) + 12px)}.page:has(>.side.on-right:not([data-closed])){--sr:calc(var(--side-w,276px) + 12px)}
-  .page:has(>.tray.at-left:not([data-closed]) .widget){--tl:calc(max(230px,var(--tray-h,272px)) + 12px)}.page:has(>.tray.at-right:not([data-closed]) .widget){--tr:calc(max(230px,var(--tray-h,272px)) + 12px)}
-  .mid{--room:max(0px,100vw/var(--z,1) - 564px - var(--sl) - var(--sr) - var(--tl) - var(--tr));--pr:clamp(0px,var(--sl) + var(--tl) - var(--sr) - var(--tr),var(--room));--pl:clamp(0px,var(--sr) + var(--tr) - var(--sl) - var(--tl),var(--room))}
-  .stage{padding-left:calc(20px + var(--pl));padding-right:calc(20px + var(--pr))}.method{translate:calc((var(--pl) - var(--pr))/2)}
-  .w-list:not(:has(.widget:nth-child(4))){padding-left:var(--pl);padding-right:var(--pr)}/* quatro ou cinco cartões: a compensação que couber sem estreitar demais cada um */
-  .w-list:has(.widget:nth-child(4):last-child){--need:918px}.w-list:has(.widget:nth-child(5):last-child){--need:1124px}.w-list:has(.widget:nth-child(4)){padding-left:clamp(0px,100% - var(--need,9999px),var(--pl));padding-right:clamp(0px,100% - var(--need,9999px),var(--pr))}
-  .tray:is(.at-left,.at-right) .w-list.w-list{padding:0}
+  .page:has(>.tray.at-left:not([data-closed]) .widget){--tl:calc(var(--tray-w,276px) + 12px)}.page:has(>.tray.at-right:not([data-closed]) .widget){--tr:calc(var(--tray-w,276px) + 12px)}
+  .page[data-center=screen] .mid{--room:max(0px,100vw/var(--z,1) - 564px - var(--sl) - var(--sr) - var(--tl) - var(--tr));--pr:clamp(0px,var(--sl) + var(--tl) - var(--sr) - var(--tr),var(--room));--pl:clamp(0px,var(--sr) + var(--tr) - var(--sl) - var(--tl),var(--room))}
+  .stage{padding-left:calc(20px + var(--pl,0px));padding-right:calc(20px + var(--pr,0px))}.method{translate:calc((var(--pl,0px) - var(--pr,0px))/2)}
+  .page[data-center=screen] .al-center .w-list:not(:has(.widget:nth-child(4))){padding-left:var(--pl);padding-right:var(--pr)}/* quatro ou cinco cartões: a compensação que couber sem estreitar demais cada um */
+  .w-list:has(.widget:nth-child(4):last-child){--need:918px}.w-list:has(.widget:nth-child(5):last-child){--need:1124px}.page[data-center=screen] .al-center .w-list:has(.widget:nth-child(4)){padding-left:clamp(0px,100% - var(--need,9999px),var(--pl));padding-right:clamp(0px,100% - var(--need,9999px),var(--pr))}
+  .page .tray:is(.at-left,.at-right) .w-list.w-list.w-list{padding:0}
 }
 
 /* giro errado no scramble: toma o lugar dos botões, com a mesma altura, para o cubo não pular */
 .stage-top .acts{min-height:46px}.undo{display:flex;align-items:center;gap:14px;min-height:46px;padding:4px 16px;border-radius:99px;background:color-mix(in oklab,var(--bad) 15%,var(--panel));box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--bad) 45%,transparent)}.undo-l{color:var(--bad);font-weight:500}.undo .scr{font-weight:600;line-height:1.3}.undo .scr .now{color:var(--tx);background:color-mix(in oklab,var(--bad) 55%,transparent);border-radius:6px;padding:1px 7px;margin-right:4px}.undo .link{color:var(--mut)}.stage-top>.scr{transition:opacity calc(.3s*var(--mo))}.stage-top>.scr[data-off]{opacity:.45}
+
+/* sessão em cima ou embaixo: painel baixo e resumido; junto dos widgets, os dois dividem a faixa (.dock) */
+.side.flat{width:fit-content;max-width:100%;margin-inline:auto;padding:12px 16px;display:grid;grid-template-columns:172px 196px 176px;gap:22px;align-items:center;align-content:center}.side.flat .stats-box{margin:0;max-height:none}.side.flat .stats :is(th,td){padding:2px 0}.side.flat .stats td{font-size:13px}.side.flat .stats tbody th{width:52px}.side.flat .hist{overflow:visible;margin:0;padding:0;flex:none}.side.flat .hist li button{grid-template-columns:32px 1fr auto;padding:3px 6px}.side.flat .picker{gap:6px}.side.flat .picker .btn{padding-inline:4px;min-height:30px;font-size:12px}
+.dock{flex:none;display:flex;gap:10px}.dock .side.flat{margin:0 auto;flex:none}.dock .tray.tray{height:var(--tray-h,clamp(168px,21vh,196px))}.dock .tray{flex:1;min-width:0}.dock .w-list{margin-inline:0 52px}.dock:has(.side[data-closed]) .w-list{margin-inline:52px}.dock .tray.tray:is([data-closed],:not(:has(.widget))){flex:none;width:0}
+.flip-right{visibility:hidden}
 
 /* painel da sessão */
 .picker{display:flex;flex-direction:column;gap:8px;flex:none}.picker select{width:100%}.picker .btn{flex:1}
@@ -71,10 +76,10 @@ main .scr{margin:10px 0 14px}main .picker{width:min(100%,300px)}
 
 /* bandeja de widgets: cartões da mesma altura, lado a lado */
 /* os cartões ficam no meio; o botão, no canto de baixo à direita. A margem é igual dos dois lados para o meio continuar no meio. */
-.tray{flex:none;position:relative;height:var(--tray-h,clamp(196px,29vh,268px))}.w-list{height:100%;margin-inline:52px;display:flex;justify-content:safe center;gap:10px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity}
+.tray{flex:none;position:relative;height:var(--tray-h,clamp(196px,29vh,268px))}.w-list{height:100%;margin-inline:52px;display:flex;justify-content:var(--al);gap:10px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity}
 .widget{flex:1 1 0;min-width:196px;max-width:460px;display:flex;flex-direction:column;border-radius:var(--r);background:color-mix(in srgb,var(--panel) var(--op-tray,100%),transparent);scroll-snap-align:start}.widget[data-over]{box-shadow:inset 0 0 0 2px var(--ac)}
 .widget header{flex:none;display:flex;align-items:center;padding:6px 6px 2px 14px;cursor:grab}.widget header h3{flex:1;margin:0;font-size:13px;font-weight:500;color:var(--mut)}.widget header .icon{opacity:0;transition:opacity .15s}.widget:hover header .icon,.widget:focus-within header .icon{opacity:1}
-.tray:is(.at-left,.at-right){display:flex;flex-direction:column;gap:8px;width:max(230px,var(--tray-h,272px));height:auto}.tray:is(.at-left,.at-right) .w-list{flex:1;min-height:0;height:auto;margin:0;flex-direction:column;justify-content:safe center;overflow:hidden auto;scroll-snap-type:none}.tray:is(.at-left,.at-right) .widget{flex:none;min-width:0;max-width:none;max-height:300px}.tray:is(.at-left,.at-right) .w-cube{height:200px;flex:none}.tray:is(.at-left,.at-right) .w-tools{position:static;flex-direction:row;justify-content:flex-end}.at-left .w-flip .ico{rotate:90deg}.at-right .w-flip .ico{rotate:-90deg}.at-top .w-flip .ico{rotate:180deg}.tray[data-closed] .w-flip .ico{rotate:none}
+.tray:is(.at-left,.at-right){display:flex;flex-direction:column;gap:8px;width:var(--tray-w,276px);height:auto}.tray:is(.at-left,.at-right) .w-list{flex:1;min-height:0;height:auto;margin:0;flex-direction:column;overflow:hidden auto;scroll-snap-type:none}.tray{--al:safe center}.tray.al-start{--al:start}.tray.al-end{--al:safe end}.tray:is(.at-left,.at-right) .widget{flex:none;min-width:0;max-width:none;max-height:300px}.tray:is(.at-left,.at-right) .w-cube{height:200px;flex:none}.tray:is(.at-left,.at-right) .w-tools{position:static;flex-direction:row;justify-content:flex-end}.at-left .w-flip .ico{rotate:90deg}.at-right .w-flip .ico{rotate:-90deg}.at-top .w-flip .ico{rotate:180deg}.tray[data-closed] .w-flip .ico{rotate:none}
 @media(hover:none){.widget header .icon{opacity:1}}
 .w-body{flex:1;min-height:0;overflow-y:auto;padding:4px 14px 14px;display:flex;flex-direction:column;gap:10px;align-items:flex-start}.w-body>:is(dl,table,.viz,.goal-now,.recon-bar,.phases,.w-cube){width:100%}.w-body .sub{margin:0}
 .w-cube{flex:1;min-height:0;display:flex;flex-direction:column;gap:6px}.w-art{flex:1;min-height:0;display:flex;justify-content:center;align-items:center}.w-big{display:flex;flex-direction:column;gap:16px}.w-big .w-art{min-height:440px}
@@ -86,11 +91,11 @@ main .scr{margin:10px 0 14px}main .picker{width:min(100%,300px)}
 .stage-cube{flex:1 1 0;min-height:120px;width:100%;max-height:calc(min(74vh,860px)*var(--cs,1));cursor:grab}.stage[data-cube] #disp{font-size:min(calc(clamp(44px,min(9vw,9vh),92px)*var(--ts,1)),30cqh)}.stage[data-cube] .stage-mid{gap:6px}
 @media(min-width:961px) and (min-height:561px){.stage[data-cube]{gap:4px}.mid:has(.stage[data-cube]) .tray{height:var(--tray-h,clamp(150px,20vh,196px))}}
 /* solve com Smart Cube: a tela inteira para o cubo, o tempo e o TPS */
-.page[data-solo] :is(.side,.tray,.mid-bar,.battlebar,.stage-top,.stage-low,.status,.shade){visibility:hidden;opacity:0}.page[data-solo] .tray.at-bottom{margin-top:auto}.page[data-solo] .stage-low,.page[data-solo] .status{display:none}
+.page[data-solo] :is(.side,.tray,.mid-bar,.battlebar,.stage-top,.stage-low,.status,.shade){visibility:hidden;opacity:0}.page:is([data-solo],[data-wide]) .mid>.at-bottom{margin-top:auto}.page[data-solo] .stage-low,.page[data-solo] .status{display:none}
 .page[data-solo] .stage{position:fixed;inset:0;z-index:30;padding:3vh 20px 4vh;border-radius:0;background:none;backdrop-filter:none}.page[data-solo] .stage-top{display:none}.page[data-solo] .stage-cube{max-height:calc(64vh*var(--cs,1))}.page[data-solo] .stage[data-cube] #disp{font-size:calc(clamp(56px,min(14vw,19vh),190px)*var(--ts,1))}
 .live-corner{position:absolute;right:28px;bottom:24px;margin:0;display:flex;flex-direction:column;gap:10px;text-align:right;pointer-events:none}.live-corner dt{color:var(--mut);font-size:13px}.live-corner dd{margin:0;font:500 clamp(30px,5vh,52px)/1 var(--tfont,var(--font));font-variant-numeric:tabular-nums}.live-corner div+div dd{font-size:22px}
 /* solve em qualquer método com o resto escondido: o tempo no centro exato da janela; a margem de cima compensa a frase embaixo */
-.page[data-wide] .stage{position:fixed;inset:0;z-index:30;padding:0 20px;background:none;backdrop-filter:none}.page[data-wide] :is(.stage-top,.stage-low){display:none}.page[data-wide] .tray.at-bottom{margin-top:auto}.page[data-wide] #disp{margin-top:32px;font-size:min(calc(clamp(72px,min(18vw,34vh),300px)*var(--ts,1)),60cqh)}
+.page[data-wide] .stage{position:fixed;inset:0;z-index:30;padding:0 20px;background:none;backdrop-filter:none}.page[data-wide] :is(.stage-top,.stage-low){display:none}.page[data-wide] #disp{margin-top:32px;font-size:min(calc(clamp(72px,min(18vw,34vh),300px)*var(--ts,1)),60cqh)}
 /* imagem de fundo, atrás de tudo, coberta pela cor de fundo na medida escolhida */
 :root[data-image] body::before,:root[data-image] body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none}:root[data-image] body::before{inset:-48px;background:var(--img) center/cover no-repeat;filter:blur(var(--img-blur))}:root[data-image] body::after{background:var(--bg);opacity:var(--img-dim)}
 :root[data-glass~=side] .side,:root[data-glass~=hist] .hist,:root[data-glass~=stage] .stage,:root[data-glass~=scr] .stage-top,:root[data-glass~=tray] :is(.widget,.card,.tiles){backdrop-filter:var(--glass)}
@@ -144,14 +149,14 @@ table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:8px 6px;
   .side{position:absolute;inset:0 auto 0 0;z-index:20;width:min(330px,88vw);border-radius:0 var(--r) var(--r) 0;visibility:hidden;transform:translateX(-100%);transition:transform .2s,visibility .2s;background:var(--panel)}.side.on-right{inset:0 0 0 auto;border-radius:var(--r) 0 0 var(--r);transform:translateX(100%)}
   .tray.tray{position:absolute;inset:auto 0 0;z-index:20;width:auto;height:auto;max-height:78%;overflow:hidden auto;padding:12px;background:var(--bg);border-radius:var(--r) var(--r) 0 0;box-shadow:var(--shadow);visibility:hidden;transform:translateY(100%);transition:transform .2s,visibility .2s}
   .side.side.shown,.tray.tray.shown{visibility:visible;transform:none}.widget{flex:none;max-width:none;min-width:0;background:var(--panel)}.w-cube{height:220px;flex:none}.tray .w-list.w-list{height:auto;margin:0;flex-direction:column;overflow:visible}.tray .w-tools{position:static}.w-flip.w-flip{display:none}.tray .w-add.w-add:not(.w-flip){display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border-radius:var(--r);margin-top:10px}.w-add span{display:inline}
-  .btn.drawer-x{display:inline-flex;align-self:flex-end;flex:none}
+  .flip-right{visibility:visible}.btn.drawer-x{display:inline-flex;align-self:flex-end;flex:none}
   .btn,select,input:not([type=checkbox]){min-height:40px}.icon{width:40px;height:40px}.hist li button{padding-block:10px}.seg button{min-height:36px}
 }
 @media(max-width:960px){.split,.two,.dev-cards{grid-template-columns:minmax(0,1fr)}}
 @media(min-width:961px) and (min-height:561px){.side[data-closed]{display:none}
   /* sem widgets, ou com eles escondidos: a bandeja não ocupa lugar e o timer cresce; ficam só os botões no canto */
-  .mid{position:relative}.tray:is([data-closed],:not(:has(.widget))){height:0!important;width:auto}.tray:is([data-closed],:not(:has(.widget))) .w-list{display:none}.tray.at-top:is([data-closed],:not(:has(.widget))) .w-tools{top:0;bottom:auto}.tray:is(.at-left,.at-right):is([data-closed],:not(:has(.widget))){height:auto!important;justify-content:flex-end}.tray:is(.at-left,.at-right):is([data-closed],:not(:has(.widget))) .w-tools{flex-direction:column}
-  .page:has(.tray:is([data-closed],:not(:has(.widget)))) .stage:not([data-cube]) #disp{font-size:min(calc(clamp(68px,min(18vw,36vh,40cqh),320px)*var(--ts,1)),50cqh)}}
+  .mid{position:relative}.tray:is([data-closed],:not(:has(.widget))){height:0!important;width:auto}.tray:is([data-closed],:not(:has(.widget))) .w-list{display:none}.dock .tray.tray:is([data-closed],:not(:has(.widget))){position:absolute;right:0;bottom:0}.dock.at-top .tray.tray:is([data-closed],:not(:has(.widget))){top:0;bottom:auto}.tray.at-top:is([data-closed],:not(:has(.widget))) .w-tools{top:0;bottom:auto}.tray:is(.at-left,.at-right):is([data-closed],:not(:has(.widget))){height:auto!important;justify-content:flex-end}.tray:is(.at-left,.at-right):is([data-closed],:not(:has(.widget))) .w-tools{flex-direction:column}
+  :is(.page:has(.tray[data-closed]),.page:not(:has(.widget))) .stage:not([data-cube]) #disp{font-size:min(calc(clamp(68px,min(18vw,36vh,40cqh),320px)*var(--ts,1)),50cqh)}}
 @media(max-width:1180px){nav .tools .nl{display:none}}
 @media(max-width:700px){
   nav{gap:4px;padding:0 6px;justify-content:space-between}nav .nl,.logo,.mid-bar .lg{display:none}nav button{padding:12px}.tools{margin:0}nav .resume{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:10}
@@ -174,6 +179,7 @@ main>*{animation:rise calc(.6s*var(--mo)) var(--out) backwards}main .card{animat
 .btn,.icon,.tag,.link,nav button,.seg button,.cases button,.hist li button,.w-add,.models button,input,select{transition:background-color calc(.25s*var(--mo)),color calc(.25s*var(--mo)),border-color calc(.25s*var(--mo)),opacity calc(.25s*var(--mo)),transform calc(.35s*var(--mo)) var(--out)}
 :is(.btn,.icon,.tag,.seg button,.cases button,.w-add,.models button,nav button):active:not([disabled]){transform:scale(.94)}
 @media(min-width:961px) and (min-height:561px){
+  .side.flat.flat{animation-name:rise}.page[data-solo] .side.flat.flat{transform:translateY(48px)}.page[data-solo] .side.flat.at-top{transform:translateY(-48px)}
   .side{animation:from-l calc(.8s*var(--mo)) var(--out)}.side.on-right{animation-name:from-r}.widget{animation:rise calc(.75s*var(--mo)) var(--out) backwards}.widget:nth-child(2){animation-delay:calc(.07s*var(--mo))}.widget:nth-child(3){animation-delay:calc(.14s*var(--mo))}.widget:nth-child(4){animation-delay:calc(.21s*var(--mo))}.widget:nth-child(n+5){animation-delay:calc(.28s*var(--mo))}
   .page[data-solo] .side{transform:translateX(-48px)}.page[data-solo] .side.on-right{transform:translateX(48px)}.page[data-solo] .tray{transform:translateY(48px)}.page[data-solo] .tray.at-top{transform:translateY(-48px)}.page[data-solo] .tray.at-left{transform:translateX(-48px)}.page[data-solo] .tray.at-right{transform:translateX(48px)}
 }
@@ -252,3 +258,6 @@ textarea{font:inherit;color:inherit;background:var(--raise);border:1px solid tra
 @container (max-height:470px){.stage-low{gap:5px}@container (max-height:445px){.stage-low{flex-flow:row wrap;justify-content:center;gap:6px 22px}}.stage-mid{gap:6px}#disp{font-size:min(calc(clamp(44px,min(21vw,30cqh),216px)*var(--ts,1)),30cqh)}.stage[data-cube] #disp{font-size:min(calc(15cqh*var(--ts,1)),22cqh)}.stage-cube{min-height:60px}}
 @container (max-height:350px){.now-avg{display:none}.stage-mid{gap:3px}#disp{font-size:min(calc(22cqh*var(--ts,1)),24cqh)}.stage-top{max-height:36%;gap:2px}}
 @container (max-height:270px){.stage-low{display:none}}
+
+/* barra do timer só com ícones: o nome fica na dica do botão */
+.mid-bar [class*=flip-] .lg{display:none}
