@@ -1,15 +1,23 @@
 /** Estado e regras das salas. Não conhece Bluetooth: recebe apenas facelets/movimentos normalizados. */
+import { randomInt } from 'node:crypto';
 const rooms = new Map();
-const code = () => { let c; do c = Math.random().toString(36).slice(2, 6).toUpperCase(); while (rooms.has(c)); return c; };
+/** Limites: salas no servidor e pessoas (jogadores e espectadores) por sala. */
+export const MAX_ROOMS = 1000, MAX_MEMBERS = 32;
+/** Código de 6 caracteres, sorteado com gerador criptográfico, sem os que se confundem (0/O, 1/I/L). ~10^9 combinações. */
+export const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const code = () => { let c; do c = Array.from({ length: 6 }, () => CODE_CHARS[randomInt(CODE_CHARS.length)]).join(''); while (rooms.has(c)); return c; };
 const clean = (s, n) => String(s ?? '').slice(0, n);
 export const MODES = ['single', 'bo3', 'bo5', 'ao5', 'ao12', 'free'];
+/** null quando o servidor já tem salas demais. */
 export function createRoom(sid, { name, event, mode, isPublic }, user) {
+  if (rooms.size >= MAX_ROOMS) return null;
   const c = code();
   const r = { code: c, name: clean(name, 40) || 'Sala ' + c, event: clean(event, 12) || '333', mode: MODES.includes(mode) ? mode : 'free',
     isPublic: !!isPublic, host: sid, round: 0, scramble: null, members: new Map(), results: [], chat: [] };
   rooms.set(c, r); join(r, sid, user, false); return r;
 }
-export const get = (c) => rooms.get(String(c || '').toUpperCase());
+export const get = (c) => rooms.get(String(c || '').trim().toUpperCase());
+export const full = (r) => r.members.size >= MAX_MEMBERS;
 export function join(r, sid, user, spectator) {
   r.members.set(sid, { id: sid, name: clean(user?.name, 24) || 'Cubista', spectator: !!spectator, sharing: false, facelets: null, joinedAt: Date.now() });
 }

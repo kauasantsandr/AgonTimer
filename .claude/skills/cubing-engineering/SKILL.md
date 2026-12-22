@@ -77,7 +77,7 @@ Um núcleo puro (`core.ts`) recebe eventos do teclado/toque e do GAN Timer: `idl
 
 - **Estado lógico** (`cube/facelets.ts`): string de 54 caracteres. As permutações são calculadas da geometria (`STICKERS`), a mesma usada pelo 3D; mudar uma afeta a outra. Aceita só giros de faces externas.
 - **Orientação física**: `GYRO` vira o evento `gyro`, que `useSmartCube` manda direto para `cube/gyro.ts` (fora do React, sem passar pelo tracker nem pelo multiplayer). `CubeView` com `gyro` gira o grupo. Os centros continuam fixos no modelo lógico. Validação em hardware com giroscópio pendente.
-- **3D** (`cube/CubeView.tsx`): 27 cubos com `MeshBasicMaterial`. Cada novo `facelets` apenas recolore os adesivos, sem animar o giro. Arrastar e rolar movem a câmera, não o cubo. Só redesenha quando algo muda. Só recebe `facelets`, `height` e `zoom`: mantenha-o sem conhecer Bluetooth ou rede.
+- **3D** (`cube/CubeView.tsx`): 27 cubos com `MeshBasicMaterial`. Se o novo `facelets` for um giro de face do anterior (`moveBetween`/`turnOf` em `facelets.ts`), a camada gira com as cores antigas (110 ms; 170 ms no meia-volta) e só então recolore; um estado novo no meio conclui a animação; com "reduzir movimento" do sistema, só recolore. Cores das faces vêm de `cube/colors.ts` (Ajustes). Arrastar e rolar movem a câmera, não o cubo. Só redesenha quando algo muda. Só recebe `facelets`, `height` e `zoom`: mantenha-o sem conhecer Bluetooth ou rede.
 
 ## 5. GAN Smart Timer
 
@@ -101,7 +101,7 @@ Um núcleo puro (`core.ts`) recebe eventos do teclado/toque e do GAN Timer: `idl
 
 - O host define o scramble, o que abre a rodada. Há um resultado por pessoa, só para a rodada em andamento, e espectador não envia. Durante a rodada, o Timer usa o scramble da sala (`lib/battle.ts`). Se o host sai, o membro mais antigo assume; sala vazia é apagada.
 - O cliente usa só o transporte `websocket`, com 5 tentativas de reconexão. Latência: ping a cada 3 s.
-- O servidor valida facelets e movimentos por regex e limita o tamanho dos textos.
+- O servidor valida facelets e movimentos por regex, limita o tamanho dos textos e as mensagens por conexão (`bucket`/`LIMITS` em `server/index.js`: o excesso é descartado, e quem espera ack recebe erro). Salas: até `MAX_ROOMS`; pessoas por sala: até `MAX_MEMBERS` ("Sala cheia").
 
 ## 7. Testes e validação
 
@@ -116,6 +116,7 @@ Um núcleo puro (`core.ts`) recebe eventos do teclado/toque e do GAN Timer: `idl
 | `tests/timerCore.test.ts` | núcleo do timer: fontes, bloqueio do Cubo Smart, penalidade, conferência, sequência aleatória |
 | `tests/judge.test.ts` | estado final do cubo → penalidade, estados impossíveis |
 | `tests/insights.test.ts` | estatísticas: agrupamento por dia/semana (dia local, semana começa na segunda), média móvel, histograma, sequência de dias, meta |
+| `tests/appearance.test.ts`, `tests/keymap.test.ts` | cores do cubo e destaque; atalhos configuráveis (conflito e teclas reservadas) |
 | `tests/widgets.test.ts` | ordem e visibilidade dos widgets, e quais servem em cada sessão (`fits.ts`) |
 | `tests/battle.test.ts` | regras da rodada no cliente e classificação |
 | `tests/share.test.ts` | janela da média atual e da melhor, solves descartados, textos para copiar |
@@ -123,7 +124,7 @@ Um núcleo puro (`core.ts`) recebe eventos do teclado/toque e do GAN Timer: `idl
 | `tests/results.test.ts` | resultado do FMC (movimentos, Mo3, leitura e conferência da solução) e do Multi-Blind (pontos, DNF, ordem) |
 | `tests/ganCube.test.ts` | conexão do cubo com a biblioteca real e cubo Gen2 simulado: MAC pelo System ID, leitura errada descartada, caminho por anúncios intacto, mensagens de erro |
 
-Referência em 2026-12-21: 176 testes passando e typecheck limpo.
+Referência em 2026-12-21: 191 testes passando e typecheck limpo.
 
 **Sem teste automatizado:** hooks (inclusive `useAttempt` e `useRoom`), views, `CubeView`, `AppStore` (a persistência tem), conexão Bluetooth. O typecheck não cobre `server/`.
 
@@ -141,7 +142,7 @@ Referência em 2026-12-21: 176 testes passando e typecheck limpo.
 ## Lacunas
 
 ### Não implementado
-- Animação dos giros e prévia 3D de outros puzzles (inclusive 4x4+).
+- 3D próprio (`CubeView`, Smart Cube) só para o 3x3. Os outros quebra-cabeças têm só a prévia do cubing.js (`ScrambleDraw`, 2D ou 3D por `Settings.draw3d`), sem estado ao vivo.
 - Contas, autenticação e banco: solves ficam no navegador, e salas somem ao reiniciar o servidor.
 - Vencedor e limite de rodadas: o `mode` da sala é só rótulo.
 - Reentrada automática na sala após queda de conexão: o usuário só recebe um aviso com o código. A identidade é o `socket.id`, então quem volta entra como novo membro.
@@ -155,11 +156,11 @@ Referência em 2026-12-21: 176 testes passando e typecheck limpo.
 - GAN356 i4: fora da lista da biblioteca 3.0.2, mas testado em hardware (conexão e giroscópio, 2026-12-21). GAN Halo Smart Timer testado em hardware (2026-12-21). GAN16 ui Max segue sem teste.
 - Implantação em produção: site na Vercel (https://resenha-timer.vercel.app); servidor previsto no Render (`render.yaml`, `VITE_SERVER_URL`), ainda não criado.
 
-### Problemas reproduzidos (app com biblioteca GAN simulada, 2026-12-20)
-- Se o pacote com o tempo final do GAN Timer chegar corrompido, o solve não é gravado; o app só avisa. A biblioteca tem `getRecordedTimes()`, que poderia recuperá-lo, mas isso não foi testado em hardware.
-- Se o primeiro ou o último movimento vier sem horário (recuperado, Gen3/Gen4), o solve é detectado, mas sem tempo, e não é gravado.
+### Corrigidos só na simulação (2026-12-21), validação em hardware pendente
+- Pacote com o tempo final do GAN Timer corrompido: `connectTimer` segura o estado seguinte, lê `getRecordedTimes()` e emite `stopped` se o tempo bater com a duração do navegador (`recoveredTimeFits`). Não se sabe se o mostrador do aparelho já traz o tempo novo nesse instante.
+- Primeiro ou último giro sem horário (fonte Cubo): o núcleo usa o tempo do navegador e sinaliza a tentativa (`flag: 'time'`, `Core.approx`); a pessoa confirma ou descarta.
 
 ### Vistos na leitura, não reproduzidos
-- Servidor sem limite de taxa ou de membros, aceita qualquer origem se `ALLOWED_ORIGINS` estiver vazia, e usa códigos de sala curtos gerados com `Math.random`.
+- Servidor aceita qualquer origem se `ALLOWED_ORIGINS` estiver vazia (desenvolvimento). Desde 2026-12-21 tem limite de mensagens por conexão (`LIMITS`), de salas (`MAX_ROOMS`) e de pessoas por sala (`MAX_MEMBERS`), e códigos de 6 caracteres com `crypto.randomInt`. O limite é por conexão, não por IP: muitas conexões ainda passam.
 
 Ao resolver ou desmentir uma lacuna, atualize esta lista na mesma tarefa.

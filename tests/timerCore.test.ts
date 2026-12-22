@@ -92,7 +92,12 @@ describe('Cubo Smart com o próprio cubo como fonte do tempo', () => {
     expect(run([gan('running', 0)], SRC).s.phase).toBe('idle');
     expect(run([cube(true, 0)], { ...SRC, blocked: true }).s.phase).toBe('idle');
     expect(run([cube(true, 0), ev('cancel')], SRC).s.phase).toBe('idle');
-    const lost = run([cube(true, 0), cube(false, 5000, null)], SRC); expect(lost.rec).toEqual([]); expect(lost.s.note).toBe('cube-lost');
+    // sem horário do cubo nas pontas: tempo pela chegada dos giros, conferido e sempre confirmado pela pessoa
+    const lost = run([cube(true, 1000), cube(false, 6000, null)], SRC); expect(lost.rec).toEqual([]); expect(lost.s).toMatchObject({ review: 'checking', approx: true, ms: 5000 });
+    const ask = run([judged('one')], SRC, lost.s); expect(ask.rec).toEqual([]); expect(ask.s).toMatchObject({ review: 'flagged', flag: 'time', pen: 2 });
+    expect(run([resolve(0)], SRC, ask.s).rec).toEqual([expect.objectContaining({ ms: 5000, pen: 0, clock: 'cube' })]);
+    expect(run([flag('sync')], SRC, lost.s).s).toMatchObject({ review: 'flagged', flag: 'sync' });
+    expect(run([cube(true, 1000), cube(false, 1000, null)], SRC).s.note).toBe('cube-lost'); // sem duração possível, nada é gravado
     expect(run([cube(true, 0)], { judge: true }).s.phase).toBe('idle'); // fonte Teclado: o cubo não mede
   });
 });

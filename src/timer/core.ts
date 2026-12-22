@@ -13,8 +13,8 @@ export type Clock = 'manual' | 'gan' | 'cube';
 /** checking: conferindo o cubo. flagged: não deu para conferir; o usuário decide o resultado. */
 export type Review = 'checking' | 'flagged';
 export type Verdict = Exclude<FinalState, 'invalid'>;
-/** Por que a conferência falhou: cubo desconectado, sincronização perdida ou estado impossível. */
-export type Flag = 'disconnected' | 'sync' | 'invalid';
+/** Por que a pessoa precisa decidir: cubo desconectado, sincronização perdida, estado impossível, ou tempo aproximado (o cubo perdeu o horário de uma das pontas). */
+export type Flag = 'disconnected' | 'sync' | 'invalid' | 'time';
 export interface Core {
   phase: Phase; clock: Clock | null; review: Review | null; armed: boolean;
   inspAt: number | null; holdAt: number; t0: number; endAt: number;
@@ -22,6 +22,8 @@ export interface Core {
   /** Scramble, sessão e método capturados no início: mudanças durante o solve não o afetam. */
   scr: string; sid: string; judge: boolean;
   verdict: Verdict | null; flag: Flag | null;
+  /** Tempo do Cubo medido pela chegada dos giros no navegador, porque o cubo não mandou o horário do 1º ou do último: precisa de confirmação. */
+  approx: boolean;
   /** blocked: tentou iniciar com o início impedido (ver Config.blocked). */
   note: 'gan-lost' | 'cube-lost' | 'blocked' | null;
 }
@@ -42,7 +44,7 @@ export type CoreEvent =
   | { type: 'resolve'; at: number; pen: Penalty }
   /** Fonte Cubo: o solve começou (1º giro) ou terminou; `ms` pelo relógio do cubo, null se o horário se perdeu. */
   | { type: 'cube'; at: number; run: boolean; ms?: number | null };
-export const INITIAL: Core = { phase: 'idle', clock: null, review: null, armed: false, inspAt: null, holdAt: 0, t0: 0, endAt: -Infinity, ms: null, pen: 0, scr: '', sid: '', judge: false, verdict: null, flag: null, note: null };
+export const INITIAL: Core = { phase: 'idle', clock: null, review: null, armed: false, inspAt: null, holdAt: 0, t0: 0, endAt: -Infinity, ms: null, pen: 0, scr: '', sid: '', judge: false, verdict: null, flag: null, note: null, approx: false };
 /** Após parar, ignora novos toques por um instante: bater com a mão toda no teclado não inicia outra tentativa. */
 export const STOP_GUARD = 500;
 /** WCA: acima do limite é +2; mais de 2 s acima é DNF. */
@@ -55,7 +57,7 @@ const worst = (a: Penalty, b: Penalty): Penalty => (a === 'DNF' || b === 'DNF' ?
 type Step = { s: Core; record?: Result };
 export function step(s: Core, e: CoreEvent, c: Config): Step {
   const same: Step = { s }, to = (p: Partial<Core>): Step => ({ s: { ...s, ...p } });
-  const fresh = { review: null, armed: false, note: null, verdict: null, flag: null } as const;
+  const fresh = { review: null, armed: false, note: null, verdict: null, flag: null, approx: false } as const;
   const record = (x: Core): Step => ({ s: x, record: { ms: x.ms!, pen: x.pen, clock: x.clock!, scr: x.scr, sid: x.sid } });
   const begin = (clock: Clock) => to({ ...fresh, phase: 'running', clock, t0: e.at, ms: null, pen: s.inspAt == null ? 0 : inspectionPenalty(e.at - s.inspAt, c.inspMs), inspAt: null, scr: c.scr, sid: c.sid, judge: c.judge });
   const finish = (clock: Clock, raw: number): Step => {
@@ -87,9 +89,14 @@ export function step(s: Core, e: CoreEvent, c: Config): Step {
       if (c.source !== 'cube') return same;
       if (e.run) return free && !c.blocked ? begin('cube') : same;
       if (s.phase !== 'running' || s.clock !== 'cube') return same;
-      return e.ms != null ? finish('cube', e.ms) : stop({ note: 'cube-lost' });
+      if (e.ms != null) return finish('cube', e.ms);
+      { // sem horário do cubo nas pontas: o tempo vem do navegador (do 1º giro até o giro que resolveu) e a pessoa confirma
+        const f = finish('cube', e.at - s.t0); if (!(e.at > s.t0)) return stop({ note: 'cube-lost' });
+        return { s: f.record ? { ...f.s, phase: 'review', review: 'flagged', flag: 'time', approx: true } : { ...f.s, approx: true } };
+      }
     case 'clear': return free ? stop() : same;
-    case 'judged': return s.review === 'checking' ? record({ ...s, phase: 'done', review: null, verdict: e.verdict, pen: worst(s.pen, VERDICT_PENALTY[e.verdict]) }) : same;
+    case 'judged': if (s.review === 'checking' && s.approx) return to({ review: 'flagged', flag: 'time', verdict: e.verdict, pen: worst(s.pen, VERDICT_PENALTY[e.verdict]) });
+      return s.review === 'checking' ? record({ ...s, phase: 'done', review: null, verdict: e.verdict, pen: worst(s.pen, VERDICT_PENALTY[e.verdict]) }) : same;
     case 'flag': return s.review === 'checking' ? to({ review: 'flagged', flag: e.flag }) : same;
     case 'resolve': return s.review === 'flagged' ? record({ ...s, phase: 'done', review: null, pen: e.pen }) : same;
     case 'discard': return s.review === 'flagged' ? stop() : same;

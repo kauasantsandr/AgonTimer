@@ -1,6 +1,7 @@
 import { useEffect, useRef, type PointerEvent } from 'react';
 import type { Attempt } from '../hooks/useAttempt';
-export interface Shortcuts { next(): void; prev(): void; plus2(): void; dnf(): void; remove(): void; ok(): void; event(id: string): void }
+import { actionOf, type KeyAction } from './keymap';
+export interface Shortcuts { next(): void; prev(): void; plus2(): void; dnf(): void; remove(): void; ok(): void; event(id: string): void; /** atalhos de uma tecla (Ajustes) */ keys: Record<KeyAction, string> }
 /** Atalhos do csTimer (só as modalidades WCA). Alt+número/letra troca a modalidade, pela tecla física. */
 const ALT_EVENT: Record<string, string> = { Digit1: 'sq1', Digit2: '222', Digit3: '333', Digit4: '444', Digit5: '555', Digit6: '666', Digit7: '777', KeyC: 'clock', KeyM: 'minx', KeyP: 'pyram', KeyS: 'skewb' };
 const typingIn = (t: EventTarget | null) => { const e = t as HTMLElement | null; return !!e?.matches?.('input:not([type=checkbox]),select,textarea,[contenteditable]'); };
@@ -31,7 +32,7 @@ export function useTimerInput(at: Attempt, enabled: boolean, typing: boolean, sc
       if (typingIn(e.target)) return;
       if (e.code === 'Space') { e.preventDefault(); if (!e.repeat && !typing) at.press(e.timeStamp); return; }
       if (e.repeat || c.phase === 'running' || c.phase === 'holding' || c.phase === 'inspecting') return;
-      const k = e.key.toLowerCase(), f = k === 'n' ? sc.next : k === 'b' ? sc.prev : k === 'p' ? sc.plus2 : k === 'd' ? sc.dnf : k === 'delete' ? sc.remove : null;
+      const act = actionOf(e.key, sc.keys), f = act ? sc[act] : null;
       if (f) { e.preventDefault(); f(); }
     };
     const up = (e: KeyboardEvent) => { if (e.code !== 'Space') return; if (!typingIn(e.target) && !modal()) e.preventDefault(); R.current.at.release(e.timeStamp); };

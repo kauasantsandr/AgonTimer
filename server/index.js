@@ -5,6 +5,13 @@ import { Server } from 'socket.io';
 import * as R from './rooms.js';
 const isFacelets = (f) => typeof f === 'string' && /^[URFDLB]{54}$/.test(f);
 const num = (v) => (Number.isFinite(v) ? v : undefined);
+/** Limite de mensagens por conexão (balde de fichas): `burst` de uma vez, repostas a `rate` por segundo. O excesso é descartado. */
+export const LIMITS = { all: { burst: 80, rate: 40 }, chat: { burst: 5, rate: 1 }, room: { burst: 5, rate: 0.5 } };
+export function bucket({ burst, rate }, now = () => Date.now()) {
+  let tokens = burst, last = now();
+  return () => { const t = now(); tokens = Math.min(burst, tokens + ((t - last) / 1000) * rate); last = t; if (tokens < 1) return false; tokens -= 1; return true; };
+}
+const SLOW = { ok: false, error: 'Muitas mensagens seguidas. Espere um pouco e tente de novo.' };
 /** ALLOWED_ORIGINS: sites autorizados, separados por vírgula (ex.: https://resenha-timer.vercel.app). Vazio: qualquer origem (desenvolvimento). */
 export const parseOrigins = (v) => (v ?? '').split(',').map((s) => s.trim().replace(/\/+$/, '')).filter(Boolean);
 export function start(port = Number(process.env.PORT) || 3001, origins = parseOrigins(process.env.ALLOWED_ORIGINS)) {
@@ -18,8 +25,11 @@ export function start(port = Number(process.env.PORT) || 3001, origins = parseOr
   io.on('connection', (sock) => {
     let room = null;
     // Tudo que chega do cliente é não confiável: garante payload objeto e ack função, e um erro no tratamento não derruba o processo.
+    const all = bucket(LIMITS.all), chat = bucket(LIMITS.chat), rooms = bucket(LIMITS.room);
+    const extra = { 'chat:send': chat, 'room:create': rooms, 'room:join': rooms };
     const on = (ev, fn) => sock.on(ev, (...args) => {
       const ack = typeof args.at(-1) === 'function' ? args.pop() : undefined;
+      if (!all() || (extra[ev] && !extra[ev]())) return ack?.(SLOW);
       const p = args[0] && typeof args[0] === 'object' ? args[0] : {};
       try { fn(p, ack); } catch (error) { console.error(`Mensagem inválida em "${ev}":`, error?.message ?? error); }
     });
@@ -31,9 +41,10 @@ export function start(port = Number(process.env.PORT) || 3001, origins = parseOr
       ack?.({ ok: true, room: R.snapshot(r), me: sock.id });
     };
     on('rooms:list', (p, ack) => ack?.(R.publicList()));
-    on('room:create', (p, ack) => { if (room) leave(); const r = R.createRoom(sock.id, p, p.user); room = r; sock.join(r.code); upd(r); ack?.({ ok: true, room: R.snapshot(r), me: sock.id }); });
+    on('room:create', (p, ack) => { if (room) leave(); const r = R.createRoom(sock.id, p, p.user); if (!r) return ack?.({ ok: false, error: 'O servidor está cheio. Tente mais tarde.' }); room = r; sock.join(r.code); upd(r); ack?.({ ok: true, room: R.snapshot(r), me: sock.id }); });
     on('room:join', (p, ack) => {
       const r = R.get(p?.code); if (!r) return ack?.({ ok: false, error: 'Sala não encontrada' });
+      if (R.full(r)) return ack?.({ ok: false, error: 'Sala cheia' });
       if (room) leave(); enter(r, p?.user, !!p?.spectator, ack);
     });
     const leave = () => { for (const r of R.leave(sock.id)) { sock.leave(r.code); io.to(r.code).emit('cube:stop', { user: sock.id }); if (R.get(r.code)) upd(r); } room = null; };

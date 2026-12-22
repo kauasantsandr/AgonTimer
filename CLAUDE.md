@@ -58,4 +58,4 @@ Preserve: the goal and current step; decisions with their reasons and rejected a
 
 ## Known gaps
 
-Not implemented (from the README): gyroscope orientation, move animation in the 3D view, 3D preview for 4x4+, auth/database. The full list, including known bugs, is in the `cubing-engineering` skill.
+Not implemented (from the README): gyroscope orientation, auth/database. The full list, including known bugs, is in the `cubing-engineering` skill.

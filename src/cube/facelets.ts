@@ -47,3 +47,15 @@ export function applyAlg(state: string, alg: string): string | null {
   return s;
 }
 export const isSolved = (f: string) => [0, 9, 18, 27, 36, 45].every((o) => f.slice(o, o + 9) === f[o + 4].repeat(9));
+
+const TURNS = [...FACES].flatMap((f) => [f, f + "'", f + '2']);
+/** O giro de face que leva `from` a `to`, ou null (nenhum giro único, ou estados iguais). Usado pelo 3D para animar. */
+export function moveBetween(from: string, to: string): string | null {
+  if (from === to || from.length !== 54 || to.length !== 54) return null;
+  return TURNS.find((m) => applyMove(from, m) === to) ?? null;
+}
+/** Eixo (normal da face, para fora) e ângulo do giro: horário visto de fora é −90° em torno da normal, como em PERM. */
+export function turnOf(move: string): { axis: V3; angle: number } | null {
+  const m = /^([URFDLB])(2|')?$/.exec(move); if (!m) return null;
+  return { axis: NORMAL[m[1]], angle: (m[2] === '2' ? -2 : m[2] === "'" ? 1 : -1) * (Math.PI / 2) };
+}

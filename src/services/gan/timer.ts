@@ -1,6 +1,9 @@
 import { connectGanTimer, GanTimerState } from 'gan-web-bluetooth';
 export type TimerEvent = { type: 'state'; state: 'hands_on' | 'hands_off' | 'get_set' | 'running' | 'idle' | 'finished' | 'disconnect' } | { type: 'stopped'; ms: number }
   | { /** um pacote corrompido foi descartado; a leitura continua */ type: 'invalid' } | { /** a leitura de eventos parou, embora o Bluetooth possa seguir conectado */ type: 'failed'; message: string };
+/** O tempo lido do timer depois de perder o pacote final só vale se for compatível com a duração vista pelo navegador
+ *  (do pacote RUNNING até o estado seguinte): no máximo 1 s a mais, por atraso do Bluetooth, e até 3 s a menos. */
+export const recoveredTimeFits = (ms: number, elapsed: number) => ms > 0 && ms <= elapsed + 1000 && ms >= elapsed - 3000;
 /** Conecta a um GAN Smart Timer / Halo real e emite eventos normalizados. */
 export async function connectTimer(onEvent: (e: TimerEvent) => void) {
   if (!navigator.bluetooth) throw new Error('Web Bluetooth indisponível. Use Chrome ou Edge em localhost ou HTTPS.');
@@ -17,9 +20,25 @@ export async function connectTimer(onEvent: (e: TimerEvent) => void) {
   // Trocar só esse método descarta o pacote ruim e mantém a escuta; protocolo e pacotes válidos não mudam.
   const subject = conn.events$ as unknown as { error?: (reason: unknown) => void };
   if (typeof subject.error === 'function') subject.error = () => onEvent({ type: 'invalid' });
-  const sub = conn.events$.subscribe({ error: (reason) => onEvent({ type: 'failed', message: String((reason as Error)?.message ?? reason) }), next: (e) => {
-    if (e.state === GanTimerState.STOPPED && e.recordedTime) onEvent({ type: 'stopped', ms: e.recordedTime.asTimestamp });
-    else { const s = map[e.state]; if (s) onEvent({ type: 'state', state: s }); }
+  // Tempo final perdido: se o pacote STOPPED não chegou (corrompido), o próximo estado é segurado enquanto o tempo é lido
+  // do próprio timer (getRecordedTimes). Só vale se bater com quanto o solve durou no relógio do navegador.
+  let runAt: number | null = null, held: TimerEvent[] | null = null;
+  const emit = (e: TimerEvent) => { if (held) held.push(e); else onEvent(e); };
+  const recover = (next: TimerEvent, elapsed: number) => {
+    held = [next];
+    void conn.getRecordedTimes().then((r) => r.displayTime.asTimestamp, () => null).then((ms) => {
+      const q = held ?? []; held = null;
+      if (ms != null && recoveredTimeFits(ms, elapsed)) onEvent({ type: 'stopped', ms });
+      q.forEach(onEvent);
+    });
+  };
+  const sub = conn.events$.subscribe({ error: (reason) => emit({ type: 'failed', message: String((reason as Error)?.message ?? reason) }), next: (e) => {
+    if (e.state === GanTimerState.STOPPED && e.recordedTime) { runAt = null; emit({ type: 'stopped', ms: e.recordedTime.asTimestamp }); return; }
+    const s = map[e.state]; if (!s) return;
+    const ev: TimerEvent = { type: 'state', state: s };
+    if (s === 'running') { runAt = performance.now(); emit(ev); return; }
+    if (runAt != null && s !== 'disconnect' && !held) { const elapsed = performance.now() - runAt; runAt = null; recover(ev, elapsed); return; }
+    runAt = null; emit(ev);
   } });
   return { name, disconnect: () => { sub.unsubscribe(); conn.disconnect(); } };
 }

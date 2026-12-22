@@ -53,6 +53,9 @@ Nada é gravado até a resposta. A penalidade nunca é inventada:
 | Sem resposta em 1,5 s, com a sincronização pendente | tentativa sinalizada |
 | Estado impossível (cores ou centros errados) | tentativa sinalizada |
 | Sem resposta, mas com a sincronização em dia | vale o estado acompanhado pelo app |
+| Fonte Cubo, e o cubo não mandou o horário do 1º ou do último giro (giro recuperado, Gen3/Gen4) | o tempo vem do navegador (chegada do 1º giro até a do giro que resolveu), pode estar um pouco acima, e a tentativa é sempre sinalizada (`flag: 'time'`), mesmo com o cubo conferido |
+
+GAN Smart Timer: se o pacote com o tempo final chegar corrompido, o app lê o tempo do mostrador do timer (`getRecordedTimes`) e só o usa se ficar entre 3 s abaixo e 1 s acima da duração vista pelo navegador; senão, avisa e não grava.
 
 Numa tentativa sinalizada, o tempo aparece na tela e a pessoa escolhe sem penalidade, +2, DNF ou descartar. Ela não pode iniciar outra tentativa antes de decidir.
 

@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { io as ioc } from 'socket.io-client';
-import { start, parseOrigins } from '../server/index.js';
+import { start, parseOrigins, bucket, LIMITS } from '../server/index.js';
+import { MAX_MEMBERS, CODE_CHARS } from '../server/rooms.js';
 let srv; const url = () => 'http://localhost:' + srv.port;
 beforeAll(async () => { srv = await start(0); }); afterAll(() => { srv.io.close(); });
 const conn = () => new Promise((r) => { const s = ioc(url()); s.on('connect', () => r(s)); });
@@ -76,5 +77,31 @@ describe('origens autorizadas (ALLOWED_ORIGINS)', () => {
       expect(await tryConnect(s.port, 'https://resenha-timer.vercel.app')).toBe(true);
       expect(await tryConnect(s.port, 'https://outro-site.example')).toBe(false);
     } finally { s.io.close(); }
+  });
+});
+
+describe('proteções do servidor', () => {
+  it('código da sala: 6 caracteres sem ambíguos; entrar aceita minúsculas', async () => {
+    const a = await conn(), b = await conn(); const { room } = await emit(a, 'room:create', { name: 'x' });
+    expect(room.code).toMatch(new RegExp(`^[${CODE_CHARS}]{6}$`)); expect(room.code).not.toMatch(/[01OIL]/);
+    expect((await emit(b, 'room:join', { code: ' ' + room.code.toLowerCase() })).ok).toBe(true); a.close(); b.close();
+  });
+  it('sala cheia recusa quem chega depois do limite', async () => {
+    const host = await conn(); const { room } = await emit(host, 'room:create', {}); const xs = [host];
+    for (let i = 1; i < MAX_MEMBERS; i++) { const s = await conn(); xs.push(s); expect((await emit(s, 'room:join', { code: room.code })).ok).toBe(true); }
+    const late = await conn(); expect(await emit(late, 'room:join', { code: room.code })).toEqual({ ok: false, error: 'Sala cheia' });
+    [...xs, late].forEach((s) => s.close());
+  }, 30000);
+  it('chat em rajada: só passa o limite, e a conexão continua funcionando', async () => {
+    const a = await conn(), b = await conn(); const { room } = await emit(a, 'room:create', {}); await emit(b, 'room:join', { code: room.code });
+    const got = []; b.on('chat:new', (m) => got.push(m.text));
+    for (let i = 0; i < 20; i++) a.emit('chat:send', { text: 'm' + i });
+    expect((await emit(a, 'latency:ping')) > 0).toBe(true); await new Promise((r) => setTimeout(r, 100));
+    expect(got).toEqual(['m0', 'm1', 'm2', 'm3', 'm4']); a.close(); b.close();
+  });
+  it('balde de fichas repõe com o tempo', () => {
+    let t = 0; const ok = bucket({ burst: 2, rate: 1 }, () => t);
+    expect([ok(), ok(), ok()]).toEqual([true, true, false]); t = 1000; expect([ok(), ok()]).toEqual([true, false]);
+    expect(LIMITS.all.rate).toBeGreaterThanOrEqual(30); // giros a 15+ TPS com estado não podem ser cortados
   });
 });

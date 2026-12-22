@@ -14,8 +14,8 @@ export function drawParts(event: string, scramble: string): { puzzle: string; al
   const gen = def?.train ? '333' : typeof def?.gen === 'string' ? def.gen : event;
   return [{ puzzle: PUZZLE[gen] ?? '3x3x3', alg: lines.join(' ') }];
 }
-/** Um TwistyPlayer 2D. Import dinâmico, como em services/scrambles.ts: o código com DOM não entra no pacote principal nem no worker. */
-function Draw({ puzzle, alg, height, onFail }: { puzzle: string; alg: string; height: number; onFail(): void }) {
+/** Um TwistyPlayer, em 2D (planificado) ou 3D (arraste para girar). Import dinâmico, como em services/scrambles.ts: o código com DOM não entra no pacote principal nem no worker. */
+function Draw({ puzzle, alg, height, onFail, view }: { puzzle: string; alg: string; height: number; onFail(): void; view: '2D' | '3D' }) {
   const host = useRef<HTMLDivElement>(null);
   // Um elemento novo a cada scramble: trocar as propriedades de um já montado não redesenha.
   useEffect(() => {
@@ -23,17 +23,17 @@ function Draw({ puzzle, alg, height, onFail }: { puzzle: string; alg: string; he
     import('cubing/twisty').then(() => {
       if (dead || !host.current) return;
       el = document.createElement('twisty-player');
-      for (const [k, v] of Object.entries({ puzzle, visualization: '2D', 'experimental-setup-alg': alg, 'control-panel': 'none', background: 'none' })) el.setAttribute(k, v);
+      for (const [k, v] of Object.entries({ puzzle, visualization: view, 'experimental-setup-alg': alg, 'control-panel': 'none', background: 'none' })) el.setAttribute(k, v);
       el.style.width = '100%'; el.style.height = '100%'; host.current.replaceChildren(el);
     }).catch(onFail);
     return () => { dead = true; el?.remove(); };
-  }, [alg, puzzle]); // eslint-disable-line
+  }, [alg, puzzle, view]); // eslint-disable-line
   return <div ref={host} className="scr-draw" style={{ height }} aria-label="Desenho do scramble" />;
 }
-/** Desenho 2D do estado após o scramble, para qualquer modalidade. */
-export function ScrambleDraw({ event, scramble, height = 200 }: { event: string; scramble: string; height?: number }) {
+/** Desenho do estado após o scramble, para qualquer modalidade: 2D por padrão, ou 3D. */
+export function ScrambleDraw({ event, scramble, height = 200, view = '2D' }: { event: string; scramble: string; height?: number; view?: '2D' | '3D' }) {
   const [failed, setFailed] = useState(false), parts = useMemo(() => drawParts(event, scramble), [event, scramble]);
   if (failed) return <p className="sub">Não foi possível desenhar o scramble.</p>;
-  if (parts.length === 1) return <Draw {...parts[0]} height={height} onFail={() => setFailed(true)} />;
-  return (<div className="scr-draws">{parts.map((p, i) => <Draw key={i} {...p} height={Math.round(height * 0.7)} onFail={() => setFailed(true)} />)}</div>);
+  if (parts.length === 1) return <Draw {...parts[0]} view={view} height={height} onFail={() => setFailed(true)} />;
+  return (<div className="scr-draws">{parts.map((p, i) => <Draw key={i} {...p} view={view} height={Math.round(height * 0.7)} onFail={() => setFailed(true)} />)}</div>);
 }

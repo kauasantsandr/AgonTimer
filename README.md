@@ -53,7 +53,7 @@ Depois dos testes, remova a CA do celular (Credenciais do usuário).
 - Cada solve guarda tempo, scramble, data/hora, origem (`src`) e movimentos (`mv`). Duplicados são bloqueados em `lib/dedupe.ts`.
 
 ## Pendências conhecidas
-Orientação por giroscópio (não usada; o estado por facelets independe da orientação), animação dos movimentos no 3D, prévia 3D de 4x4+, auth/banco. Timers por cabo P2 (Speed Stacks, QiYi etc.).
+Orientação por giroscópio (não usada; o estado por facelets independe da orientação), auth/banco. O 3D próprio (Smart Cube) é só do 3x3; os outros quebra-cabeças usam a prévia 2D/3D do cubing.js. Timers por cabo P2 (Speed Stacks, QiYi etc.).
 
 ## Timer
 - Espaço (ou toque): segure e solte para iniciar; qualquer tecla para. Esc cancela. `N`/`B` trocam o scramble, `P`/`D` marcam +2/DNF e `Delete` exclui o último solve (com desfazer).

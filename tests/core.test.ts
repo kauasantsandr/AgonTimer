@@ -52,3 +52,20 @@ describe('tempo digitado', () => {
   });
   it('rejeita vazio, zero e formatos inválidos', () => { for (const t of ['', '0', '0.00', 'abc', '-5', '1:75', '1:2:3', '1e3', '12.3456']) expect(parseTime(t), t).toBeNull(); });
 });
+import { moveBetween, turnOf, STICKERS, applyMove as am, SOLVED as S0 } from '../src/cube/facelets';
+describe('giro entre dois estados (animação do 3D)', () => {
+  it('acha o giro único e nenhum para estados iguais ou distantes', () => {
+    const s = am(S0, 'R')!; expect(moveBetween(S0, s)).toBe('R'); expect(moveBetween(s, am(s, "U'")!)).toBe("U'"); expect(moveBetween(s, am(s, 'F2')!)).toBe('F2');
+    expect(moveBetween(S0, S0)).toBeNull(); expect(moveBetween(S0, am(am(S0, 'R')!, 'U')!)).toBeNull();
+  });
+  it('o sentido da rotação 3D bate com a permutação dos facelets', () => {
+    for (const mv of ['U', "R'", 'F2', 'D', "L'", 'B']) {
+      const { axis, angle } = turnOf(mv)!, c = Math.round(Math.cos(angle)), sn = Math.round(Math.sin(angle));
+      const rot = (v: number[]) => { const d = v[0] * axis[0] + v[1] * axis[1] + v[2] * axis[2], x = [axis[1] * v[2] - axis[2] * v[1], axis[2] * v[0] - axis[0] * v[2], axis[0] * v[1] - axis[1] * v[0]]; return v.map((vi, i) => vi * c + x[i] * sn + axis[i] * d * (1 - c) + 0); };
+      // cada adesivo da camada vai, pela rotação, para onde a permutação o leva
+      const tagged = Array.from({ length: 54 }, (_, i) => String.fromCharCode(48 + i)).join(''), after = am(tagged, mv)!;
+      STICKERS.forEach((s, i) => { if (s.pos[0] * axis[0] + s.pos[1] * axis[1] + s.pos[2] * axis[2] !== 1) return;
+        const p = rot(s.pos), n = rot(s.normal), j = STICKERS.findIndex((t) => t.pos.join() === p.join() && t.normal.join() === n.join()); expect(after[j]).toBe(tagged[i]); });
+    }
+  });
+});

@@ -21,11 +21,12 @@ export interface WidgetCtx { at: Attempt; scr: Scr; cube: ReturnType<typeof useS
 export interface WidgetDef { id: string; title: string; about: string; body(p: { ctx: WidgetCtx; big: boolean }): ReactNode }
 
 function CubeBody({ ctx: { at, cube }, big }: { ctx: WidgetCtx; big: boolean }) {
-  const { session } = useApp(), ok = usesSmartCube(session.event), live = cube.status === 'connected' && ok;
+  const { session, set, patchSettings } = useApp(), ok = usesSmartCube(session.event), live = cube.status === 'connected' && ok, view = set.draw3d ? '3D' : '2D';
   const preview = useMemo(() => (at.scramble ? applyAlg(SOLVED, at.scramble) : null), [at.scramble]);
   if (session.event === '333mbf' && !at.scramble) return <p className="sub">O Multi-Blind não usa scramble do app: cada um embaralha os próprios cubos.</p>;
-  if (!ok) return (<><ScrambleDraw event={session.event} scramble={at.scramble} height={big ? 440 : 200} />
-    <p className="k">{at.scramble ? 'Como o quebra-cabeça fica após o scramble' : 'Aguardando o scramble'}</p></>);
+  if (!ok) return (<><ScrambleDraw event={session.event} scramble={at.scramble} height={big ? 440 : 200} view={view} />
+    <div className="row between"><p className="k">{at.scramble ? 'Como o quebra-cabeça fica após o scramble' : 'Aguardando o scramble'}{view === '3D' ? ' · arraste para girar' : ''}</p>
+      <div className="seg small" role="group" aria-label="Visualização">{(['2D', '3D'] as const).map((v) => <button key={v} className={view === v ? 'on' : ''} aria-pressed={view === v} onClick={() => patchSettings({ draw3d: v === '3D' })}>{v}</button>)}</div></div></>);
   const shown = live ? cube.facelets : preview ?? SOLVED;
   return (<><CubeView facelets={shown} height={big ? 440 : 190} zoom={big} gyro={live} />
     <p className="k">{live ? `Cubo ao vivo${cube.facelets === SOLVED ? ' · resolvido' : ''}` : preview ? 'Como o cubo fica após o scramble' : 'Aguardando o scramble'}{big ? ' · arraste para girar, role para aproximar' : ''}</p></>);
