@@ -17,7 +17,7 @@ export function sessionText(name: string, event: string, list: Solve[], m: Metri
   const avgs = m.defs.filter((d) => st.avg[d.n].now != null).map((d) => `${d.label}: ${m.avg(st.avg[d.n].now)}${d.n <= 12 ? ` = ${row(list.slice(-d.n), d)}` : ''} · melhor ${m.avg(st.avg[d.n].best)}`);
   return [`${name} (${event})`, `${st.ok}/${st.count} solves · melhor ${m.single(st.best)}${m.kind === 'mbf' ? '' : ` · média ${m.avg(st.mean)}`}`, ...avgs, '', `Resultados: ${list.map(m.solve).join(', ')}`].join('\n');
 }
-const SRC = { timer: 'Teclado ou toque', manual: 'Tempo digitado', 'gan-timer': 'Smart Timer', 'smart-cube': 'Smart Cube' };
+const SRC = { timer: 'Cronômetro', manual: 'Tempo digitado', 'gan-timer': 'Smart Timer', 'smart-cube': 'Smart Cube' };
 /** Campo de CSV: entre aspas, e sem começar por um sinal que a planilha leria como fórmula. */
 const csv = (x: string | number) => { const s = String(x); return `"${(typeof x === 'string' && /^[=+\-@\t\r]/.test(s) ? "'" + s : s).replace(/"/g, '""')}"`; };
 /** CSV no formato das planilhas em português: ponto e vírgula, vírgula decimal e UTF-8 com BOM. */

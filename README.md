@@ -11,7 +11,7 @@ Timer de speedcubing no navegador, com suporte a Smart Cube e Smart Timer da GAN
 ## O que ele faz
 
 **Timer**
-- Quatro formas de medir, escolhidas por sessão: teclado ou toque, tempo digitado, Smart Timer ou Smart Cube.
+- Quatro formas de medir, escolhidas por sessão: cronômetro (teclado ou toque), tempo digitado, Smart Timer ou Smart Cube.
 - Scrambles oficiais (random-state) das modalidades da WCA, além de modalidades não oficiais e treino de casos do 3x3. No Multi-Blind, só a tentativa é registrada.
 - Inspeção opcional, com aviso por voz ou bipe.
 - Você escolhe o que some da tela durante a solve.
@@ -58,10 +58,10 @@ Alguns cubos, como o GAN356 i Carry S, precisam de uma opção experimental do n
 |---|---|
 | GAN356 i Carry S | Testado: conexão, bateria e movimentos |
 | GAN356 i4 | Testado: conexão e giroscópio |
+| GAN16 ui Max | Testado |
 | GAN Smart Timer | Testado |
 | GAN Halo Smart Timer | Testado |
 | GAN356 i Carry, i 3 e i Carry 2 | Previstos pela biblioteca, ainda sem teste com o aparelho |
-| GAN16 ui Max | Sem teste e fora da lista da biblioteca; pode não conectar |
 
 Tem um aparelho sem teste? [Conte como foi](https://github.com/kauasantsandr/AgonTimer/issues).
 

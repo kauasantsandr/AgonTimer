@@ -114,9 +114,10 @@ export function pllCase(s: string): string | null {
  * - pseudo: com a camada girada, entram juntos uma quina e um meio de pares diferentes;
  * - multi: dois pares resolvidos na mesma inserção, ou o primeiro inserido de outro jeito para já deixar o segundo pronto.
  */
-export type Tech = 'pseudo' | 'multi' | 'keyhole';
-export const TECH_LABEL: Record<Tech, string> = { pseudo: 'Pseudo slotting', multi: 'Multi slotting', keyhole: 'Keyhole' };
+export type Tech = 'x1' | 'x2' | 'x3' | 'x4' | 'pseudo' | 'multi' | 'keyhole';
+export const TECH_LABEL: Record<Tech, string> = { x1: 'XCross', x2: 'XXCross', x3: 'XXXCross', x4: 'XXXXCross', pseudo: 'Pseudo slotting', multi: 'Multi slotting', keyhole: 'Keyhole' };
 export const TECH_ABOUT: Record<Tech, string> = {
+  x1: 'Um par do F2L ficou pronto junto com a cruz', x2: 'Dois pares do F2L ficaram prontos junto com a cruz', x3: 'Três pares do F2L ficaram prontos junto com a cruz', x4: 'O F2L inteiro ficou pronto junto com a cruz',
   pseudo: 'Quina e meio de pares diferentes inseridos juntos, com a camada da cruz girada',
   multi: 'Dois pares resolvidos juntos, ou a inserção de um já deixando o próximo pronto',
   keyhole: 'Uma peça inserida sozinha, com a camada da cruz girada',
@@ -229,7 +230,7 @@ export function analyze(start: string, moves: TimedMove[]): Analysis | null {
     const st: Stage = { key: keys[i], moves: ms, from, to, recog, exec: dur - recog, tps: dur > 0 ? ms.length / (dur / 1000) : 0 };
     if (keys[i] === 'oll') st.case = ollCase(run(states[prev], hold));
     if (keys[i] === 'pll') st.case = pllCase(run(states[prev], hold));
-    const tech = [...new Set(used.filter((x) => x.at > prev && x.at <= end).map((x) => x.tech))]; if (tech.length) st.tech = tech;
+    const tech = [...new Set(used.filter((x) => x.at > prev && x.at <= end).map((x) => x.tech))]; if (keys[i] === 'cross') { const n = pairsDone(states[end], f); if (n) tech.unshift(`x${n}` as Tech); } if (tech.length) st.tech = tech;
     stages.push(st); prev = end;
   }
   return { cross: FACES[f], hold, stages, moves: stages.reduce((n, s) => n + s.moves.length, 0), complete: stages.length === 7 };

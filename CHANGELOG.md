@@ -7,7 +7,13 @@ Novas versões entram no topo. Não reescreva entradas de versões já publicada
 ## [Não lançado]
 
 ### Minor changes
-- Reconstrução: reconhece pseudo slotting, multi slotting e keyhole no F2L. O nome aparece na fase em que a técnica foi usada, no texto para copiar e no GIF.
+- No celular, o desenho do scramble fica sempre no rodapé, à direita, com Ao5, Ao12 e Ao100 à esquerda.
+- O método e a fonte do tempo "Teclado" voltam a se chamar "Cronômetro": também funcionam por toque.
+- Smart Cube: sem escolha feita, quem mede é o próprio cubo, do primeiro giro até resolver. Antes era o teclado.
+- A tela não apaga mais sozinha no Timer e no Treinar.
+- No celular, TPS e giros durante a solve ficam pequenos, embaixo do tempo.
+- GAN16 ui Max testado com o aparelho.
+- Reconstrução: reconhece XCross (e XXCross em diante), pseudo slotting, multi slotting e keyhole. O nome aparece na fase em que a técnica foi usada, no texto para copiar e no GIF.
 - No celular, a tabela da reconstrução cabe na tela.
 - Novo endereço: https://agontimer.vercel.app.
 

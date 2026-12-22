@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useWakeLock } from './hooks/useWakeLock';
 import { AppProvider, useApp } from './store/AppStore';
 import { useScramble } from './hooks/useScramble';
 import { useSmartCube } from './hooks/useSmartCube';
@@ -44,6 +45,7 @@ function Shell() {
   const scr: Scr = { ...own, ...(inRound ? { scramble: battle.scramble, loading: false, failed: false, fixed: null } : {}), locked: inRound };
   const at = useAttempt({ app: a, scr, trainable, cube: { connected: cube.status === 'connected', facelets: cube.facelets, sync: cube.sync, request: cube.resync }, ganReady: timer.status === 'connected' && timer.reading });
   attempt.current = at;
+  useWakeLock(view === 'timer' || view === 'train'); // com cubo ou Smart Timer ninguém toca na tela, e ela apagaria no meio da solve
   const resting = at.core.phase === 'idle' || at.core.phase === 'done'; useEffect(() => { if (view !== 'train') setDrilling(false); else if (resting) setDrilling(true); }, [view, resting]);
   const records = useMemo(() => (at.lastId && a.eff.pb !== false ? newRecords(a.sessions, at.lastId, metric) : []), [a.sessions, at.lastId, a.eff.pb]);
   const sync = useDriveSync(a, at.core.phase !== 'idle' && at.core.phase !== 'done');

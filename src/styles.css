@@ -267,3 +267,15 @@ textarea{font:inherit;color:inherit;background:var(--raise);border:1px solid tra
 .recon-t abbr{display:block;text-decoration:underline dotted;text-underline-offset:3px;cursor:help;white-space:nowrap}
 /* no celular, a tabela da reconstrução cabe sem a coluna Execução (é o tempo menos o reconhecimento) */
 @media(max-width:560px){.recon .recon-t{font-size:12px}.recon .recon-t :is(td,th){padding:6px 3px}.recon .recon-t :is(td,th):nth-child(6){display:none}.recon .recon-t td:first-child{white-space:nowrap}.recon .recon-t abbr{white-space:normal}}
+/* rodapé do celular: médias na esquerda, desenho do scramble na direita */
+.phone-foot{flex:none;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;height:clamp(84px,16dvh,128px);transition:opacity calc(.35s*var(--mo))}
+.phone-foot dl{margin:0;display:grid;gap:3px;padding:6px 10px;border-radius:var(--r2);background:color-mix(in srgb,var(--panel) var(--op-scr,0%),transparent)}.phone-foot dl div{display:grid;grid-template-columns:3.4em auto;align-items:baseline;gap:8px}.phone-foot dt{color:var(--mut);font-size:13px}.phone-foot dd{margin:0;font:500 15px var(--mono);font-variant-numeric:tabular-nums}
+.foot-art{height:100%;aspect-ratio:4/3;max-width:52%;flex:none;pointer-events:none}.foot-art>*{max-width:100%}
+.page:has(.phone-foot) .now-avg{display:none}.page:is([data-solo],[data-wide]) .phone-foot{visibility:hidden;opacity:0}
+/* celular deitado: os cantos de baixo já sobram, então o rodapé não tira altura do timer */
+@media(max-height:560px) and (min-width:561px){.phone-foot{position:absolute;inset:auto 12px 8px;height:min(30dvh,110px);pointer-events:none}.foot-art{max-width:24%}}
+/* celular em pé: os botões do scramble cabem numa linha, e sobra altura para o cubo e o tempo */
+@media(max-width:560px){.acts{flex-wrap:nowrap;gap:2px}.acts .btn{padding-inline:10px;white-space:nowrap}.xs-off{display:none}.acts .btn:has(>.ico){min-width:44px;justify-content:center}}
+/* TPS e giros da solve no celular: em pé, uma linha pequena embaixo do tempo; deitado, menores no canto */
+@media(max-width:960px),(max-height:560px){.live-corner dd,.live-corner div+div dd{font-size:20px}}
+@media(max-width:960px) and (min-height:561px){.live-corner{position:static;flex:none;flex-direction:row;justify-content:center;gap:28px}.live-corner div{display:flex;align-items:baseline;gap:8px}}

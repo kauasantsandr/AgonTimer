@@ -6,16 +6,17 @@ Código: `src/timer/core.ts` (regras, função pura), `src/timer/mode.ts` (méto
 
 | Método | Quem mede | Papel do Smart Cube |
 |---|---|---|
+| Cronômetro | só teclado ou toque; o Smart Timer conectado é ignorado | só exibição: 3D e scramble guiado |
 | Digitar tempo | o tempo digitado | só exibição |
-| Smart Cube (só 3x3) | a fonte do tempo escolhida: Teclado, Smart Timer ou Cubo (do 1º giro após o scramble até o cubo ficar resolvido, pelo relógio do cubo). No 3x3 Blind não há a fonte Cubo: a memorização conta, e o cubo só mediria a partir do 1º giro; uma sessão antiga com Cubo passa a usar Teclado | obrigatório: libera o início, registra os giros e define a penalidade |
+| Smart Cube (só 3x3) | a fonte do tempo escolhida: Cronômetro, Smart Timer ou Cubo (do 1º giro após o scramble até o cubo ficar resolvido, pelo relógio do cubo). No 3x3 Blind não há a fonte Cubo: a memorização conta, e o cubo só mediria a partir do 1º giro; uma sessão antiga com Cubo passa a usar Cronômetro | obrigatório: libera o início, registra os giros e define a penalidade |
 | Smart Timer | só o Smart Timer; sem ele conectado e lendo, o início fica bloqueado | só exibição: 3D e scramble guiado |
-| Teclado | só teclado ou toque; o Smart Timer conectado é ignorado | só exibição: 3D e scramble guiado |
 | Timer com cabo (P2) | ainda não disponível: aparece desativado | — |
 
-- No Smart Cube, a fonte escolhida é a única que mede. Com Teclado, o GAN Timer conectado é ignorado; com Smart Timer, o teclado não cronometra.
+- No Smart Cube, a fonte escolhida é a única que mede. Com Cronômetro, o GAN Timer conectado é ignorado; com Smart Timer, o teclado não cronometra.
+- Sem escolha feita, a fonte é o próprio cubo (até a 1.0.0-rc.1, era o teclado). Quem já escolheu outra fonte continua com ela.
 - A desconexão de um aparelho não muda as escolhas: o app avisa e impede o início até ele voltar.
 - A lista segue a ordem alfabética.
-- Sessões sem método próprio usam o global (Ajustes, Timer), que começa em Teclado. Trocar o método na tela do Timer vale só para a sessão. Até a 1.0.0-beta.3, o antigo "Cronômetro" também media pelo GAN Timer conectado; agora isso é o método Smart Timer.
+- Sessões sem método próprio usam o global (Ajustes, Timer), que começa em Cronômetro. Trocar o método na tela do Timer vale só para a sessão. Até a 1.0.0-beta.3, o antigo "Cronômetro" também media pelo GAN Timer conectado; agora isso é o método Smart Timer.
 - No Fewest Moves e no Multi-Blind não há método: o resultado é sempre digitado e o início fica bloqueado.
 
 ## Estados

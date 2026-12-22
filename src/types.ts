@@ -7,7 +7,7 @@ export interface Solve { id: string; t: number; pen: Penalty; scr: string; c: st
   /** Multi-Blind: [resolvidos, tentados]; t é o tempo total */ mb?: [number, number]; tags?: string[]; /** quando foi editado pela última vez (sincronização; sem edição, vale ts) */ m?: number }
 export interface Session { id: string; name: string; event: string; solves: Solve[];
   /** método de medição desta sessão (padrão: Settings.entry, depois o teclado) */ method?: 'keys' | 'type' | 'gan' | 'cube';
-  /** fonte do tempo no método Smart Cube (padrão: teclado) */ clock?: 'keys' | 'gan' | 'cube';
+  /** fonte do tempo no método Smart Cube (padrão: o cubo) */ clock?: 'keys' | 'gan' | 'cube';
   /** ajustes do timer próprios desta sessão; os ausentes seguem os globais (lib/scope.ts) */ set?: SessionSettings; /** quando o nome ou a modalidade mudou (sincronização) */ m?: number }
 export interface Settings { theme: 'dark' | 'light'; /** antigo, sem uso: ficava ligado em todos com a inspeção desativada (ver inspOn) */ insp: boolean; hold: number; name: string; serverUrl: string; cubeAuto?: boolean; /** método das sessões sem método próprio (padrão: teclado) */ entry?: Session['method']; /** idem, a fonte do tempo no Smart Cube */ clock?: Session['clock'];
   /** inspeção antes do solve (padrão não) */ inspOn?: boolean; /** duração da inspeção em s (padrão 15) */ inspS?: number; /** avisos aos 8 e 12 s (padrão voz) */ inspAlert?: 'off' | 'voice' | 'beep';

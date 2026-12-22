@@ -44,8 +44,8 @@ O app obtém o MAC do cubo pelo System ID quando o navegador não lê os anúnci
 ## 7. Consistência dos tempos
 Faça 10 solves com os dois e compare cada tempo com o visor. Esperado: 10 registros iguais.
 
-## 8. Smart Cube com Teclado
-1. Escolha o método Smart Cube e a fonte Teclado.
+## 8. Smart Cube com Cronômetro
+1. Escolha o método Smart Cube e a fonte Cronômetro.
 2. Antes de terminar o scramble, aperte espaço. Esperado: não inicia e a tela diz o motivo.
 3. Termine o scramble, gire uma face de propósito e aperte espaço. Esperado: não inicia e pede para desfazer o giro.
 4. Desfaça o giro e faça um solve normal, parando pelo teclado. Esperado: um registro sem penalidade, com os giros nos detalhes.
@@ -59,4 +59,4 @@ Faça 10 solves com os dois e compare cada tempo com o visor. Esperado: 10 regis
 ## 10. Escolhas e desconexões
 1. Desligue o GAN Timer com a fonte em Smart Timer. Esperado: a escolha continua e a tela pede para reconectar.
 2. Desligue o cubo no meio de um solve e pare o timer. Esperado: o app pede para escolher a penalidade, ou descartar.
-3. Crie outra sessão. Esperado: ela começa no Teclado, e a primeira continua em Smart Cube.
+3. Crie outra sessão. Esperado: ela começa no Cronômetro, e a primeira continua em Smart Cube.

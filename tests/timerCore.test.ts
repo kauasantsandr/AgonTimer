@@ -58,7 +58,7 @@ describe('Smart Cube: início só com o scramble conferido', () => {
 describe('Smart Cube: penalidade pelo estado final', () => {
   const gstop = [gan('hands_on'), gan('get_set'), gan('running', 0), gan('stopped', 5000, 5000)];
   for (const [opts, stop] of [[CUBE, solve], [CUBE_G, gstop]] as const) {
-    const label = opts.source === 'gan' ? 'Smart Timer' : 'Teclado';
+    const label = opts.source === 'gan' ? 'Smart Timer' : 'Cronômetro';
     it(`${label}: nada é gravado antes da conferência`, () => expect(run(stop, opts)).toMatchObject({ s: { phase: 'review', review: 'checking', ms: 5000 }, rec: [] }));
     it(`${label}: resolvido, uma rotação e mais longe`, () => {
       for (const [v, pen] of [['solved', 0], ['one', 2], ['far', 'DNF']] as const) { const r = run([...stop, judged(v)], opts); expect(r.rec).toEqual([expect.objectContaining({ ms: 5000, pen, clock: opts.source === 'gan' ? 'gan' : 'manual' })]); expect(r.s).toMatchObject({ phase: 'done', verdict: v }); }
@@ -104,7 +104,7 @@ describe('Smart Cube com o próprio cubo como fonte do tempo', () => {
     expect(run([resolve(0)], SRC, ask.s).rec).toEqual([expect.objectContaining({ ms: 5000, pen: 0, clock: 'cube' })]);
     expect(run([flag('sync')], SRC, lost.s).s).toMatchObject({ review: 'flagged', flag: 'sync' });
     expect(run([cube(true, 1000), cube(false, 1000, null)], SRC).s.note).toBe('cube-lost'); // sem duração possível, nada é gravado
-    expect(run([cube(true, 0)], { judge: true }).s.phase).toBe('idle'); // fonte Teclado: o cubo não mede
+    expect(run([cube(true, 0)], { judge: true }).s.phase).toBe('idle'); // fonte Cronômetro: o cubo não mede
   });
 });
 import { sourceOf } from '../src/timer/mode';
@@ -114,5 +114,6 @@ describe('Blind com Smart Cube', () => {
     expect(usesSmartCube('333bf')).toBe(true); expect(cubeClockAllowed('333bf')).toBe(false);
     expect(sourceOf({ clock: 'cube', event: '333bf' })).toBe('keys'); expect(sourceOf({ clock: 'gan', event: '333bf' })).toBe('gan');
     expect(sourceOf({ clock: 'cube', event: '333' })).toBe('cube');
+    expect(sourceOf({ event: '333' })).toBe('cube'); expect(sourceOf({ event: '333bf' })).toBe('keys'); // sem escolha, o cubo mede onde pode
   });
 });

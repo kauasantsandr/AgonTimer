@@ -11,5 +11,5 @@ export function methodOf(s: Pick<Session, 'method'>, set: Pick<Settings, 'entry'
   const m = s.method ?? set.entry ?? 'keys';
   return m === 'cube' && !trainable ? 'keys' : m;
 }
-/** Fonte do tempo no Smart Cube. Onde o cubo não pode medir (Blind), a escolha "cube" vale como teclado. */
-export function sourceOf(s: Pick<Session, 'clock' | 'event'>, set: Pick<Settings, 'clock'> = {}): TimeSource { const c = s.clock ?? set.clock ?? 'keys'; return c === 'cube' && !cubeClockAllowed(s.event) ? 'keys' : c; }
+/** Fonte do tempo no Smart Cube; sem escolha, o próprio cubo. Onde o cubo não pode medir (Blind), a escolha "cube" vale como cronômetro. */
+export function sourceOf(s: Pick<Session, 'clock' | 'event'>, set: Pick<Settings, 'clock'> = {}): TimeSource { const c = s.clock ?? set.clock ?? 'cube'; return c === 'cube' && !cubeClockAllowed(s.event) ? 'keys' : c; }

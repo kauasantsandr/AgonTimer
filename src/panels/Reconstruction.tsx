@@ -59,7 +59,7 @@ function Flow({ a, moves }: { a: Analysis; moves: TimedMove[] }) {
     <p className="k">{stops.length ? `${stops.length} ${stops.length === 1 ? 'pausa' : 'pausas'} de 0,4 s ou mais, somando ${sec(pausedMs(stops))} s (${Math.round((pausedMs(stops) / end) * 100)}% da solve). Maiores: ${worst.map((p) => `${sec(p.ms)} s em ${STAGE_LABEL[p.stage]}`).join(', ')}.` : 'Nenhuma pausa de 0,4 s ou mais.'}</p></figure>);
 }
 type Analysis = NonNullable<ReturnType<typeof analyze>>;
-const textOf = (a: Analysis) => [a.hold && `${a.hold} // cruz ${COLOR[a.cross]} embaixo`, ...a.stages.map((s) => `${s.moves.join(' ')} // ${STAGE_LABEL[s.key]}${s.case && s.case !== 'skip' ? ` (${s.case})` : s.case === 'skip' ? ' (pulou)' : s.tech ? ` (${s.tech.map((t) => TECH_LABEL[t].toLowerCase()).join(', ')})` : ''}`)].filter(Boolean).join('\n');
+const textOf = (a: Analysis) => [a.hold && `${a.hold} // cruz ${COLOR[a.cross]} embaixo`, ...a.stages.map((s) => `${s.moves.join(' ')} // ${STAGE_LABEL[s.key]}${s.case && s.case !== 'skip' ? ` (${s.case})` : s.case === 'skip' ? ' (pulou)' : s.tech ? ` (${s.tech.map((t) => (t[0] === 'x' ? TECH_LABEL[t] : TECH_LABEL[t].toLowerCase())).join(', ')})` : ''}`)].filter(Boolean).join('\n');
 /** Reconstrução em texto, uma fase por linha; null se os giros não puderem ser analisados. */
 export function reconText(solve: Solve, moves: TimedMove[]): string | null { const a = analyze(startOf(solve, moves), moves); return a ? textOf(a) : null; }
 export const caseName = (c?: string | null) => (c === 'skip' ? 'pulou' : c ? c : c === null ? '?' : '–');

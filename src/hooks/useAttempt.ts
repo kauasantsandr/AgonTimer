@@ -31,7 +31,7 @@ export function useAttempt(p: P) {
   const ref = useRef<Core>(INITIAL); const [core, setCore] = useState<Core>(INITIAL); const P_ = useRef(p); P_.current = p;
   const [lastId, setLastId] = useState<string | null>(null); const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const s = p.app.session, method = methodOf(s, p.app.set, p.trainable), cubeMode = method === 'cube';
-  // Fora do Smart Cube, só mede quem o método escolhe: Teclado ignora o Smart Timer, e Smart Timer ignora o teclado.
+  // Fora do Smart Cube, só mede quem o método escolhe: Cronômetro ignora o Smart Timer, e Smart Timer ignora o teclado.
   const source = cubeMode ? sourceOf(s, p.app.set) : method === 'gan' ? 'gan' : 'keys';
   const frozen = core.phase === 'running' || core.review != null;
   const scramble = frozen ? core.scr : p.scr.scramble;

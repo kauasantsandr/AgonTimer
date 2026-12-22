@@ -27,8 +27,8 @@ import { ao } from '../lib/stats';
 import { CubeView } from '../cube/CubeView';
 import { LiveTps } from './LiveTps';
 import { cubeOnStage } from './smart';
-const BLOCK = { cube: 'Conecte o Smart Cube, ou mude o método.', timer: 'Conecte o Smart Timer, ou mude a fonte do tempo para Teclado.', scramble: '' };
-const BLOCK_GAN = 'Conecte o Smart Timer, ou mude o método para Teclado.';
+const BLOCK = { cube: 'Conecte o Smart Cube, ou mude o método.', timer: 'Conecte o Smart Timer, ou mude a fonte do tempo para Cronômetro.', scramble: '' };
+const BLOCK_GAN = 'Conecte o Smart Timer, ou mude o método para Cronômetro.';
 const FLAG = { disconnected: 'o cubo desconectou', sync: 'o cubo não confirmou o estado final', invalid: 'o cubo informou um estado impossível', time: '' };
 const VERDICT = { solved: 'Cubo resolvido: sem penalidade.', one: '+2: o cubo terminou a uma rotação de face de resolvido.', far: 'DNF: o cubo terminou a mais de uma rotação de face de resolvido.' };
 /** Guia do scramble no cubo, no modelo do ONCUBE Timer. */
@@ -116,12 +116,12 @@ export function TimerStage({ at, scr, timer, cube, records, solo, wide }: { /** 
       {(tag || a.set.left === false) && <div className="event">{[a.set.left === false && eventLabel(a.session.event), tag].filter(Boolean).join(' · ')}</div>}
       {m.kind === 'mbf' && !scr.locked ? <p className="k">Multi-Blind: embaralhe os seus cubos e registre a tentativa abaixo.</p> : <ScrambleTrack at={at} scr={scr} />}
       {wrong ? <UndoTrack at={at} /> : m.kind !== 'mbf' && <div className="row center quiet acts" data-off={!idleUi || undefined}>
-        {!scr.locked && <button className="btn flat" disabled={!scr.hasPrev || scr.loading || !idleUi} onClick={prev} title={`Atalho: ${keyLabel(keymapOf(a.set.keys).prev)}`}><Icon name="prev" size={16} />Anterior</button>}
+        {!scr.locked && <button className="btn flat" disabled={!scr.hasPrev || scr.loading || !idleUi} onClick={prev} aria-label="Anterior" title={`Atalho: ${keyLabel(keymapOf(a.set.keys).prev)}`}><Icon name="prev" size={16} /><span className="xs-off">Anterior</span></button>}
         <CopyButton text={scr.loading || !scr.scramble ? null : scr.scramble} label="Copiar" flat />
-        {!scr.locked && <button className="btn flat" disabled={scr.loading || scr.fixed != null || !idleUi} onClick={next} title={`Atalho: ${keyLabel(keymapOf(a.set.keys).next)}`}>Próximo<Icon name="next" size={16} /></button>}
+        {!scr.locked && <button className="btn flat" disabled={scr.loading || scr.fixed != null || !idleUi} onClick={next} aria-label="Próximo" title={`Atalho: ${keyLabel(keymapOf(a.set.keys).next)}`}><span className="xs-off">Próximo</span><Icon name="next" size={16} /></button>}
         {!scr.locked && <FixScramble event={a.session.event} scr={scr} disabled={!idleUi} />}
-        {at.training.phase === 'scrambling' && <button className="btn flat" onClick={at.training.rebase}>Recomeçar do estado atual</button>}
-        {big && cube.gyroOn && <button className="btn flat" title="Segure com o branco em cima e o verde na frente, e clique" onClick={cube.calibrateGyro}>Calibrar giroscópio</button>}
+        {at.training.phase === 'scrambling' && <button className="btn flat" title="Recomeçar do estado atual" onClick={at.training.rebase}>Recomeçar<span className="xs-off">&nbsp;do estado atual</span></button>}
+        {big && cube.gyroOn && <button className="btn flat" title="Segure com o branco em cima e o verde na frente, e clique" onClick={cube.calibrateGyro}>Calibrar<span className="xs-off">&nbsp;giroscópio</span></button>}
       </div>}
     </div>
     <div className={wrong ? 'stage-mid undo-on' : 'stage-mid'}>

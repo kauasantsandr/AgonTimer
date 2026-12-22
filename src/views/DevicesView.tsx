@@ -7,7 +7,7 @@ import { fmt } from '../lib/format';
 import { FlagHelp } from '../components/FlagHelp';
 const DEV = [
   ['GAN356 i Carry S', 'Cubo', 'Testado em hardware'], ['GAN356 i Carry, i 3 (Gen2), i Carry 2 (Gen3)', 'Cubo', 'Listados pela biblioteca; sem teste em hardware'],
-  ['GAN356 i4', 'Cubo', 'Testado em hardware (conexão, giroscópio)'], ['GAN16 ui Max', 'Cubo', 'NÃO listado pela biblioteca; requer teste'],
+  ['GAN356 i4', 'Cubo', 'Testado em hardware (conexão, giroscópio)'], ['GAN16 ui Max', 'Cubo', 'Testado em hardware'],
   ['GAN Smart Timer', 'Timer', 'Testado em hardware'], ['GAN Halo Smart Timer', 'Timer', 'Testado em hardware'],
 ];
 const SYNC = { none: '', syncing: 'sincronizando…', synced: 'sincronizado', diverged: 'divergência corrigida', missed: 'movimentos perdidos: ressincronizando' };

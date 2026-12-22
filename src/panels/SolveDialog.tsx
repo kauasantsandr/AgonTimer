@@ -49,7 +49,7 @@ function TagEdit({ s, list }: { s: Solve; list: Solve[] }) {
     <div className="row"><input id="solve-tag" maxLength={TAG_MAX} placeholder="Criar uma tag" autoComplete="off" value={text} onChange={(e) => setText(e.target.value)} /><button className="btn" disabled={!text.trim()}>Adicionar</button></div>
   </form>);
 }
-const SRC = { timer: 'Teclado ou toque', manual: 'Tempo digitado', 'gan-timer': 'Smart Timer', 'smart-cube': 'Smart Cube' };
+const SRC = { timer: 'Cronômetro', manual: 'Tempo digitado', 'gan-timer': 'Smart Timer', 'smart-cube': 'Smart Cube' };
 /** Detalhes e edição de um solve da sessão atual. */
 export function SolveDialog({ id, onClose }: { id: string; onClose(): void }) {
   const a = useApp(), list = a.session.solves, i = list.findIndex((s) => s.id === id), s = list[i];
