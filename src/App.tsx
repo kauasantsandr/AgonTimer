@@ -4,6 +4,7 @@ import { AppProvider, useApp } from './store/AppStore';
 import { useScramble } from './hooks/useScramble';
 import { useSmartCube } from './hooks/useSmartCube';
 import { useSmartTimer } from './hooks/useSmartTimer';
+import { useCableTimer } from './hooks/useCableTimer';
 import { useRoom } from './hooks/useRoom';
 import { useAttempt, type Attempt, type Scr } from './hooks/useAttempt';
 import { usesSmartCube } from './services/scrambles';
@@ -37,13 +38,14 @@ function Shell() {
   const room = useRoom(a.set.serverUrl, a.set.name);
   const attempt = useRef<Attempt | null>(null);
   const cube = useSmartCube((e) => { room.forward(e); attempt.current?.onCube(e); drill.current?.(e); });
-  const timer = useSmartTimer((e) => attempt.current?.onGan(e));
+  const smart = useSmartTimer((e) => attempt.current?.onDevice('gan', e)), cable = useCableTimer((e) => attempt.current?.onDevice('p2', e));
   const own = useScramble(a.session.event);
   // Durante uma rodada, o Timer usa o scramble da sala até existir um solve com ele; depois volta aos scrambles próprios.
   const battle = useMemo(() => battleRound(room.room, room.me, a.sessions), [room.room, room.me, a.sessions]);
   const inRound = !!battle && !battle.sent && !battle.solve && battle.event === a.session.event;
   const scr: Scr = { ...own, ...(inRound ? { scramble: battle.scramble, loading: false, failed: false, fixed: null } : {}), locked: inRound };
-  const at = useAttempt({ app: a, scr, trainable, cube: { connected: cube.status === 'connected', facelets: cube.facelets, sync: cube.sync, request: cube.resync }, ganReady: timer.status === 'connected' && timer.reading });
+  const at = useAttempt({ app: a, scr, trainable, cube: { connected: cube.status === 'connected', facelets: cube.facelets, sync: cube.sync, request: cube.resync }, ganReady: smart.status === 'connected' && smart.reading, cableReady: cable.status === 'connected' && cable.reading });
+  /** O timer externo desta sessão. */ const timer = at.device === 'p2' ? cable : smart;
   attempt.current = at;
   useWakeLock(view === 'timer' || view === 'train'); // com cubo ou Smart Timer ninguém toca na tela, e ela apagaria no meio da solve
   const resting = at.core.phase === 'idle' || at.core.phase === 'done'; useEffect(() => { if (view !== 'train') setDrilling(false); else if (resting) setDrilling(true); }, [view, resting]);
@@ -53,7 +55,7 @@ function Shell() {
   const playRound = () => { if (battle) { a.goToEvent(battle.event); setView('timer'); } };
   const submitRound = () => { if (battle?.solve) void room.submit(battle.round, battle.solve.t, battle.solve.pen); };
   const nav = (v: V, label: string, icon: IconName, extra?: React.ReactNode) => <button className={view === v ? 'on' : ''} title={label} aria-label={label} aria-current={view === v ? 'page' : undefined} onClick={() => { if (v === 'train') setKase(null); setView(v); }}><Icon name={icon} /><span className="nl">{label}</span>{extra}</button>;
-  const linked = cube.status === 'connected' || timer.status === 'connected', trouble = cube.lost || timer.lost || (timer.status === 'connected' && !timer.reading);
+  const linked = [cube, smart, cable].some((d) => d.status === 'connected'), trouble = cube.lost || [smart, cable].some((d) => d.lost || (d.status === 'connected' && !d.reading));
   const away = view !== 'timer' && (at.running || at.core.phase === 'inspecting' || at.core.review != null);
   return (<>
     <nav aria-label="Principal" data-gone={(view === 'timer' && at.running && (isHidden(a.eff, 'nav') || soloSolve(a.set, at, cube.status === 'connected'))) || undefined}><div className="logo">AgonTimer</div>
@@ -66,7 +68,7 @@ function Shell() {
         {view === 'battles' && <BattlesView r={room} cube={cube} battle={battle} onPlay={playRound} onSubmit={submitRound} />}
         {view === 'stats' && <StatsView onTrain={(id) => { setKase(id); setView('train'); }} />}
         {view === 'train' && <TrainView cube={cube} input={drill} ready={drilling} first={kase} />}
-        {view === 'dev' && <DevicesView cube={cube} timer={timer} training={at.training} />}
+        {view === 'dev' && <DevicesView cube={cube} timer={smart} cable={cable} training={at.training} />}
       </main>}
     {cfg && <SettingsDialog sync={sync} onClose={() => setCfg(false)} />}
     {a.trash && <Undo key={'session' in a.trash ? a.trash.session.id : a.trash.solve.id} label={'session' in a.trash ? `Sessão "${a.trash.session.name}" excluída` : `Solve ${metric(a.sessions.find((s) => s.id === (a.trash as { sid: string }).sid)?.event ?? a.session.event).solve(a.trash.solve)} excluído`} onUndo={a.restore} onClose={a.dropTrash} />}

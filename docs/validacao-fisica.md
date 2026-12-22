@@ -60,3 +60,11 @@ Faça 10 solves com os dois e compare cada tempo com o visor. Esperado: 10 regis
 1. Desligue o GAN Timer com a fonte em Smart Timer. Esperado: a escolha continua e a tela pede para reconectar.
 2. Desligue o cubo no meio de um solve e pare o timer. Esperado: o app pede para escolher a penalidade, ou descartar.
 3. Crie outra sessão. Esperado: ela começa no Cronômetro, e a primeira continua em Smart Cube.
+
+## 11. Timer com cabo (P2)
+1. Ligue o timer na entrada de microfone, escolha o método Timer com cabo (P2) e conecte. Esperado: em Dispositivos, "recebendo". Se aparecer "sem sinal", troque a entrada de áudio.
+2. Faça 10 solves. Esperado: 10 registros iguais ao visor, uma vez cada.
+3. Conecte com um tempo antigo no visor. Esperado: nada gravado.
+4. Zere logo depois de parar. Esperado: o tempo gravado, ou um aviso de que não chegou.
+5. Tire o cabo no meio de uma solve. Esperado: aviso, nada gravado, e o início bloqueado até o sinal voltar.
+6. Anote o modelo do timer, o aparelho e o adaptador usados.

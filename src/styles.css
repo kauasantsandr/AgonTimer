@@ -44,7 +44,7 @@ main{flex:1;min-height:0;overflow:auto;padding:18px 24px 40px}main>*{max-width:1
 /* a letra acompanha a largura do palco (cqi), para um scramble de 3x3 caber em uma linha */
 .stage-top .scr:not(.long){font-size:calc(clamp(16px,min(1.6vw,2.55cqi),23px)*var(--ss,1))}
 /* o mesmo fundo do scramble nos outros textos soltos, para uma imagem atrás não atrapalhar a leitura */
-.status:not(:empty,:has(.sr-only)),.now-avg,.stage-low .k,.mid-bar .btn.flat,.method .inline{background:color-mix(in srgb,var(--panel) var(--op-scr,0%),transparent);border-radius:var(--r2)}:root[data-image] :is(.status:not(:empty,:has(.sr-only)),.stage-low .k,.method .inline){padding:4px 12px}:root[data-image] .now-avg{padding:6px 14px}:root[data-image] .stage-top .scr{text-wrap:wrap}:root[data-image] nav{background:color-mix(in srgb,var(--panel) var(--op-scr,0%),transparent)}
+.status:not(:empty,:has(.sr-only)),.now-avg,.stage-low .k,.mid-bar .btn.flat,.pick{background:color-mix(in srgb,var(--panel) var(--op-scr,0%),transparent);border-radius:var(--r2)}:root[data-image] :is(.status:not(:empty,:has(.sr-only)),.stage-low .k){padding:4px 12px}:root[data-image] .now-avg{padding:6px 14px}:root[data-image] .stage-top .scr{text-wrap:wrap}:root[data-image] nav{background:color-mix(in srgb,var(--panel) var(--op-scr,0%),transparent)}
 /* centro na janela (padrão): o palco compensa o que a sessão e os widgets ocupam de um lado só (--pl, --pr), sem ficar com menos de 540px */
 .page{--sl:0px;--sr:0px;--tl:0px;--tr:0px}
 @media(min-width:961px) and (min-height:561px){
@@ -163,7 +163,7 @@ table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:8px 6px;
 @media(max-width:1180px){nav .tools .nl{display:none}}
 @media(max-width:700px){
   nav{gap:4px;padding:0 6px;justify-content:space-between}nav .nl,.logo,.mid-bar .lg{display:none}nav button{padding:12px}.tools{margin:0}nav .resume{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:10}
-  main{padding:12px 12px 32px}main table:not(.recon-t){display:block;overflow-x:auto}.card{padding:14px}.stage{padding:4px 6px 8px}#disp{font-size:clamp(56px,21vw,120px)}.method select{max-width:42vw}
+  main{padding:12px 12px 32px}main table:not(.recon-t){display:block;overflow-x:auto}.card{padding:14px}.stage{padding:4px 6px 8px}#disp{font-size:clamp(56px,21vw,120px)}
   .drill{grid-template-columns:minmax(0,1fr);gap:12px}.drill .cube3d{height:220px!important}
 }
 @media(max-height:560px){.stage-top{max-height:48%;gap:4px}#disp{font-size:clamp(48px,26vh,110px)}.stage{gap:4px}.stage-mid{gap:6px}.now-avg{display:none}.scr{font-size:15px}}
@@ -279,3 +279,13 @@ textarea{font:inherit;color:inherit;background:var(--raise);border:1px solid tra
 /* TPS e giros da solve no celular: em pé, uma linha pequena embaixo do tempo; deitado, menores no canto */
 @media(max-width:960px),(max-height:560px){.live-corner dd,.live-corner div+div dd{font-size:20px}}
 @media(max-width:960px) and (min-height:561px){.live-corner{position:static;flex:none;flex-direction:row;justify-content:center;gap:28px}.live-corner div{display:flex;align-items:baseline;gap:8px}}
+/* método e fonte do tempo: só o nome e a seta, do tamanho do texto; a área de toque é maior que o desenho */
+.method{flex-wrap:nowrap;gap:2px}.pick{position:relative;display:inline-flex;align-items:center;gap:7px;height:28px;padding:0 9px;color:var(--mut);font-size:13px;white-space:nowrap}.pick::after{content:'';width:5px;height:5px;margin-top:-3px;border:solid;border-width:0 1.5px 1.5px 0;rotate:45deg;opacity:.7}
+.pick:hover{color:var(--tx);background:var(--raise)}.pick:has(select:disabled){opacity:.5}.pick:focus-within:has(:focus-visible){outline:2px solid var(--ac);outline-offset:1px}
+.pick select{position:absolute;inset:-6px 0;width:100%;height:40px;min-height:0;padding:0;opacity:0;font-size:16px}
+.acts .btn:has(>.xs-off:last-child){gap:.28em}
+.xs-only{display:none}@media(max-width:560px){.xs-only{display:inline-flex}}
+.swipes{display:grid;gap:8px;margin:12px 0}.swipes label{display:flex;justify-content:space-between;align-items:center;gap:12px}.swipes select{max-width:60%}
+.pen-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.pen-grid .btn{min-height:56px;font-size:16px;justify-content:center}.pen-grid .btn:nth-last-child(3):first-child{grid-column:1/-1}
+/* celular: penalidade e exclusão são por gesto; a coluna toda recebe o dedo, inclusive por cima do cubo */
+@media(pointer:coarse) and (max-width:960px),(pointer:coarse) and (max-height:560px){.by-swipe{display:none}.mid,.phone-foot,.stage-top:not(:has(.long)){touch-action:none}.stage-cube .cube3d{pointer-events:none}}

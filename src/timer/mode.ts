@@ -1,9 +1,9 @@
 import type { Session, Settings } from '../types';
 import { cubeClockAllowed } from '../services/scrambles';
-/** Método de medição, escolhido por sessão: teclado ou toque, digitação, Smart Timer ou Smart Cube. */
-export type Method = 'keys' | 'type' | 'gan' | 'cube';
+/** Método de medição, escolhido por sessão: teclado ou toque, digitação, Smart Timer, timer com cabo (P2) ou Smart Cube. */
+export type Method = 'keys' | 'type' | 'gan' | 'p2' | 'cube';
 /** Fonte do tempo no método Smart Cube. */
-export type TimeSource = 'keys' | 'gan' | 'cube';
+export type TimeSource = 'keys' | 'gan' | 'p2' | 'cube';
 /** Inspeção na tentativa: ligada nos ajustes, fora do Blind (a memorização conta no tempo) e com alguém para iniciar (o cubo como fonte começa no 1º giro). */
 export const inspects = (set: Pick<Settings, 'inspOn'>, event: string, source: TimeSource): boolean => !!set.inspOn && source !== 'cube' && !/bf$/.test(event);
 /** Sessões sem método próprio seguem o ajuste global. Smart Cube só vale em modalidades com 3x3. */

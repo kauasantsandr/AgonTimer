@@ -20,7 +20,7 @@ export type Block = 'cube' | 'timer' | 'scramble' | null;
 interface P {
   app: ReturnType<typeof useApp>; scr: Scr; trainable: boolean;
   cube: { connected: boolean; facelets: string; sync: SyncState; /** pede o estado atual ao cubo */ request(): void };
-  /** GAN Timer conectado e com leitura ativa */ ganReady: boolean;
+  /** GAN Timer conectado e com leitura ativa */ ganReady: boolean; /** timer com cabo com o sinal chegando */ cableReady: boolean;
 }
 /**
  * Controlador da tentativa: liga teclado/toque, GAN Timer e Smart Cube ao núcleo e grava.
@@ -32,18 +32,21 @@ export function useAttempt(p: P) {
   const [lastId, setLastId] = useState<string | null>(null); const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const s = p.app.session, method = methodOf(s, p.app.set, p.trainable), cubeMode = method === 'cube';
   // Fora do Smart Cube, só mede quem o método escolhe: Cronômetro ignora o Smart Timer, e Smart Timer ignora o teclado.
-  const source = cubeMode ? sourceOf(s, p.app.set) : method === 'gan' ? 'gan' : 'keys';
+  const source = cubeMode ? sourceOf(s, p.app.set) : method === 'gan' || method === 'p2' ? method : 'keys';
+  /** Aparelho externo que mede. Para o núcleo, o timer com cabo e o Smart Timer são a mesma fonte: só muda quem manda os eventos. */
+  const device: 'gan' | 'p2' | null = source === 'gan' || source === 'p2' ? source : null;
   const frozen = core.phase === 'running' || core.review != null;
   const scramble = frozen ? core.scr : p.scr.scramble;
   const training = useTraining({ scramble, turn: p.scr.turn, trainable: p.trainable, cubeConnected: p.cube.connected, facelets: p.cube.facelets, gated: cubeMode && source !== 'cube' });
   const T = useRef(training); T.current = training;
-  const M = useRef({ cubeMode, source }); M.current = { cubeMode, source };
+  const M = useRef({ cubeMode, source, device }); M.current = { cubeMode, source, device };
+  const deviceReady = () => (M.current.device === 'p2' ? P_.current.cableReady : P_.current.ganReady);
   /** Calculado no instante do evento, com o estado mais recente do cubo. */
   const block = (): Block => {
-    if (!M.current.cubeMode) return M.current.source === 'gan' && !P_.current.ganReady ? 'timer' : null;
+    if (!M.current.cubeMode) return M.current.device && !deviceReady() ? 'timer' : null;
     const q = P_.current, m = T.current.machine.current, c = ref.current;
     if (!q.cube.connected) return 'cube';
-    if (M.current.source === 'gan' && !q.ganReady) return 'timer';
+    if (M.current.device && !deviceReady()) return 'timer';
     // Com o GAN Timer pronto, o solve já pode ter começado (giro antes de o pacote de início chegar).
     const armedGan = c.phase === 'holding' && c.clock === 'gan' && c.armed && m.phase === 'solving';
     // Fonte Cubo: o 1º giro do solve já colocou o acompanhamento em `solving` antes de o tempo começar.
@@ -52,7 +55,7 @@ export function useAttempt(p: P) {
   const apply = (e: CoreEvent) => {
     const { app, scr } = P_.current, st = app.eff, before = ref.current;
     // FMC e Multi-Blind: o resultado é digitado, nada é cronometrado.
-    const r = step(before, e, { insp: inspects(st, app.session.event, M.current.source), inspMs: (st.inspS ?? 15) * 1000, hold: st.hold, source: M.current.source, judge: M.current.cubeMode, blocked: block() != null || kindOf(app.session.event) !== 'time', scr: scr.scramble, sid: app.session.id });
+    const r = step(before, e, { insp: inspects(st, app.session.event, M.current.source), inspMs: (st.inspS ?? 15) * 1000, hold: st.hold, source: M.current.source === 'p2' ? 'gan' : M.current.source, judge: M.current.cubeMode, blocked: block() != null || kindOf(app.session.event) !== 'time', scr: scr.scramble, sid: app.session.id });
     if (r.s === before) return undefined;
     ref.current = r.s; setCore(r.s); follow(before, r.s); return r.record;
   };
@@ -68,7 +71,7 @@ export function useAttempt(p: P) {
   const save = (r: Result) => {
     const m = T.current.machine.current, timed = ref.current.judge && m.length ? m.moves : null, moves = timed ? encodeMoves(timed) : undefined;
     const f0 = timed && final.current ? startState(final.current, timed) : undefined; final.current = null;
-    const added = P_.current.app.addSolve(r.ms, r.pen, r.scr, { src: SRC[r.clock], sid: r.sid, mv: moves, f0, repeat: !!P_.current.scr.fixed && P_.current.scr.fixed === r.scr });
+    const added = P_.current.app.addSolve(r.ms, r.pen, r.scr, { src: r.clock === 'gan' && M.current.device === 'p2' ? 'cable-timer' : SRC[r.clock], sid: r.sid, mv: moves, f0, repeat: !!P_.current.scr.fixed && P_.current.scr.fixed === r.scr });
     if (added) setLastId(added);
     void P_.current.scr.advance();
   };
@@ -91,8 +94,8 @@ export function useAttempt(p: P) {
   useEffect(() => () => clearTimeout(timer.current), []);
   const at = () => performance.now();
   return {
-    core, ref, training, scramble, frozen, lastId, method, source, running: core.phase === 'running',
-    /** No Smart Cube e no Smart Timer, o que impede o início agora (null: pode iniciar). */ block: cubeMode || method === 'gan' ? block() : null,
+    core, ref, training, scramble, frozen, lastId, method, source, device, running: core.phase === 'running',
+    /** No Smart Cube e no Smart Timer, o que impede o início agora (null: pode iniciar). */ block: cubeMode || device ? block() : null,
     onCube: (e: CubeUpdate) => {
       const mc = T.current.machine.current, was = mc.phase;
       T.current.onCube(e);
@@ -103,7 +106,8 @@ export function useAttempt(p: P) {
       if (ref.current.review !== 'checking') return;
       if (e.type === 'disconnect') flag('disconnected'); else if (e.type === 'facelets' && e.facelets) decide(e.facelets);
     },
-    onGan: (e: { phase: GanPhase; ms?: number }) => send({ type: 'gan', at: at(), ...e }),
+    /** Evento de um timer externo; o que não é o escolhido é ignorado. `at`: quando a solve começou, se o aparelho informar. */
+    onDevice: (from: 'gan' | 'p2', e: { phase: GanPhase; ms?: number; at?: number }) => { if (from === M.current.device) send({ type: 'gan', at: at(), ...e }); },
     press: (t: number) => send({ type: 'press', at: t }), release: (t: number) => send({ type: 'release', at: t }), abort: () => send({ type: 'abort', at: at() }),
     cancel: () => send({ type: 'cancel', at: at() }),
     /** Tentativa sinalizada: o usuário escolhe a penalidade, ou descarta. */

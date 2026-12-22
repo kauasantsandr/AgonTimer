@@ -6,10 +6,17 @@ Novas versões entram no topo. Não reescreva entradas de versões já publicada
 
 ## [Não lançado]
 
+### Major changes
+- Timers com cabo P2 no padrão Stackmat, pela entrada de microfone: método próprio e também fonte do tempo do Smart Cube. Ainda sem teste com o aparelho real.
+- Gestos no Timer pelo celular, configuráveis em Ajustes, Atalhos e gestos. Por padrão: para a direita, próximo scramble; para a esquerda, o anterior; para baixo, penalidades (no Smart Cube, exclusão); para cima, os widgets.
+
 ### Minor changes
+- No celular, +2, DNF e Excluir saem da tela e ficam no gesto, e Copiar vira só o ícone de prancheta. O cubo 3D do centro não gira mais com o dedo, para o gesto valer por cima dele.
+- Voltar o scramble agora vai só um para trás, por gesto, tecla ou botão.
 - No celular, o desenho do scramble fica sempre no rodapé, à direita, com Ao5, Ao12 e Ao100 à esquerda.
 - O método e a fonte do tempo "Teclado" voltam a se chamar "Cronômetro": também funcionam por toque.
 - Smart Cube: sem escolha feita, quem mede é o próprio cubo, do primeiro giro até resolver. Antes era o teclado.
+- Seletores de método e de fonte do tempo menores, numa linha só, no computador e no celular.
 - A tela não apaga mais sozinha no Timer e no Treinar.
 - No celular, TPS e giros durante a solve ficam pequenos, embaixo do tempo.
 - GAN16 ui Max testado com o aparelho.

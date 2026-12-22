@@ -8,9 +8,9 @@ Código: `src/timer/core.ts` (regras, função pura), `src/timer/mode.ts` (méto
 |---|---|---|
 | Cronômetro | só teclado ou toque; o Smart Timer conectado é ignorado | só exibição: 3D e scramble guiado |
 | Digitar tempo | o tempo digitado | só exibição |
-| Smart Cube (só 3x3) | a fonte do tempo escolhida: Cronômetro, Smart Timer ou Cubo (do 1º giro após o scramble até o cubo ficar resolvido, pelo relógio do cubo). No 3x3 Blind não há a fonte Cubo: a memorização conta, e o cubo só mediria a partir do 1º giro; uma sessão antiga com Cubo passa a usar Cronômetro | obrigatório: libera o início, registra os giros e define a penalidade |
+| Smart Cube (só 3x3) | a fonte do tempo escolhida: Cronômetro, Smart Timer, timer com cabo ou Cubo (do 1º giro após o scramble até o cubo ficar resolvido, pelo relógio do cubo). No 3x3 Blind não há a fonte Cubo: a memorização conta, e o cubo só mediria a partir do 1º giro; uma sessão antiga com Cubo passa a usar Cronômetro | obrigatório: libera o início, registra os giros e define a penalidade |
 | Smart Timer | só o Smart Timer; sem ele conectado e lendo, o início fica bloqueado | só exibição: 3D e scramble guiado |
-| Timer com cabo (P2) | ainda não disponível: aparece desativado | — |
+| Timer com cabo (P2) | só o timer ligado na entrada de microfone; sem o sinal chegando, o início fica bloqueado | só exibição: 3D e scramble guiado |
 
 - No Smart Cube, a fonte escolhida é a única que mede. Com Cronômetro, o GAN Timer conectado é ignorado; com Smart Timer, o teclado não cronometra.
 - Sem escolha feita, a fonte é o próprio cubo (até a 1.0.0-rc.1, era o teclado). Quem já escolheu outra fonte continua com ela.
@@ -86,3 +86,20 @@ Opcional e desligada por padrão (`Settings.inspOn`; o campo antigo `insp` estav
 ## Scramble fixo
 
 `useScramble().fix(texto)` repete o scramble até soltar ou trocar de modalidade; numa rodada de Battle, vale o da sala. Como o texto não muda, `turn` avisa o acompanhamento do cubo de que ele deve ser refeito. O solve é gravado com `repeat`, para dois tempos iguais no mesmo scramble não parecerem evento duplicado do aparelho.
+
+## Timer com cabo (P2)
+
+Código: `src/services/cable` (`connect.ts` abre o microfone, `decoder.ts` lê o sinal, `cableState.ts` vira fases) e `src/hooks/useCableTimer.ts`. Para o núcleo, é a mesma fonte `gan` do Smart Timer; `useAttempt.device` diz qual aparelho vale, e os eventos do outro são ignorados.
+
+- O sinal é serial de 1200 bauds, repetido várias vezes por segundo. O pacote tem a letra de estado, 5 ou 6 dígitos, a soma dos dígitos + 64, LF e CR. Fontes: `Protocol.md` de PaddyCo/StackmatTimer e a biblioteca MIT stilesdev/stackmat, que lê o mesmo sinal dos testes com os mesmos tempos.
+- Não usamos a biblioteca: ela descarta os erros do microfone, perde pacotes cortados entre dois blocos de áudio e só lê uma polaridade.
+- Quem decide é o tempo, não a letra: se mudou, está correndo; se repetiu, parou. Um timer que não manda a letra de "parado" também funciona.
+- O tempo que já estava no visor ao conectar não é gravado.
+- Se o sinal some no meio da solve, a tentativa é desfeita com aviso. Se ele volta com o tempo ainda correndo, a medição é retomada.
+
+## Gestos (celular)
+
+Código: `src/timer/swipe.ts` (ações e direção) e `src/timer/useSwipe.ts`. Só no toque e com o timer parado.
+
+- O mesmo toque prepara o início. Se o dedo sair do lugar nos primeiros 350 ms, vira gesto e a preparação é desfeita, então deslizar nunca inicia. Depois disso, mexer o dedo não cancela.
+- No Smart Cube, "Penalidade" vira exclusão: a penalidade vem do estado final do cubo.

@@ -6,6 +6,7 @@ import { useApp } from '../store/AppStore';
 import type { Attempt, Scr } from '../hooks/useAttempt';
 import type { useSmartCube } from '../hooks/useSmartCube';
 import type { useSmartTimer } from '../hooks/useSmartTimer';
+import type { useCableTimer } from '../hooks/useCableTimer';
 import { useMetric } from '../hooks/useMetric';
 import { FlagHelp } from '../components/FlagHelp';
 import { CubeView } from '../cube/CubeView';
@@ -23,7 +24,7 @@ import { GoalNow } from '../components/GoalNow';
 import { LiveTps } from '../timer/LiveTps';
 import { GroupTable, ShareBar } from '../components/SmartStats';
 /** O que um widget pode usar. Os dados continuam no Shell: ocultar um widget não desconecta nem interrompe nada. */
-export interface WidgetCtx { at: Attempt; scr: Scr; cube: ReturnType<typeof useSmartCube>; timer: ReturnType<typeof useSmartTimer>; openDevices(): void; openStats(): void }
+export interface WidgetCtx { at: Attempt; scr: Scr; cube: ReturnType<typeof useSmartCube>; timer: ReturnType<typeof useSmartTimer> | ReturnType<typeof useCableTimer>; openDevices(): void; openStats(): void }
 /** Para criar um widget, acrescente-o a WIDGETS. `big`: exibido ampliado numa janela. `off`: começa escondido. */
 export interface WidgetDef { id: string; title: string; about: string; off?: boolean; body(p: { ctx: WidgetCtx; big: boolean }): ReactNode }
 
@@ -40,6 +41,7 @@ const GAN: Record<string, string> = { hands_on: 'mãos no timer', hands_off: 'm�
 function DevicesBody({ ctx: { cube, timer, openDevices } }: { ctx: WidgetCtx }) {
   const bt = !!navigator.bluetooth, on = cube.status === 'connected', ton = timer.status === 'connected';
   const cubeEvent = usesSmartCube(useApp().session.event); // fora do 3x3 o Smart Cube não tem uso: só o timer aparece
+  const wired = 'wired' in timer; // o timer com cabo entra pelo microfone: não depende do Bluetooth
   const row = (name: string, status: string, state: string, warn: string | undefined, act: ReactNode) => (<div className="dev"><span className="dot" data-on={state} /><div><b>{name}</b><div className="k">{status}</div>{warn && <div className="warn">{warn}</div>}</div>{act}</div>);
   const state = (s: string, lost: boolean) => (s === 'connected' ? 'on' : s === 'connecting' ? 'wait' : lost ? 'bad' : 'off');
   const label = (s: string) => (s === 'connecting' ? 'Conectando…' : 'Desconectado');
@@ -48,9 +50,9 @@ function DevicesBody({ ctx: { cube, timer, openDevices } }: { ctx: WidgetCtx }) 
       (cube.needsFlag ? undefined : cube.error) ?? (cube.lost ? 'A conexão caiu. Conecte de novo.' : on && cube.battery != null && cube.battery <= 15 ? 'Bateria baixa' : SYNC[cube.sync] || undefined),
       on ? <button className="btn" onClick={cube.disconnect}>Desconectar</button> : <button className="btn" disabled={!bt || cube.status === 'connecting'} onClick={cube.connect}>Conectar</button>)}
     {cubeEvent && cube.needsFlag && <FlagHelp compact />}
-    {row(ton ? timer.name : 'Smart Timer', ton ? (timer.reading ? `Conectado${GAN[timer.view.phase] ? ' · ' + GAN[timer.view.phase] : ''}` : 'Pareado, sem leitura') : label(timer.status), ton && !timer.reading ? 'bad' : state(timer.status, timer.lost),
+    {row(ton || wired ? timer.name : 'Smart Timer', ton ? (timer.reading ? `Conectado${GAN[timer.view.phase] ? ' · ' + GAN[timer.view.phase] : ''}` : wired ? 'Ouvindo, sem sinal' : 'Pareado, sem leitura') : label(timer.status), ton && !timer.reading ? 'bad' : state(timer.status, timer.lost),
       timer.error ?? (timer.lost ? 'A conexão caiu. Conecte de novo.' : timer.warning),
-      ton ? <button className="btn" onClick={timer.disconnect}>Desconectar</button> : <button className="btn" disabled={!bt || timer.status === 'connecting'} onClick={timer.connect}>Conectar</button>)}
+      ton ? <button className="btn" onClick={timer.disconnect}>Desconectar</button> : <button className="btn" disabled={(!bt && !wired) || timer.status === 'connecting'} onClick={timer.connect}>Conectar</button>)}
     {!bt && <p className="k">Este navegador não tem Web Bluetooth. Use Chrome ou Edge.</p>}
     <button className="link" onClick={openDevices}>Detalhes e compatibilidade</button>
   </>);

@@ -12,7 +12,7 @@ import { DataTab } from './DataTab';
 import { AppTab } from './AppTab';
 const TABS: { id: string; label: string; scoped?: boolean; body: ReactNode | ((sync: DriveSync) => ReactNode) }[] = [
   { id: 'timer', label: 'Timer', scoped: true, body: <TimerTab /> }, { id: 'solving', label: 'Durante a solve', scoped: true, body: <SolvingTab /> }, { id: 'look', label: 'Aparência', body: <LookTab /> },
-  { id: 'keys', label: 'Atalhos', body: <KeysTab /> }, { id: 'data', label: 'Dados', body: (sync) => <DataTab sync={sync} /> }, ...(BATTLES ? [{ id: 'battle', label: 'Perfil e salas', body: <BattleTab /> }] : []), { id: 'app', label: 'Aplicativo', body: <AppTab /> },
+  { id: 'keys', label: 'Atalhos e gestos', body: <KeysTab /> }, { id: 'data', label: 'Dados', body: (sync) => <DataTab sync={sync} /> }, ...(BATTLES ? [{ id: 'battle', label: 'Perfil e salas', body: <BattleTab /> }] : []), { id: 'app', label: 'Aplicativo', body: <AppTab /> },
 ];
 /** Ajustes em janela, por seções. Fica por cima da página, então nada do timer se perde ao abrir. */
 export function SettingsDialog({ sync, onClose }: { sync: DriveSync; onClose(): void }) {

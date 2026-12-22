@@ -28,16 +28,16 @@ function cleanSolve(x: unknown): Solve | null {
   const o = obj(x); if (!o || !num(o.t) || typeof o.id !== 'string' || !o.id) return null;
   const mb = Array.isArray(o.mb) && o.mb.length === 2 && o.mb.every(int) ? (o.mb as [number, number]) : null, tags = Array.isArray(o.tags) ? o.tags.filter((t): t is string => typeof t === 'string' && !!t).slice(0, 8).map((t) => t.slice(0, TAG_MAX)) : [];
   return { id: o.id.slice(0, 40), t: o.t, pen: oneOf<unknown>(2, 'DNF')(o.pen) ? (o.pen as Penalty) : 0, scr: text(o.scr, 4000), c: text(o.c, 300), ts: when(o.ts),
-    ...(oneOf<unknown>('timer', 'manual', 'gan-timer', 'smart-cube')(o.src) ? { src: o.src as Source } : {}), ...(typeof o.mv === 'string' ? { mv: o.mv.slice(0, 40000) } : {}),
+    ...(oneOf<unknown>('timer', 'manual', 'gan-timer', 'smart-cube', 'cable-timer')(o.src) ? { src: o.src as Source } : {}), ...(typeof o.mv === 'string' ? { mv: o.mv.slice(0, 40000) } : {}),
     ...(typeof o.f0 === 'string' && /^[URFDLB]{54}$/.test(o.f0) ? { f0: o.f0 } : {}), ...(int(o.fm) ? { fm: o.fm } : {}), ...(typeof o.sol === 'string' ? { sol: o.sol.slice(0, 2000) } : {}), ...(mb ? { mb } : {}), ...(tags.length ? { tags } : {}), ...(num(o.m) ? { m: o.m } : {}) };
 }
 const bool = (x: unknown) => typeof x === 'boolean', flags = (x: unknown) => !!obj(x) && Object.values(obj(x)!).every(bool), strings = (x: unknown) => !!obj(x) && Object.values(obj(x)!).every((v) => typeof v === 'string');
 const between = (lo: number, hi: number) => (x: unknown) => num(x) && x >= lo && x <= hi;
-const METHOD = oneOf<unknown>('keys', 'type', 'gan', 'cube'), CLOCK = oneOf<unknown>('keys', 'gan', 'cube');
+const METHOD = oneOf<unknown>('keys', 'type', 'gan', 'p2', 'cube'), CLOCK = oneOf<unknown>('keys', 'gan', 'p2', 'cube');
 /** Ajustes aceitos de um backup. O endereço do servidor fica de fora: um arquivo de outra pessoa não deve mudar para onde o app conecta. */
 const VALID: Partial<Record<keyof Settings, (x: unknown) => boolean>> = {
   theme: oneOf<unknown>('dark', 'light'), hold: between(0, 1500), name: (x) => typeof x === 'string' && x.length <= 40, entry: METHOD, clock: CLOCK, inspOn: bool, inspS: between(3, 60), inspAlert: oneOf<unknown>('off', 'voice', 'beep'),
-  upd: oneOf<unknown>('cs', 'ds', 's', 'off'), hide: flags, sounds: bool, pb: bool, focus: bool, left: bool, right: bool, contrast: bool, draw3d: bool, accent: (x) => typeof x === 'string', keys: strings,
+  upd: oneOf<unknown>('cs', 'ds', 's', 'off'), hide: flags, sounds: bool, pb: bool, focus: bool, left: bool, right: bool, contrast: bool, draw3d: bool, accent: (x) => typeof x === 'string', keys: strings, swipes: strings,
   look: (x) => !!obj(x), cubeStage: bool, cubeFocus: bool, cubeHold: bool, widgets: Array.isArray, avgs: (x) => Array.isArray(x) && x.every(int), cross: (x) => typeof x === 'string' && /^([URFDLB]|any)$/.test(x), drill: (x) => !!obj(x) && Object.values(obj(x)!).every((y) => Array.isArray(y) && y.length === 4 && y.every(num)), goals: (x) => !!obj(x) && Object.values(obj(x)!).every((g) => int(obj(g)?.n) && num(obj(g)?.target)),
   cube: (x) => !!obj(x) && (obj(x)!.model === undefined || oneOf<unknown>('black', 'white', 'stickerless', 'clear')(obj(x)!.model)) && (obj(x)!.scheme === undefined || oneOf<unknown>('western', 'japanese')(obj(x)!.scheme)) && (obj(x)!.custom === undefined || strings(obj(x)!.custom)),
 };

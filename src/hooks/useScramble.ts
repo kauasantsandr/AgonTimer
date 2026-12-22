@@ -30,7 +30,7 @@ export function useScramble(event: string) {
       if (off) { setHist(['']); setI(-2); return; }
       const s = await (next.current ?? generateScramble(event));
       if (generation.current !== token) return;
-      setHist((h) => [...h, s]);
+      setHist((h) => [...h.slice(-1), s]); // o atual e o anterior: voltar vai só um passo
       setI(-2);
       if (!off) prefetch();
     } catch {
