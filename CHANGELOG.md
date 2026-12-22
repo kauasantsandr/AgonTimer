@@ -6,6 +6,8 @@ Novas versões entram no topo. Não reescreva entradas de versões já publicada
 
 ## [Não lançado]
 
+## [1.0.0-beta.6] - 2026-12-22
+
 ### Major changes
 - O timer agora se chama AgonTimer. Solves, ajustes e backups antigos continuam valendo.
 
@@ -135,7 +137,8 @@ Primeira versão numerada, que abre a geração 1.0 do CUBING. Ela registra o qu
 - Não implementado: contas e banco de dados, reentrada automática na sala após queda, 3D próprio (ao vivo) para quebra-cabeças além do 3x3.
 - O servidor multiplayer aceita qualquer origem quando `ALLOWED_ORIGINS` está vazio, e o limite de mensagens é por conexão, não por IP.
 
-[Não lançado]: https://github.com/kauasantsandr/AgonTimer/compare/v1.0.0-beta.5...HEAD
+[Não lançado]: https://github.com/kauasantsandr/AgonTimer/compare/v1.0.0-beta.6...HEAD
+[1.0.0-beta.6]: https://github.com/kauasantsandr/AgonTimer/compare/v1.0.0-beta.5...v1.0.0-beta.6
 [1.0.0-beta.5]: https://github.com/kauasantsandr/AgonTimer/compare/v1.0.0-beta.4...v1.0.0-beta.5
 [1.0.0-beta.4]: https://github.com/kauasantsandr/AgonTimer/compare/v1.0.0-beta.3...v1.0.0-beta.4
 [1.0.0-beta.3]: https://github.com/kauasantsandr/AgonTimer/compare/v1.0.0-beta.2...v1.0.0-beta.3
