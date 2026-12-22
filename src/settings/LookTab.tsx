@@ -25,8 +25,8 @@ export function LookTab() {
   const auto = { ...BASE[set.theme], accent: accentVars(set.accent, set.theme).ac }, shown = (k: LookColor) => look.colors?.[k] ?? (k === 'time' || k === 'scr' ? look.colors?.text ?? auto.text : auto[k]);
   const color = (k: LookColor, v?: string) => { const { [k]: _, ...rest } = look.colors ?? {}; save({ colors: v ? { ...rest, [k]: v } : rest }); };
   const pick = async (f?: File) => { if (file.current) file.current.value = ''; if (!f) return; try { await bgImage.set(f); setBad(false); save({ image: true }); } catch { setBad(true); } };
-  /** "Tudo" move as quatro opacidades juntas. */
-  const all = Math.round((lookNum(look, 'opSide') + lookNum(look, 'opTray') + lookNum(look, 'opStage') + lookNum(look, 'opHist')) / 4);
+  /** "Tudo" move as cinco opacidades juntas. */
+  const all = Math.round((lookNum(look, 'opSide') + lookNum(look, 'opTray') + lookNum(look, 'opStage') + lookNum(look, 'opHist') + lookNum(look, 'opScr')) / 5);
   const [mix, setMix] = useState(all), t = useRef<ReturnType<typeof setTimeout>>(undefined); useEffect(() => setMix(all), [all]);
   return (<>
     <h3>Visuais prontos</h3>
@@ -53,8 +53,8 @@ export function LookTab() {
     {look.image && <><Range label="Desfoque da imagem" k="imgBlur" unit=" px" /><Range label="Escurecer com a cor de fundo" k="imgDim" unit="%" /></>}
     <p className="k">A imagem fica só neste aparelho: não vai no backup nem no Google Drive.</p>
     <h3>Opacidade dos fundos</h3>
-    <label className="range"><span>Todos juntos</span><input type="range" min={0} max={100} value={mix} onChange={(e) => { const v = +e.target.value; setMix(v); clearTimeout(t.current); t.current = setTimeout(() => save({ opSide: v, opTray: v, opStage: v, opHist: v }), 60); }} /><output>{mix}%</output></label>
-    <Range label="Painel da sessão" k="opSide" unit="%" /><Range label="Lista de solves" k="opHist" unit="%" /><Range label="Timer" k="opStage" unit="%" /><Range label="Widgets" k="opTray" unit="%" />
+    <label className="range"><span>Todos juntos</span><input type="range" min={0} max={100} value={mix} onChange={(e) => { const v = +e.target.value; setMix(v); clearTimeout(t.current); t.current = setTimeout(() => save({ opSide: v, opTray: v, opStage: v, opHist: v, opScr: v }), 60); }} /><output>{mix}%</output></label>
+    <Range label="Painel da sessão" k="opSide" unit="%" /><Range label="Lista de solves" k="opHist" unit="%" /><Range label="Scramble e textos do timer" k="opScr" unit="%" /><Range label="Timer" k="opStage" unit="%" /><Range label="Widgets" k="opTray" unit="%" />
     <Range label="Desfoque atrás dos painéis" k="glass" unit=" px" />
     <h3>Cubo</h3>
     <ModelPick />

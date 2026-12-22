@@ -12,7 +12,7 @@ import { parseTime } from '../lib/parseTime';
 import { eventLabel } from '../services/scrambles';
 import { CopyButton } from '../components/CopyButton';
 import { Ask, askDelete, type Question } from '../components/Dialog';
-import { ScrambleTrack } from '../components/ScrambleTrack';
+import { ScrambleTrack, UndoTrack } from '../components/ScrambleTrack';
 import { TimerDisplay } from './TimerDisplay';
 import { useTimerInput } from './useTimerInput';
 import { keyLabel, keymapOf } from './keymap';
@@ -33,7 +33,7 @@ const FLAG = { disconnected: 'o cubo desconectou', sync: 'o cubo não confirmou 
 const VERDICT = { solved: 'Cubo resolvido: sem penalidade.', one: '+2: o cubo terminou a uma rotação de face de resolvido.', far: 'DNF: o cubo terminou a mais de uma rotação de face de resolvido.' };
 /** Guia do scramble no cubo, no modelo do ONCUBE Timer. */
 function scrambleMsg(t: Attempt['training']): string {
-  if (t.status === 'wrong') return `Movimento incorreto. Desfaça: ${t.undo.join(' ')}${t.routing ? ' · calculando outro caminho…' : ''}`;
+  if (t.status === 'wrong') return `Movimento incorreto: desfaça ${t.undo.join(' ')} para continuar o scramble.`;
   if (t.status === 'half') return 'Complete o giro de 180°.';
   if (t.status === 'unknown') return 'Não dá para saber como o cubo foi bagunçado: resolva o cubo para começar o scramble.';
   if (t.routing) return 'Calculando o caminho a partir de onde o cubo está…';
@@ -78,7 +78,7 @@ export function MethodBar({ at }: { at: Attempt }) {
     {at.method === 'cube' && <label className="k inline"><span className="lg">Tempo por</span><select aria-label="Fonte do tempo" title="Fonte do tempo" disabled={off} value={at.source} onChange={(e) => { blur(e); a.setTiming({ clock: e.target.value as TimeSource }); }}><SourceOptions event={a.session.event} /></select></label>}
   </div>);
 }
-export function TimerStage({ at, scr, timer, cube, records, solo }: { /** só o cubo, o tempo e o TPS */ solo: boolean; at: Attempt; scr: Scr; timer: ReturnType<typeof useSmartTimer>; cube: ReturnType<typeof useSmartCube>; records: NewRecord[] }) {
+export function TimerStage({ at, scr, timer, cube, records, solo, wide }: { /** só o tempo, no centro da janela */ wide: boolean; /** só o cubo, o tempo e o TPS */ solo: boolean; at: Attempt; scr: Scr; timer: ReturnType<typeof useSmartTimer>; cube: ReturnType<typeof useSmartCube>; records: NewRecord[] }) {
   const a = useApp(), c = at.core, solves = a.session.solves, gan = at.source === 'gan';
   const resting = c.phase === 'idle' || c.phase === 'done';
   const m = metric(a.session.event), special = m.kind !== 'time'; // FMC e Multi-Blind: só resultado digitado
@@ -102,16 +102,17 @@ export function TimerStage({ at, scr, timer, cube, records, solo }: { /** só o 
   // Com giroscópio, quem manda na orientação é a mão da pessoa; sem ele, o cubo vira quando a cruz aparece e volta no fim.
   const crossRef = useRef<Cross | null>(null), turns = big && c.phase === 'running' && at.method === 'cube' && a.set.cubeHold !== false && !cube.gyroOn;
   crossRef.current = turns ? liveCross(cube.facelets, crossRef.current) : null;
+  const wrong = at.training.phase === 'scrambling' && at.training.status === 'wrong';
   const avgs = m.defs.slice(0, 2).map((d) => [d.label, ao(solves, d.n, m.value, d.mean)] as const).filter(([, v]) => v != null);
   // Leitor de tela: o mostrador muda a cada quadro e não é lido; o resultado gravado é anunciado uma vez.
   const said = recorded ? `Tempo ${shown(recorded)}${recorded.pen === 2 ? ', com +2' : ''}` : '';
   return (<section className="stage" data-phase={c.phase} data-cube={big || undefined} aria-label="Timer" {...input}>
-    <Flip on={`${solo}${big}`} items={['.stage-cube', '#disp']} />
+    <Flip on={JSON.stringify([solo, wide, big, a.set.left, a.set.right, a.set.widgets, a.set.look?.tray, a.set.look?.side])} items={['.stage-cube', '#disp']} ms={solo || wide ? 420 : 720} />
     <p className="sr-only" aria-live="polite" aria-atomic="true">{said}</p>
     <div className="stage-top" data-free>
       <div className="event">{eventLabel(a.session.event)}{scr.locked && ' · scramble da sala'}{scr.fixed != null && ' · scramble fixo'}</div>
       {m.kind === 'mbf' && !scr.locked ? <p className="k">Multi-Blind: embaralhe os seus cubos e registre a tentativa abaixo.</p> : <ScrambleTrack at={at} scr={scr} />}
-      {m.kind !== 'mbf' && <div className="row center quiet" data-off={!idleUi || undefined}>
+      {wrong ? <UndoTrack at={at} /> : m.kind !== 'mbf' && <div className="row center quiet acts" data-off={!idleUi || undefined}>
         {!scr.locked && <button className="btn flat" disabled={!scr.hasPrev || scr.loading || !idleUi} onClick={prev} title={`Atalho: ${keyLabel(keymapOf(a.set.keys).prev)}`}><Icon name="prev" size={16} />Anterior</button>}
         <CopyButton text={scr.loading || !scr.scramble ? null : scr.scramble} label="Copiar" flat />
         {!scr.locked && <button className="btn flat" disabled={scr.loading || scr.fixed != null || !idleUi} onClick={next} title={`Atalho: ${keyLabel(keymapOf(a.set.keys).next)}`}>Próximo<Icon name="next" size={16} /></button>}
@@ -120,7 +121,7 @@ export function TimerStage({ at, scr, timer, cube, records, solo }: { /** só o 
         {big && cube.gyroOn && <button className="btn flat" title="Segure com o branco em cima e o verde na frente, e clique" onClick={cube.calibrateGyro}>Calibrar giroscópio</button>}
       </div>}
     </div>
-    <div className="stage-mid">
+    <div className={wrong ? 'stage-mid undo-on' : 'stage-mid'}>
       {big && <div className="stage-cube" data-free><CubeView facelets={cube.facelets} height="100%" zoom={false} gyro intro down={crossRef.current?.face} /></div>}
       {special ? (m.kind === 'fm' ? <FmForm at={at} /> : <MbfForm at={at} />)
         : typing ? <form onSubmit={submit} className="typed"><input autoFocus aria-label="Tempo" inputMode="decimal" autoComplete="off" placeholder="0.00" value={text} onChange={(e) => setText(e.target.value)} /><button className="btn primary" disabled={parsed == null}>Salvar{parsed != null ? ' ' + fmt(parsed) : ''}</button></form>
@@ -133,11 +134,11 @@ export function TimerStage({ at, scr, timer, cube, records, solo }: { /** só o 
       {c.review === 'flagged' && <div className="row center" data-free>{pick(0, 'Sem penalidade')}{pick(2, '+2')}{pick('DNF', 'DNF')}<button className="btn" onClick={at.discard}>Descartar</button></div>}
       {c.phase === 'inspecting' && <div className="row center"><button className="btn" onPointerDown={(e) => e.stopPropagation()} onClick={at.cancel}>Cancelar (Esc)</button></div>}
       <div className="stage-low quiet" data-off={!idleUi || undefined} inert={!idleUi}>
-      {avgs.length > 0 && <p className="now-avg">{avgs.map(([l, v]) => <span key={l}>{l} <b>{m.avg(v)}</b></span>)}</p>}
       <div className="row center">{last && <>{(!recorded || special) && <span className="k">Último: {shown(last)}</span>}
         {!special && <button className="btn" aria-pressed={last.pen === 2} title={`Atalho: ${keyLabel(keymapOf(a.set.keys).plus2)}`} onClick={toggle(2)}>+2</button>}
         <button className="btn" aria-pressed={last.pen === 'DNF'} title={`Atalho: ${keyLabel(keymapOf(a.set.keys).dnf)}`} onClick={toggle('DNF')}>DNF</button>
         <button className="btn" title={`Atalho: ${keyLabel(keymapOf(a.set.keys).remove)}`} onClick={remove}>Excluir</button></>}</div>
+      {avgs.length > 0 && <p className="now-avg">{avgs.map(([l, v]) => <span key={l}>{l} <b>{m.avg(v)}</b></span>)}</p>}
       {del && <div data-free><Ask q={del} onClose={() => setDel(null)} /></div>}
       </div>
     </div>

@@ -7,7 +7,7 @@ export interface Look {
   side?: 'left' | 'right'; tray?: TrayPos;
   /** cores trocadas (#rrggbb); as ausentes seguem o tema */ colors?: Partial<Record<LookColor, string>>;
   /** há uma imagem de fundo guardada neste aparelho (lib/bgImage.ts) */ image?: boolean; /** desfoque da imagem em px e quanto ela é coberta pela cor de fundo, em % */ imgBlur?: number; imgDim?: number;
-  /** opacidade em % do painel da sessão, da lista de solves, do fundo do timer e dos widgets */ opSide?: number; opHist?: number; opStage?: number; opTray?: number;
+  /** opacidade em % do painel da sessão, da lista de solves, do fundo do timer e dos widgets */ opSide?: number; opHist?: number; opStage?: number; opTray?: number; /** fundo atrás do scramble e dos textos do timer; ausente: só com imagem de fundo */ opScr?: number;
   /** animações; ausente: suaves, ou desligadas se o sistema pede menos movimento */ motion?: 'smooth' | 'fast' | 'off';
   /** desfoque do que fica atrás dos painéis, em px */ glass?: number; /** cantos, em px */ radius?: number;
 }
@@ -18,11 +18,11 @@ export const FONTS = ['Rubik', 'Barlow', 'Inter', 'Montserrat', 'Nunito', 'Outfi
 /** Limites e padrão de cada número. */
 export const RANGES = {
   scale: [80, 140, 100], timeSize: [50, 180, 100], scrSize: [70, 180, 100], cubeSize: [60, 150, 100], sideW: [220, 420, 276], trayH: [150, 420, 240],
-  imgBlur: [0, 40, 0], imgDim: [0, 95, 35], opSide: [0, 100, 100], opHist: [0, 100, 0], opStage: [0, 100, 0], opTray: [0, 100, 100], glass: [0, 40, 0], radius: [0, 24, 14],
+  imgBlur: [0, 40, 0], imgDim: [0, 95, 35], opSide: [0, 100, 100], opHist: [0, 100, 0], opStage: [0, 100, 0], opTray: [0, 100, 100], opScr: [0, 100, 0], glass: [0, 40, 0], radius: [0, 24, 14],
 } as const;
 export type LookNum = keyof typeof RANGES;
 const HEX = /^#[0-9a-f]{6}$/i;
-export const lookNum = (l: Look | undefined, k: LookNum): number => { const [lo, hi, def] = RANGES[k], v = l?.[k]; return typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : def; };
+export const lookNum = (l: Look | undefined, k: LookNum): number => { const [lo, hi, def] = RANGES[k], v = l?.[k] ?? (k === 'opScr' && l?.image ? 80 : undefined); return typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : def; };
 const fontName = (x: unknown) => (typeof x === 'string' ? x.replace(/["'\\;{}<>]/g, '').trim().slice(0, 60) : '');
 /** Só o que é válido: usado ao aplicar e ao importar um backup de outra pessoa. */
 export function cleanLook(x: unknown): Look {
@@ -50,7 +50,7 @@ export function lookVars(raw: Look | undefined): Record<string, string> {
   if (l.font) v['--font'] = stack(l.font); if (l.timeFont ?? l.font) v['--tfont'] = stack((l.timeFont ?? l.font)!);
   put('scale', '--z', (x) => String(x / 100)); put('timeSize', '--ts', (x) => String(x / 100)); put('scrSize', '--ss', (x) => String(x / 100)); put('cubeSize', '--cs', (x) => String(x / 100));
   put('sideW', '--side-w', (x) => `${x}px`); put('trayH', '--tray-h', (x) => `${x}px`); put('radius', '--r', (x) => `${x}px`); if (v['--r']) v['--r2'] = `${Math.round(n('radius') * 0.65)}px`;
-  put('opSide', '--op-side', (x) => `${x}%`); put('opHist', '--op-hist', (x) => `${x}%`); put('opStage', '--op-stage', (x) => `${x}%`); put('opTray', '--op-tray', (x) => `${x}%`);
+  put('opSide', '--op-side', (x) => `${x}%`); put('opHist', '--op-hist', (x) => `${x}%`); put('opStage', '--op-stage', (x) => `${x}%`); put('opTray', '--op-tray', (x) => `${x}%`); put('opScr', '--op-scr', (x) => `${x}%`);
   if (c.bg) v['--bg'] = c.bg; if (c.panel) v['--panel'] = c.panel; if (c.text) v['--tx'] = c.text; if (c.time) v['--time'] = c.time; if (c.scr) v['--scr'] = c.scr;
   if (c.accent) { v['--ac'] = c.accent; v['--on-ac'] = inkOn(c.accent); }
   // Tons derivados: acompanham as cores escolhidas em vez de continuar com os do tema.

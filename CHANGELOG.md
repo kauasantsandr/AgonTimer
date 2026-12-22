@@ -22,7 +22,11 @@ Novas versões entram no topo. Não reescreva entradas de versões já publicada
 - Estatísticas do Smart Cube: tempo médio de cruz, F2L, OLL e PLL, casos de OLL e PLL mais lentos (com atalho para treiná-los) e pausas por solve.
 - Reconstrução: compara a sua cruz com a ótima, mostra o ritmo e as pausas da solve, e o replay pula direto para cada fase.
 - O replay da reconstrução mostra o cubo como ele foi segurado, com a cruz embaixo.
-- Os widgets ficam centralizados, e o botão de adicionar vai para o canto de baixo à direita.
+- Giro errado no scramble: o que desfazer aparece junto do scramble, com o mesmo marcador de progresso, sem mover o cubo.
+- Fundo atrás do scramble e dos textos do timer, com opacidade própria em Ajustes, Aparência. Com uma imagem de fundo, ele já vem ligado.
+- O scramble, o cubo e o tempo ficam no centro da janela, e não do espaço que sobra ao lado da sessão. Durante a solve, com o resto escondido, o tempo vai para o centro exato em qualquer método.
+- Os widgets ficam centralizados, com os botões de adicionar e de esconder no canto de baixo à direita. Sem widgets na tela, o cubo e o tempo crescem.
+- Embaixo do tempo, os botões de penalidade ficam em cima e as médias atuais, uma embaixo da outra.
 - Widgets novos: Próxima média, Evolução, Distribuição, Meta, Hoje, Cruz ótima e Fases do CFOP.
 - O botão de conectar o Smart Cube ou o Smart Timer aparece no próprio timer quando falta o aparelho, e as médias atuais ficam embaixo do tempo.
 

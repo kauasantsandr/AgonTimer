@@ -13,6 +13,7 @@ export function WidgetTray({ ctx }: { ctx: WidgetCtx }) {
   const a = useApp(); const [big, setBig] = useState<string | null>(null), [edit, setEdit] = useState(false), [drag, setDrag] = useState<string | null>(null), [over, setOver] = useState<string | null>(null);
   const list = mergeLayout(WIDGETS.map((w) => w.id), a.set.widgets, WIDGETS_OFF), save = (widgets: WidgetState[]) => a.patchSettings({ widgets });
   const def = (id: string) => WIDGETS.find((w) => w.id === id)!; const fits = (id: string) => widgetFits(id, a.session.event, ctx.at.method), onStage = cubeOnStage(a.set, a.session.event, ctx.cube.status === 'connected'), shown = list.filter((w) => w.on && fits(w.id) && !(w.id === 'cube' && onStage)) /* o cubo já está no centro */, zoomed = big ? def(big) : null;
+  const open = a.set.right !== false;
   const gone = (id: string) => (ctx.at.running && isHidden(a.eff, 'w:' + id)) || undefined; // some, mas guarda o lugar: os outros não pulam
   return (<>
     <div className="w-list">{shown.map((w) => { const d = def(w.id); return (<section key={w.id} className="widget" data-gone={gone(w.id)} data-widget={w.id} data-over={(over === w.id && drag !== w.id) || undefined} aria-label={d.title}
@@ -22,7 +23,8 @@ export function WidgetTray({ ctx }: { ctx: WidgetCtx }) {
         <button className="icon" aria-label={`Tirar ${d.title}`} title="Tirar" onClick={() => save(patchWidget(list, w.id, { on: false }))}><Icon name="close" size={15} /></button></header>
       <div className="w-body">{d.body({ ctx, big: false })}</div>
     </section>); })}</div>
-    <button className="w-add" data-gone={ctx.at.running || undefined} onClick={() => setEdit(true)} title="Adicionar ou organizar widgets"><Icon name="plus" /><span>Widgets</span></button>
+    <div className="w-tools" data-gone={ctx.at.running || undefined}>{shown.length > 0 && <button className="w-add w-flip" aria-expanded={open} title={open ? 'Esconder widgets' : 'Mostrar widgets'} aria-label={open ? 'Esconder widgets' : 'Mostrar widgets'} onClick={() => a.patchSettings({ right: !open })}><Icon name={open ? 'hide' : 'tray'} /></button>}
+    <button className="w-add" onClick={() => setEdit(true)} title="Adicionar ou organizar widgets"><Icon name="plus" /><span>Widgets</span></button></div>
     {zoomed && <Dialog title={zoomed.title} wide onClose={() => setBig(null)}><div className="w-big">{zoomed.body({ ctx, big: true })}</div></Dialog>}
     {edit && <Dialog title="Widgets" onClose={() => setEdit(false)}><p className="sub">Marque os que quer ver. Na tela, dá para arrastar pelo título para mudar a ordem.</p><ul className="order">{list.map((w, i) => { const d = def(w.id); return (<li key={w.id}>
       <label><input type="checkbox" checked={w.on} onChange={(e) => save(patchWidget(list, w.id, { on: e.target.checked }))} /><span>{d.title}<small>{d.about}{!fits(w.id) ? ' · não aparece nesta sessão' : w.id === 'cube' && onStage ? ' · o cubo está no centro do timer' : ''}</small></span></label>

@@ -8,6 +8,7 @@ describe('personalização', () => {
     for (const x of [null, 3, [], 'x']) expect(cleanLook(x)).toEqual({});
   });
   it('gera as variáveis e deriva os tons das cores escolhidas', () => { const v = lookVars({ font: 'Inter', opSide: 40, glass: 12, colors: { panel: '#202020', accent: '#ffff00' }, image: true }); expect(v).toMatchObject({ '--tfont': '"Inter",system-ui,sans-serif', '--op-side': '40%', '--glass': 'blur(12px)', '--panel': '#202020', '--on-ac': '#0b0b0d', '--img-dim': '35%' }); expect(v['--mut']).toContain('color-mix'); });
+  it('com imagem de fundo, o scramble ganha um fundo sozinho, e a escolha da pessoa vale mais', () => { expect(lookVars({ image: true })['--op-scr']).toBe('80%'); expect(lookVars({ image: true, opScr: 0 })['--op-scr']).toBeUndefined(); expect(lookVars({ opScr: 100 })['--op-scr']).toBe('100%'); });
   it('os visuais prontos têm texto legível', () => { expect(inkOn('#101010')).toBe('#ffffff'); for (const { look } of LOOKS) { const c = look.colors; if (c) { expect(contrast(c.text!, c.panel!)).toBeGreaterThan(7); expect(contrast(c.accent!, c.panel!)).toBeGreaterThan(4.5); } } });
 });
 /** Leitor de GIF mínimo, só para o teste: devolve os quadros já compostos. */
