@@ -7,11 +7,22 @@ Novas versões entram no topo. Não reescreva entradas de versões já publicada
 ## [Não lançado]
 
 ### Major changes
+- Novas modalidades: FTO (WCA, oficial a partir de 02/01/2027), as não oficiais 2x2 OH, 4x4 OH, Relay 2-3-4 (um scramble e um desenho por cubo), Kilominx, Master Tetraminx, Redi Cube e Baby FTO, e o treino de casos no 3x3 (PLL, OLL, ZBLL e última camada), com o F2L resolvido e a camada de cima sorteada, que também funciona com o Smart Cube. O seletor de modalidade agrupa WCA, não oficiais e treino.
+- Resultado próprio do Fewest Moves e do Multi-Blind. FMC: cole a solução (o app conta os movimentos, com rotação valendo 0 e Rw valendo 1) ou digite só os movimentos; depois de enviar e confirmar, o app confere se a solução resolve (se não resolver ou passar de 80, vale DNF). A tabela mostra Mo3, a média oficial. Multi-Blind: só registra a tentativa, sem scramble do app (cada um embaralha os próprios cubos): resolvidos, tentados (até 999) e o tempo; resultado em pontos, com DNF abaixo de 2 resolvidos ou com pontos negativos, e sem médias. Painel, modais, resumo, gráfico e estatísticas mostram movimentos ou pontos nessas modalidades.
 - Detalhes das médias e do single: na tabela da sessão, o tempo e cada média (Ao5, Ao12, Ao50, Ao100, atual e melhor) abrem um modal. O da média mostra o valor, os solves com scramble (os descartados pela WCA entre parênteses), um gráfico de barras, melhor, pior, média simples e desvio padrão, e copia no estilo do csTimer. O do solve tem rodapé fixo com "Copiar tempo" (tempo e scramble) e, no Smart Cube, "Copiar com reconstrução"; solves sem Smart Cube ganham o desenho do scramble.
 
 ### Minor changes
+- Widgets que não servem na sessão somem sozinhos: Solve ao vivo só aparece no método Cubo Smart, e Dispositivos e o desenho do scramble não aparecem no FMC nem no Multi-Blind. A escolha salva em "Organizar widgets" não muda.
+- Métodos de medição em ordem alfabética: Cubo Smart, Digitar tempo, Smart Timer, Teclado e Timer com cabo (P2), este desativado por enquanto. "Cronômetro" virou "Teclado" e agora mede só pelo teclado ou toque; para medir pelo timer, escolha o método Smart Timer.
+- Desenho do scramble do Megaminx: usava só a primeira das 7 linhas e parecia quase resolvido.
+- No FMC e no Multi-Blind o resultado é sempre digitado: o timer (teclado e Smart Timer) não inicia nessas modalidades.
 - Widget Scramble removido: o scramble já aparece no timer.
 - Textos genéricos para aparelhos de outras marcas: "Smart Timer" e "Smart Cube" antes de conectar e nas mensagens do timer; o modelo real aparece depois de conectar.
+
+### Known Issues
+- Online Battle no FMC e no Multi-Blind envia só o tempo da rodada, não os movimentos nem os pontos.
+- O primeiro scramble de Kilominx demora cerca de 14 s (o cubing.js monta a tabela dele); os seguintes saem rápido.
+- Solves de FMC gravados antes desta versão não têm o número de movimentos: aparecem como "–" e contam como DNF nas médias, até você digitar os movimentos no solve.
 
 ## [1.0.0-beta.3] - 2026-12-21
 

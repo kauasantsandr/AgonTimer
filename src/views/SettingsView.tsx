@@ -19,7 +19,7 @@ export function SettingsView() {
     <h3>Timer</h3>
     {INSPECTION && check('Inspeção antes do solve', set.insp, (insp) => p({ insp }), 'Passar do limite vale +2; mais de 2 segundos além dele, DNF.')}
     {INSPECTION && set.insp && <div className="opt col">Duração da inspeção (segundos)<Num label="Duração da inspeção" value={set.inspS ?? 15} min={3} max={60} step={1} onSave={(inspS) => p({ inspS })} /></div>}
-    <p className="k" style={{ marginBottom: 14 }}>O método (cronômetro, digitação ou Cubo Smart) e a fonte do tempo são escolhidos no Timer, para cada sessão.</p>
+    <p className="k" style={{ marginBottom: 14 }}>O método (Cubo Smart, digitação, Smart Timer ou teclado) e a fonte do tempo são escolhidos no Timer, para cada sessão.</p>
     <div className="opt col">Tempo segurando para iniciar (ms)<Num label="Tempo segurando para iniciar" value={set.hold} min={0} max={1500} step={50} onSave={(hold) => p({ hold })} /></div>
     {check('Esconder os painéis durante o solve', set.focus !== false, (focus) => p({ focus }))}
     <h3>Online Battle</h3>

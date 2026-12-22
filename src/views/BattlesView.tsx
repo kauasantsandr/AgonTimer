@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useApp } from '../store/AppStore';
 import { rankResults, resultValue, type BattleRound } from '../lib/battle';
-import { generateScramble, usesSmartCube, EVENTS } from '../services/scrambles';
+import { generateScramble, usesSmartCube, eventLabel } from '../services/scrambles';
+import { EventOptions } from '../components/EventOptions';
 import { CubeView } from '../cube/CubeView';
 import { SOLVED } from '../cube/facelets';
 import { fmt, fmtSolve } from '../lib/format';
@@ -17,17 +18,17 @@ export function BattlesView({ r, cube, battle, onPlay, onSubmit }: { r: R; cube:
   if (!r.room) return (<><h2>Online Battle</h2><div className="row" style={{ marginBottom: 8 }}><span className="tag">Conectado{r.latency != null ? ` · ${r.latency} ms` : ''}</span><button className="btn" onClick={r.disconnect}>Desconectar</button></div>
     {r.error && <div className="note">{r.error}</div>}
     <h3>Criar sala</h3><div className="row"><input placeholder="Nome da sala" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
-      <select value={f.event} onChange={(e) => setF({ ...f, event: e.target.value })}>{EVENTS.map((e) => <option key={e.id} value={e.id}>{e.label}</option>)}</select>
+      <select value={f.event} onChange={(e) => setF({ ...f, event: e.target.value })}><EventOptions /></select>
       <select value={f.mode} onChange={(e) => setF({ ...f, mode: e.target.value })}>{[['single', 'Single'], ['bo3', 'Melhor de 3'], ['bo5', 'Melhor de 5'], ['ao5', 'Ao5'], ['ao12', 'Ao12'], ['free', 'Livre']].map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
       <select value={f.isPublic ? 'p' : 'v'} onChange={(e) => setF({ ...f, isPublic: e.target.value === 'p' })}><option value="p">Pública</option><option value="v">Privada</option></select>
       <button className="btn" onClick={() => r.create(f)}>Criar</button></div>
     <h3>Entrar com código</h3><div className="row"><input placeholder="Código" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} style={{ width: 90 }} />
       <button className="btn" onClick={() => r.join(code, false)}>Entrar</button><button className="btn" onClick={() => r.join(code, true)}>Assistir</button></div>
     <h3>Salas públicas <button className="btn" onClick={r.refresh}>atualizar</button></h3>
-    <table><tbody>{r.list.map((x) => <tr key={x.code}><td>{x.name}</td><td>{EVENTS.find((e) => e.id === x.event)?.label}</td><td>{x.mode}</td><td>{x.players} online</td><td><button className="btn" onClick={() => r.join(x.code, false)}>Entrar</button></td></tr>)}{!r.list.length && <tr><td className="k">Nenhuma sala pública. Clique em atualizar.</td></tr>}</tbody></table></>);
+    <table><tbody>{r.list.map((x) => <tr key={x.code}><td>{x.name}</td><td>{eventLabel(x.event)}</td><td>{x.mode}</td><td>{x.players} online</td><td><button className="btn" onClick={() => r.join(x.code, false)}>Entrar</button></td></tr>)}{!r.list.length && <tr><td className="k">Nenhuma sala pública. Clique em atualizar.</td></tr>}</tbody></table></>);
   const room = r.room, mine = room.members.find((m) => m.id === r.me), sharing = !!mine?.sharing;
   const rounds = [...new Set(room.results.map((x) => x.round))].sort((x, y) => y - x);
-  return (<><h2>{room.name}</h2><div className="row" style={{ marginBottom: 12 }}><span className="tag">código {room.code}</span><span className="tag">{EVENTS.find((e) => e.id === room.event)?.label} · {room.mode}</span><span className="tag">{r.latency != null ? r.latency + ' ms' : '…'}</span>
+  return (<><h2>{room.name}</h2><div className="row" style={{ marginBottom: 12 }}><span className="tag">código {room.code}</span><span className="tag">{eventLabel(room.event)} · {room.mode}</span><span className="tag">{r.latency != null ? r.latency + ' ms' : '…'}</span>
     <button className="btn" onClick={r.leave}>Sair</button></div>
     {r.error && <div className="note">{r.error}</div>}
     <div className="scr" style={{ textAlign: 'left' }}>{room.scramble ? `Rodada ${room.round}: ${room.scramble}` : 'Aguardando o host iniciar a rodada.'}</div>

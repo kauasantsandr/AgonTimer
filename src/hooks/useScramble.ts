@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { generateScramble } from '../services/scrambles';
+import { generateScramble, noScramble } from '../services/scrambles';
 
 /** Scrambles da modalidade atual, com ou sem Smart Cube. O próximo é gerado com antecedência. */
+/** Sem scramble no Multi-Blind: devolve vazio e não gera nada. */
 export function useScramble(event: string) {
+  const off = noScramble(event);
   const [hist, setHist] = useState<string[]>([]);
   const [i, setI] = useState(-1);
   const [loading, setLoading] = useState(true);
@@ -21,18 +23,19 @@ export function useScramble(event: string) {
     setLoading(true);
     setFailed(false);
     try {
+      if (off) { setHist(['']); setI(-2); return; }
       const s = await (next.current ?? generateScramble(event));
       if (generation.current !== token) return;
       setHist((h) => [...h, s]);
       setI(-2);
-      prefetch();
+      if (!off) prefetch();
     } catch {
       // Falha na geração não deve quebrar a tela; o usuário pode tentar novamente.
       if (generation.current === token) { next.current = null; setFailed(true); }
     } finally {
       if (generation.current === token) setLoading(false);
     }
-  }, [event, prefetch]);
+  }, [event, off, prefetch]);
 
   useEffect(() => {
     generation.current++;

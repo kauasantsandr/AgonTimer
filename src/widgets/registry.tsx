@@ -9,7 +9,8 @@ import type { useSmartTimer } from '../hooks/useSmartTimer';
 import { FlagHelp } from '../components/FlagHelp';
 import { CubeView } from '../cube/CubeView';
 import { SOLVED, applyAlg } from '../cube/facelets';
-import { fmt, fmtAvg, fmtSolve } from '../lib/format';
+import { fmtSolve } from '../lib/format';
+import { metric } from '../lib/result';
 import { summary } from '../lib/stats';
 import { usesSmartCube } from '../services/scrambles';
 import { ScrambleDraw } from '../components/ScrambleDraw';
@@ -22,6 +23,7 @@ export interface WidgetDef { id: string; title: string; about: string; body(p: {
 function CubeBody({ ctx: { at, cube }, big }: { ctx: WidgetCtx; big: boolean }) {
   const { session } = useApp(), ok = usesSmartCube(session.event), live = cube.status === 'connected' && ok;
   const preview = useMemo(() => (at.scramble ? applyAlg(SOLVED, at.scramble) : null), [at.scramble]);
+  if (session.event === '333mbf' && !at.scramble) return <p className="sub">O Multi-Blind não usa scramble do app: cada um embaralha os próprios cubos.</p>;
   if (!ok) return (<><ScrambleDraw event={session.event} scramble={at.scramble} height={big ? 440 : 200} />
     <p className="k">{at.scramble ? 'Como o quebra-cabeça fica após o scramble' : 'Aguardando o scramble'}</p></>);
   const shown = live ? cube.facelets : preview ?? SOLVED;
@@ -74,9 +76,9 @@ function LiveBody({ ctx: { at } }: { ctx: WidgetCtx }) {
   </>);
 }
 function InfoBody({ big }: { big: boolean }) {
-  const { session } = useApp(), s = useMemo(() => summary(session.solves), [session.solves]);
-  const facts: [string, string][] = [['Solves', String(s.count)], ['Melhor', fmt(s.best)], ['Média', fmtAvg(s.mean)], ['Pior', fmt(s.worst)], ['DNF', String(s.count - s.ok)], ['Melhor Ao5', fmtAvg(s.avg[5].best)]];
-  return (<><dl className="facts mini">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>{big && <EvolutionChart solves={session.solves} />}</>);
+  const { session } = useApp(), m = metric(session.event), s = useMemo(() => summary(session.solves, m.value, m.defs), [session.solves, m]), d = m.defs[0];
+  const facts: [string, string][] = [['Solves', String(s.count)], ['Melhor', m.single(s.best)], ['Média', m.avg(s.mean)], ['Pior', m.single(s.worst)], ['DNF', String(s.count - s.ok)], d ? [`Melhor ${d.label}`, m.avg(s.avg[d.n].best)] : ['Válidos', String(s.ok)]];
+  return (<><dl className="facts mini">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>{big && <EvolutionChart solves={session.solves} event={session.event} />}</>);
 }
 export const WIDGETS: WidgetDef[] = [
   { id: 'cube', title: 'Cubo / desenho do scramble', about: 'Cubo ao vivo no 3x3, ou o desenho do scramble em qualquer modalidade', body: (p) => <CubeBody {...p} /> },

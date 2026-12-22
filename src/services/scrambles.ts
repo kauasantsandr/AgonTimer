@@ -1,17 +1,47 @@
-/** As 17 modalidades oficiais da WCA (Regulamento de 01/04/2026, art. 9b). `cube`: aceita Smart Cube, exclusivo do cubo 3x3. */
-export const EVENTS: { id: string; label: string; cube: boolean }[] = [
-  { id: '333', label: '3x3', cube: true }, { id: '222', label: '2x2', cube: false }, { id: '444', label: '4x4', cube: false },
-  { id: '555', label: '5x5', cube: false }, { id: '666', label: '6x6', cube: false }, { id: '777', label: '7x7', cube: false },
-  { id: '333bf', label: '3x3 Blind', cube: false }, { id: '333fm', label: '3x3 Fewest Moves', cube: false }, { id: '333oh', label: '3x3 OH', cube: true },
-  { id: 'clock', label: 'Clock', cube: false }, { id: 'minx', label: 'Megaminx', cube: false }, { id: 'pyram', label: 'Pyraminx', cube: false },
-  { id: 'skewb', label: 'Skewb', cube: false }, { id: 'sq1', label: 'Square-1', cube: false }, { id: '444bf', label: '4x4 Blind', cube: false },
-  { id: '555bf', label: '5x5 Blind', cube: false }, { id: '333mbf', label: '3x3 Multi-Blind', cube: false },
+export type EventGroup = 'wca' | 'extra' | 'train';
+/** Treino de última camada: F2L resolvido e a camada de cima sorteada. */
+export type TrainSet = 'pll' | 'oll' | 'll' | 'zbll';
+export interface EventDef {
+  /** até 12 caracteres: é o limite que o servidor aceita numa sala */ id: string; label: string;
+  /** aceita Smart Cube: só modalidades de cubo 3x3 */ cube: boolean; group: EventGroup;
+  /** evento do cubing.js que gera o scramble (padrão: o próprio id); vários = relay, um scramble por linha */ gen?: string | string[];
+  train?: TrainSet;
+}
+/**
+ * WCA: as 17 do Regulamento de 01/04/2026 (art. 9b) e o FTO, oficial a partir de 02/01/2027.
+ * Não oficiais e treinos de caso vêm depois; os ids existentes não mudam, porque estão nos dados salvos.
+ */
+export const EVENTS: EventDef[] = [
+  { id: '333', label: '3x3', cube: true, group: 'wca' }, { id: '222', label: '2x2', cube: false, group: 'wca' }, { id: '444', label: '4x4', cube: false, group: 'wca' },
+  { id: '555', label: '5x5', cube: false, group: 'wca' }, { id: '666', label: '6x6', cube: false, group: 'wca' }, { id: '777', label: '7x7', cube: false, group: 'wca' },
+  { id: '333bf', label: '3x3 Blind', cube: false, group: 'wca' }, { id: '333fm', label: '3x3 Fewest Moves', cube: false, group: 'wca' }, { id: '333oh', label: '3x3 OH', cube: true, group: 'wca' },
+  { id: 'clock', label: 'Clock', cube: false, group: 'wca' }, { id: 'minx', label: 'Megaminx', cube: false, group: 'wca' }, { id: 'pyram', label: 'Pyraminx', cube: false, group: 'wca' },
+  { id: 'skewb', label: 'Skewb', cube: false, group: 'wca' }, { id: 'sq1', label: 'Square-1', cube: false, group: 'wca' }, { id: '444bf', label: '4x4 Blind', cube: false, group: 'wca' },
+  { id: '555bf', label: '5x5 Blind', cube: false, group: 'wca' }, { id: '333mbf', label: '3x3 Multi-Blind', cube: false, group: 'wca' }, { id: 'fto', label: 'FTO', cube: false, group: 'wca' },
+  { id: '222oh', label: '2x2 OH', cube: false, group: 'extra', gen: '222' }, { id: '444oh', label: '4x4 OH', cube: false, group: 'extra', gen: '444' },
+  { id: 'relay234', label: 'Relay 2-3-4', cube: false, group: 'extra', gen: ['222', '333', '444'] },
+  { id: 'kilominx', label: 'Kilominx', cube: false, group: 'extra' }, { id: 'mtetram', label: 'Master Tetraminx', cube: false, group: 'extra', gen: 'master_tetraminx' },
+  { id: 'redi', label: 'Redi Cube', cube: false, group: 'extra', gen: 'redi_cube' }, { id: 'babyfto', label: 'Baby FTO', cube: false, group: 'extra', gen: 'baby_fto' },
+  { id: 'tr_pll', label: 'Treino: PLL', cube: true, group: 'train', train: 'pll' }, { id: 'tr_oll', label: 'Treino: OLL', cube: true, group: 'train', train: 'oll' },
+  { id: 'tr_zbll', label: 'Treino: ZBLL', cube: true, group: 'train', train: 'zbll' }, { id: 'tr_ll', label: 'Treino: última camada', cube: true, group: 'train', train: 'll' },
 ];
-export const usesSmartCube = (event: string) => !!EVENTS.find((e) => e.id === event)?.cube;
+export const GROUPS: { id: EventGroup; label: string }[] = [{ id: 'wca', label: 'WCA' }, { id: 'extra', label: 'Não oficiais' }, { id: 'train', label: 'Treino de casos (3x3)' }];
+export const eventDef = (id: string) => EVENTS.find((e) => e.id === id);
+export const eventLabel = (id: string) => eventDef(id)?.label ?? id;
+export const usesSmartCube = (event: string) => !!eventDef(event)?.cube;
+/** Nome curto de cada parte de um relay, na ordem das linhas do scramble. */
+export const RELAY_LABEL: Record<string, string> = { '222': '2x2', '333': '3x3', '444': '4x4' };
+/** Multi-Blind: o app não gera scrambles no timer (a pessoa embaralha os seus cubos); só registra a tentativa. */
+export const noScramble = (event: string) => event === '333mbf';
 /** O import dinâmico mantém o cubing.js fora do pacote principal: o worker dele não pode carregar código que usa o DOM. */
 export async function generateScramble(event: string): Promise<string> {
+  const def = eventDef(event);
+  if (def?.train) return (await import('./trainScrambles')).trainScramble(def.train);
   const { randomScrambleForEvent } = await import('cubing/scramble');
-  return (await randomScrambleForEvent(event)).toString();
+  const one = async (e: string) => (await randomScrambleForEvent(e)).toString();
+  const gen = def?.gen ?? event;
+  if (Array.isArray(gen)) { const out: string[] = []; for (const g of gen) out.push(`${RELAY_LABEL[g] ?? g}: ${await one(g)}`); return out.join('\n'); }
+  return one(gen);
 }
 /** Giros que levam do estado alcançado por `history` (a partir do cubo resolvido) ao estado do `scramble`. Como o ONCUBE Timer: resolve "scramble desfeito, depois history". */
 export async function routeTo(history: string, scramble: string): Promise<string[]> {

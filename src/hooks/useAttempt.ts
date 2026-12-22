@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { useApp } from '../store/AppStore';
 import type { GanPhase } from '../services/gan/timerState';
 import type { Penalty, Source } from '../types';
+import { kindOf } from '../lib/result';
 import type { CubeUpdate, SyncState } from './useSmartCube';
 import type { useScramble } from './useScramble';
 import { useTraining } from './useTraining';
@@ -30,7 +31,8 @@ export function useAttempt(p: P) {
   const ref = useRef<Core>(INITIAL); const [core, setCore] = useState<Core>(INITIAL); const P_ = useRef(p); P_.current = p;
   const [lastId, setLastId] = useState<string | null>(null); const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const s = p.app.session, method = methodOf(s, p.app.set, p.trainable), cubeMode = method === 'cube';
-  const source = cubeMode ? sourceOf(s) : method === 'keys' && p.ganReady ? 'gan' : 'keys';
+  // Fora do Cubo Smart, só mede quem o método escolhe: Teclado ignora o Smart Timer, e Smart Timer ignora o teclado.
+  const source = cubeMode ? sourceOf(s) : method === 'gan' ? 'gan' : 'keys';
   const frozen = core.phase === 'running' || core.review != null;
   const scramble = frozen ? core.scr : p.scr.scramble;
   const training = useTraining({ scramble, trainable: p.trainable, cubeConnected: p.cube.connected, facelets: p.cube.facelets, gated: cubeMode && source !== 'cube' });
@@ -38,7 +40,7 @@ export function useAttempt(p: P) {
   const M = useRef({ cubeMode, source }); M.current = { cubeMode, source };
   /** Calculado no instante do evento, com o estado mais recente do cubo. */
   const block = (): Block => {
-    if (!M.current.cubeMode) return null;
+    if (!M.current.cubeMode) return M.current.source === 'gan' && !P_.current.ganReady ? 'timer' : null;
     const q = P_.current, m = T.current.machine.current, c = ref.current;
     if (!q.cube.connected) return 'cube';
     if (M.current.source === 'gan' && !q.ganReady) return 'timer';
@@ -49,7 +51,8 @@ export function useAttempt(p: P) {
   };
   const apply = (e: CoreEvent) => {
     const { app, scr } = P_.current, st = app.set, before = ref.current;
-    const r = step(before, e, { insp: INSPECTION && st.insp, inspMs: (st.inspS ?? 15) * 1000, hold: st.hold, source: M.current.source, judge: M.current.cubeMode, blocked: block() != null, scr: scr.scramble, sid: app.session.id });
+    // FMC e Multi-Blind: o resultado é digitado, nada é cronometrado.
+    const r = step(before, e, { insp: INSPECTION && st.insp, inspMs: (st.inspS ?? 15) * 1000, hold: st.hold, source: M.current.source, judge: M.current.cubeMode, blocked: block() != null || kindOf(app.session.event) !== 'time', scr: scr.scramble, sid: app.session.id });
     if (r.s === before) return undefined;
     ref.current = r.s; setCore(r.s); follow(before, r.s); return r.record;
   };
@@ -89,7 +92,7 @@ export function useAttempt(p: P) {
   const at = () => performance.now();
   return {
     core, ref, training, scramble, frozen, lastId, method, source, running: core.phase === 'running',
-    /** No Cubo Smart, o que impede o início agora (null: pode iniciar). */ block: cubeMode ? block() : null,
+    /** No Cubo Smart e no Smart Timer, o que impede o início agora (null: pode iniciar). */ block: cubeMode || method === 'gan' ? block() : null,
     onCube: (e: CubeUpdate) => {
       const mc = T.current.machine.current, was = mc.phase;
       T.current.onCube(e);
@@ -106,7 +109,8 @@ export function useAttempt(p: P) {
     /** Tentativa sinalizada: o usuário escolhe a penalidade, ou descarta. */
     resolve: (pen: Penalty) => send({ type: 'resolve', at: at(), pen }),
     discard: () => { send({ type: 'discard', at: at() }); T.current.rebase(); void P_.current.scr.advance(); },
-    typed: (ms: number) => { const { app, scr } = P_.current, x = app.addSolve(ms, 0, scr.scramble, { src: 'manual' }); if (x) { send({ type: 'clear', at: at() }); setLastId(x); void scr.advance(); } },
+    /** Resultado digitado: tempo; no FMC e no Multi-Blind, com os movimentos ou os cubos resolvidos. */
+    typed: (ms: number, r?: { pen?: Penalty; fm?: number; sol?: string; mb?: [number, number] }) => { const { app, scr } = P_.current, x = app.addSolve(ms, r?.pen ?? 0, scr.scramble, { src: 'manual', fm: r?.fm, sol: r?.sol, mb: r?.mb }); if (x) { send({ type: 'clear', at: at() }); setLastId(x); void scr.advance(); } },
   };
 }
 export type Attempt = ReturnType<typeof useAttempt>;

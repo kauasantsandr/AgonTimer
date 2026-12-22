@@ -24,7 +24,7 @@ The running time is drawn straight to the DOM with rAF (`TimerDisplay`); do not 
 
 ## Scrambles
 
-`useScramble` yields scrambles for every event, with or without devices. It is empty while loading or after a failure, so a used scramble is never saved twice. A solve is saved with the scramble shown when timing started (captured by the timer core, together with the session). `EVENTS` lists the 17 WCA events; its `cube` flag (`usesSmartCube`) limits Smart Cube features to 3x3 puzzles (`333`, `333oh`), in the timer and in Battles. Battles is separate: the host calls `generateScramble` directly.
+`useScramble` yields scrambles for every event, with or without devices. It is empty while loading or after a failure, so a used scramble is never saved twice. A solve is saved with the scramble shown when timing started (captured by the timer core, together with the session). `EVENTS` lists the 17 WCA events plus FTO, unofficial events and 3x3 case training (`group`; ids at most 12 chars, the server limit; existing ids never change). `gen` maps to the cubing.js event (an array = relay, one line per part); `train` events come from `services/trainScrambles.ts`; Multi-Blind has no scramble in the timer (`noScramble`): the attempt is only recorded. Its `cube` flag (`usesSmartCube`) limits Smart Cube features to 3x3 puzzles (`333`, `333oh`, `tr_*`), in the timer and in Battles. Results that are not times (FMC moves, Multi-Blind points) go through `lib/result.ts`. Battles is separate: the host calls `generateScramble` directly.
 
 `cubing/scramble` is imported dynamically and `vite.config.ts` has matching `build` options: without them the production build silently generates no scrambles, while dev works. After touching either, generate a scramble in the built app.
 

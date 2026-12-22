@@ -37,13 +37,13 @@ describe('scrambles oficiais (cubing.js)', () => {
     expect(a).not.toBe(b); expect(a.split(' ').length).toBeGreaterThanOrEqual(18);
     expect(applyAlg(SOLVED, a)).not.toBeNull(); expect(isSolved(applyAlg(SOLVED, a)!)).toBe(false);
   }, 60000);
-  it('lista as 17 modalidades da WCA; Smart Cube só nas de cubo 3x3', () => {
-    expect(EVENTS.map((e) => e.id).sort()).toEqual(['222', '333', '333bf', '333fm', '333mbf', '333oh', '444', '444bf', '555', '555bf', '666', '777', 'clock', 'minx', 'pyram', 'skewb', 'sq1']);
-    expect(EVENTS.filter((e) => usesSmartCube(e.id)).map((e) => e.id)).toEqual(['333', '333oh']); expect(usesSmartCube('inexistente')).toBe(false);
+  it('lista as 17 modalidades da WCA e o FTO; Smart Cube só nas de cubo 3x3', () => {
+    expect(EVENTS.filter((e) => e.group === 'wca').map((e) => e.id).sort()).toEqual(['222', '333', '333bf', '333fm', '333mbf', '333oh', '444', '444bf', '555', '555bf', '666', '777', 'clock', 'fto', 'minx', 'pyram', 'skewb', 'sq1']);
+    expect(EVENTS.filter((e) => usesSmartCube(e.id)).map((e) => e.id)).toEqual(['333', '333oh', 'tr_pll', 'tr_oll', 'tr_zbll', 'tr_ll']); expect(usesSmartCube('inexistente')).toBe(false);
   });
   it('todas as modalidades geram scramble que cabe no limite do servidor (600)', async () => {
     for (const e of EVENTS) { const s = await generateScramble(e.id); expect(s.length, e.id).toBeGreaterThan(5); expect(s.length, e.id).toBeLessThanOrEqual(600); }
-  }, 120000);
+  }, 240000);
 });
 describe('tempo digitado', () => {
   it('aceita dígitos corridos e formato com separador', () => {

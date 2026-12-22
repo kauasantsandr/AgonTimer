@@ -59,4 +59,4 @@ Faça 10 solves com os dois e compare cada tempo com o visor. Esperado: 10 regis
 ## 10. Escolhas e desconexões
 1. Desligue o GAN Timer com a fonte em Timer Smart. Esperado: a escolha continua e a tela pede para reconectar.
 2. Desligue o cubo no meio de um solve e pare o timer. Esperado: o app pede para escolher a penalidade, ou descartar.
-3. Crie outra sessão. Esperado: ela começa no Cronômetro, e a primeira continua em Cubo Smart.
+3. Crie outra sessão. Esperado: ela começa no Teclado, e a primeira continua em Cubo Smart.

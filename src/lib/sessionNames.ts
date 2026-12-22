@@ -1,6 +1,7 @@
 import type { Session } from '../types';
 import { EVENTS } from '../services/scrambles';
-const LABELS = new Set(EVENTS.map((e) => e.label));
+// Só os nomes que as versões antigas davam (as 17 da WCA): um nome como "Kilominx", criado agora, é escolha da pessoa.
+const LABELS = new Set(EVENTS.filter((e) => e.group === 'wca' && e.id !== 'fto').map((e) => e.label));
 /**
  * Sessões antigas criadas com o nome da modalidade ("2x2", "3x3"…) passam a se chamar "Sessão N", com o primeiro número
  * livre dentro da modalidade. Nomes escolhidos pela pessoa ficam como estão. Sem nada a mudar, devolve a mesma lista.

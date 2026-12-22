@@ -30,7 +30,7 @@ Depois dos testes, remova a CA do celular (Credenciais do usuário).
 - `src/timer` núcleo da cronometragem (máquina de estados), entrada por teclado/toque e mostrador · `src/hooks/useAttempt` liga teclado, GAN Timer e Smart Cube ao núcleo. Decisões e conflitos: `docs/timer.md`
 - `src/panels` painel da sessão e detalhes do solve · `src/widgets` widgets da lateral direita (para criar um, acrescente-o a `WIDGETS` em `registry.tsx`)
 - `src/lib` formatação, estatísticas (Ao5/12/50/100, WCA), digitação de tempos e regras da Battle
-- `src/services/scrambles.ts` scrambles random-state oficiais via cubing.js (as 17 modalidades oficiais da WCA em `EVENTS`; Smart Cube só em 3x3 e 3x3 OH)
+- `src/services/scrambles.ts` scrambles random-state oficiais via cubing.js (as 17 modalidades da WCA e o FTO, modalidades não oficiais e treino de casos do 3x3 em `EVENTS`; Smart Cube só nas de cubo 3x3) · `src/lib/result.ts` resultado por modalidade: tempo, movimentos (FMC) ou pontos (Multi-Blind)
 - `src/cube` estado padronizado (54 facelets Kociemba), motor de movimentos e `CubeView` 3D (só recebe `facelets`)
 - `src/services/gan` Bluetooth (gan-web-bluetooth) → eventos normalizados · `src/hooks/useSmartCube|useSmartTimer`
 - `src/services/multiplayer.ts` + `src/hooks/useRoom.ts` cliente · `server/` salas, scramble, resultados, chat, relé de cubo
@@ -53,11 +53,11 @@ Depois dos testes, remova a CA do celular (Credenciais do usuário).
 - Cada solve guarda tempo, scramble, data/hora, origem (`src`) e movimentos (`mv`). Duplicados são bloqueados em `lib/dedupe.ts`.
 
 ## Pendências conhecidas
-Orientação por giroscópio (não usada; o estado por facelets independe da orientação), animação dos movimentos no 3D, prévia 3D de 4x4+, auth/banco, resultado próprio de Fewest Moves (nº de movimentos) e Multi-Blind (pontos e vários scrambles): hoje ambos só registram tempo. Timers por cabo P2 (Speed Stacks, QiYi etc.).
+Orientação por giroscópio (não usada; o estado por facelets independe da orientação), animação dos movimentos no 3D, prévia 3D de 4x4+, auth/banco. Timers por cabo P2 (Speed Stacks, QiYi etc.).
 
 ## Timer
 - Espaço (ou toque): segure e solte para iniciar; qualquer tecla para. Esc cancela. `N`/`B` trocam o scramble, `P`/`D` marcam +2/DNF e `Delete` exclui o último solve (com desfazer).
-- Cada sessão escolhe o método: Cronômetro (teclado/toque, ou o GAN Smart Timer quando conectado), Digitar tempo (`1234` = 12.34) ou Cubo Smart (3x3), que tem a sua própria fonte do tempo: Teclado ou Timer Smart.
+- Cada sessão escolhe o método: Cubo Smart (3x3), que tem a sua própria fonte do tempo (Teclado, Timer Smart ou Cubo), Digitar tempo (`1234` = 12.34), Smart Timer ou Teclado (teclado/toque). Timer com cabo (P2) aparece, desativado, para uma próxima versão. No Fewest Moves e no Multi-Blind o resultado é sempre digitado.
 - Cubo Smart: cubo resolvido no fim vale sem penalidade; a uma rotação de face, +2; mais longe, DNF. Se o app não conseguir conferir o cubo, a pessoa decide. Detalhes em `docs/timer.md`.
 - A inspeção está desativada nesta versão.
 - Trocar de página não interrompe o solve nem derruba as conexões.

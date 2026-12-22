@@ -6,13 +6,17 @@ Código: `src/timer/core.ts` (regras, função pura), `src/timer/mode.ts` (méto
 
 | Método | Quem mede | Papel do Smart Cube |
 |---|---|---|
-| Cronômetro | teclado ou toque; o GAN Timer, se estiver conectado | só exibição: 3D e scramble guiado |
-| Digitar tempo | o tempo digitado | só exibição |
 | Cubo Smart (só 3x3) | a fonte do tempo escolhida: Teclado, Timer Smart ou Cubo (do 1º giro após o scramble até o cubo ficar resolvido, pelo relógio do cubo) | obrigatório: libera o início, registra os giros e define a penalidade |
+| Digitar tempo | o tempo digitado | só exibição |
+| Smart Timer | só o Smart Timer; sem ele conectado e lendo, o início fica bloqueado | só exibição: 3D e scramble guiado |
+| Teclado | só teclado ou toque; o Smart Timer conectado é ignorado | só exibição: 3D e scramble guiado |
+| Timer com cabo (P2) | ainda não disponível: aparece desativado | — |
 
 - No Cubo Smart, a fonte escolhida é a única que mede. Com Teclado, o GAN Timer conectado é ignorado; com Timer Smart, o teclado não cronometra.
 - A desconexão de um aparelho não muda as escolhas: o app avisa e impede o início até ele voltar.
-- Sessões antigas, sem escolha salva, usam o cronômetro.
+- A lista segue a ordem alfabética.
+- Sessões antigas, sem escolha salva, usam o Teclado. Até a 1.0.0-beta.3, o antigo "Cronômetro" também media pelo GAN Timer conectado; agora isso é o método Smart Timer.
+- No Fewest Moves e no Multi-Blind não há método: o resultado é sempre digitado e o início fica bloqueado.
 
 ## Estados
 

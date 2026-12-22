@@ -37,7 +37,7 @@ export function DevicesView({ cube, timer, training }: { cube: C; timer: T; trai
       {timer.error && <div className="note">{timer.error}</div>}
       {timer.warning && <div className="note">{timer.warning}</div>}
       {timer.invalid > 0 && <p className="k">{timer.invalid} {timer.invalid === 1 ? 'pacote inválido ignorado' : 'pacotes inválidos ignorados'}</p>}
-      <p className="hint">O tempo medido pelo Smart Timer é gravado automaticamente na sessão atual, uma única vez por resolução.</p>
+      <p className="hint">No método Smart Timer (ou como fonte do tempo do Cubo Smart), o tempo medido pelo timer é gravado automaticamente na sessão atual, uma única vez por resolução.</p>
       <table style={{ marginTop: 16 }}><thead><tr><th>Dispositivo</th><th>Tipo</th><th>Compatibilidade</th></tr></thead><tbody>{DEV.map((d) => <tr key={d[0]}><td>{d[0]}</td><td>{d[1]}</td><td>{d[2]}</td></tr>)}</tbody></table></div>
     <div><CubeView facelets={on ? cube.facelets : SOLVED} height={360} gyro={on} /><div className="hint">{on ? 'Cubo físico ao vivo' : 'Cubo demonstrativo (simulação): conecte um Smart Cube'}</div>
       {on && cube.gyroOn && <div className="row"><button className="btn" onClick={cube.calibrateGyro}>Calibrar giroscópio</button><span className="hint">Segure com o branco em cima e o verde na frente e clique.</span></div>}</div></div></>);

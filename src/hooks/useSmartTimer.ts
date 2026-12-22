@@ -13,7 +13,7 @@ export function useSmartTimer(onEvent: (e: { phase: GanPhase; /** tempo final, u
   const apply = (e: TimerEvent) => {
     const r = reduceTimer(viewRef.current, e, performance.now()); viewRef.current = r.view; setView(r.view);
     if (e.type === 'invalid') setInvalid((n) => n + 1);
-    if (e.type === 'failed') { setReading(false); setWarning(`O timer segue pareado, mas a leitura parou (${e.message}). Desconecte e conecte de novo; enquanto isso, use o cronômetro manual.`); }
+    if (e.type === 'failed') { setReading(false); setWarning(`O timer segue pareado, mas a leitura parou (${e.message}). Desconecte e conecte de novo; enquanto isso, mude o método para Teclado.`); }
     if (r.missed) setWarning('O timer parou, mas o tempo não chegou ao app. Este solve não foi gravado.');
     if (r.save != null) setWarning(undefined);
     if (e.type !== 'invalid') cb.current(r.save != null ? { phase: r.view.phase, ms: r.save } : { phase: r.view.phase });
