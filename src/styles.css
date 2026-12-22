@@ -54,6 +54,9 @@ main{flex:1;min-height:0;overflow:auto;padding:18px 24px 40px}main>*{max-width:1
   .stage{padding-left:calc(20px + var(--pl,0px));padding-right:calc(20px + var(--pr,0px))}.method{translate:calc((var(--pl,0px) - var(--pr,0px))/2)}
   .page[data-center=screen] .al-center .w-list:not(:has(.widget:nth-child(4))){padding-left:var(--pl);padding-right:var(--pr)}/* quatro ou cinco cartões: a compensação que couber sem estreitar demais cada um */
   .w-list:has(.widget:nth-child(4):last-child){--need:918px}.w-list:has(.widget:nth-child(5):last-child){--need:1124px}.page[data-center=screen] .al-center .w-list:has(.widget:nth-child(4)){padding-left:clamp(0px,100% - var(--need,9999px),var(--pl));padding-right:clamp(0px,100% - var(--need,9999px),var(--pr))}
+  /* a sessão resumida segue o mesmo centro do tempo. Na faixa dividida com os widgets, o conjunto fica no centro; se não couber, os cartões rolam */
+  .page[data-center=screen] .mid>.side.flat{--lim:max(0px,(100vw/var(--z,1) - 24px - var(--sl) - var(--sr) - var(--tl) - var(--tr) - 100%)/2);translate:clamp(-1*var(--lim),(var(--pl,0px) - var(--pr,0px))/2,var(--lim))}
+  .dock{position:relative;justify-content:center;padding-inline:52px}.dock .side.flat.flat{margin:0}.dock .tray.tray:not([data-closed]):has(.widget){flex:0 1 auto;position:static}.dock .w-list.w-list.w-list{margin-inline:0;padding-inline:0}.dock .widget{width:206px;flex:none}
   .page .tray:is(.at-left,.at-right) .w-list.w-list.w-list{padding:0}
 }
 
@@ -62,7 +65,7 @@ main{flex:1;min-height:0;overflow:auto;padding:18px 24px 40px}main>*{max-width:1
 
 /* sessão em cima ou embaixo: painel baixo e resumido; junto dos widgets, os dois dividem a faixa (.dock) */
 .side.flat{width:fit-content;max-width:100%;margin-inline:auto;padding:12px 16px;display:grid;grid-template-columns:172px 196px minmax(176px,max-content);gap:22px;align-items:center;align-content:center}.side.flat .stats-box{margin:0;max-height:none}.side.flat .stats :is(th,td){padding:2px 0}.side.flat .stats td{font-size:13px}.side.flat .stats tbody th{width:52px}.side.flat .hist{overflow:visible;margin:0;padding:0;flex:none}.side.flat .hist li button{grid-template-columns:max(24px,calc(var(--nd,3)*1ch)) 1fr auto;padding:3px 6px}.side.flat .picker{gap:6px}.side.flat .picker .btn{padding-inline:4px;min-height:30px;font-size:12px}
-.dock{flex:none;display:flex;gap:10px}.dock .side.flat{margin:0 auto;flex:none}.dock .tray.tray{height:var(--tray-h,clamp(168px,21vh,196px))}.dock .tray{flex:1;min-width:0}.dock .w-list{margin-inline:0 52px}.dock:has(.side[data-closed]) .w-list{margin-inline:52px}.dock .tray.tray:is([data-closed],:not(:has(.widget))){flex:none;width:0}
+.dock{flex:none;display:flex;gap:10px}.dock .side.flat{margin:0 auto;flex:none}.dock .tray.tray{height:var(--tray-h,clamp(168px,21vh,196px))}.dock .tray{flex:1;min-width:0}.dock .tray.tray:is([data-closed],:not(:has(.widget))){flex:none;width:0}
 .flip-right{visibility:hidden}
 
 /* painel da sessão */
