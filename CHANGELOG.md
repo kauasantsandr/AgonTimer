@@ -6,17 +6,19 @@ Novas versões entram no topo. Não reescreva entradas de versões já publicada
 
 ## [Não lançado]
 
+## [1.0.0-beta.5] - 2026-12-22
+
 ### Major changes
 - Ajustes em janela, dividida em seções como no csTimer: Timer, Durante a solve, Aparência, Atalhos, Dados, Perfil e salas, e Aplicativo. Cada ajuste do timer pode valer para todas as sessões (Global) ou só para a atual (Sessão), inclusive o método e a fonte do tempo.
 - Escolha do que esconder durante a solve, parte por parte e widget por widget, com três opções prontas (Nada, Padrão e Modo foco, só com o tempo). No padrão, o widget Solve ao vivo agora continua na tela, então dá para ver giros e TPS em tempo real. O tempo correndo pode aparecer em centésimos, décimos, segundos ou ficar escondido.
 - Backup e importação: baixe todas as sessões e ajustes num arquivo, e importe do CUBING, do csTimer ou do CubeDesk. Você confere as sessões e modalidades antes; nada é apagado e solves repetidos não entram de novo. O backup também pode ser salvo no Google Drive de cada pessoa e restaurado de lá, direto do navegador, quando o site tem o acesso do Google configurado.
+- Sincronização automática entre aparelhos pelo Google Drive de cada pessoa: as sessões são buscadas ao abrir e enviadas depois de cada solve. Solves dos dois lados são juntados, e edições e exclusões também passam de um aparelho para o outro.
 - Aplicativo: o CUBING pode ser instalado no computador e no celular, e o timer, os scrambles e as estatísticas funcionam sem internet.
 - Inspeção de volta, desligada por padrão, com duração ajustável e aviso por voz ou bipe aos 8 e 12 segundos.
 - Histórico: tags nos solves, filtro por texto, penalidade, tag e data, e exportação da sessão em texto (para Discord ou WhatsApp) ou CSV.
 
 ### Minor changes
 - Aviso de novo recorde pessoal no single, na Ao5 e na Ao12, comparando com todas as sessões da modalidade.
-- Sincronização automática entre aparelhos pelo Google Drive de cada pessoa: as sessões são buscadas ao abrir e enviadas depois de cada solve. Solves dos dois lados são juntados, e edições e exclusões também passam de um aparelho para o outro.
 - Excluir um solve, pelo atalho, pelo botão ou nos detalhes, agora pede confirmação e mostra qual solve foi excluído, com o botão Desfazer.
 - Páginas de Política de Privacidade e Termos de Serviço, com links em Ajustes.
 - Sons opcionais ao iniciar, parar e bater recorde.
@@ -26,7 +28,7 @@ Novas versões entram no topo. Não reescreva entradas de versões já publicada
 
 ### Known Issues
 - Sessões de Multi-Blind do csTimer não são reconhecidas na importação, porque o arquivo não traz os cubos resolvidos. As de Fewest Moves entram sem o número de movimentos.
-- Backup e sincronização no Google Drive testados só com respostas simuladas do Google, ainda sem uma conta real.
+- Backup e sincronização no Google Drive conferidos com o Google real só até a tela de login; a gravação no Drive foi testada com respostas simuladas. O acesso vale 1 hora: com o site aberto por mais tempo, é preciso clicar em "Entrar no Drive".
 - Validação em hardware pendente para a inspeção com Smart Cube e Smart Timer e para a visão de giros e TPS durante a solve (testadas só com cubo simulado; o Smart Timer com inspeção, só no núcleo).
 
 ## [1.0.0-beta.4] - 2026-12-21
@@ -127,7 +129,8 @@ Primeira versão numerada, que abre a geração 1.0 do CUBING. Ela registra o qu
 - Não implementado: contas e banco de dados, reentrada automática na sala após queda, 3D próprio (ao vivo) para quebra-cabeças além do 3x3.
 - O servidor multiplayer aceita qualquer origem quando `ALLOWED_ORIGINS` está vazio, e o limite de mensagens é por conexão, não por IP.
 
-[Não lançado]: https://github.com/kauasantsandr/Resenha-Timer/compare/v1.0.0-beta.4...HEAD
+[Não lançado]: https://github.com/kauasantsandr/Resenha-Timer/compare/v1.0.0-beta.5...HEAD
+[1.0.0-beta.5]: https://github.com/kauasantsandr/Resenha-Timer/compare/v1.0.0-beta.4...v1.0.0-beta.5
 [1.0.0-beta.4]: https://github.com/kauasantsandr/Resenha-Timer/compare/v1.0.0-beta.3...v1.0.0-beta.4
 [1.0.0-beta.3]: https://github.com/kauasantsandr/Resenha-Timer/compare/v1.0.0-beta.2...v1.0.0-beta.3
 [1.0.0-beta.2]: https://github.com/kauasantsandr/Resenha-Timer/compare/v1.0.0-beta.1...v1.0.0-beta.2
