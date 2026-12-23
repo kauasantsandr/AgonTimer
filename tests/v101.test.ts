@@ -11,8 +11,8 @@ import type { Session, Solve } from '../src/types';
 const at = (y: number, m: number, d: number, h = 12) => new Date(y, m - 1, d, h).getTime();
 const sv = (id: string, ts = 1, x: Partial<Solve> = {}): Solve => ({ id, t: 9000, pen: 0, scr: 'R', c: '', ts, ...x }), se = (id: string, event: string, solves: Solve[]): Session => ({ id, name: id, event, solves });
 describe('modalidade por categoria', () => {
-  it('toda modalidade está em exatamente uma categoria', () => { expect(CATEGORIES.flatMap((f) => f.events).sort()).toEqual(EVENTS.map((e) => e.id).sort()); });
-  it('4x4 Blind na WCA, Pyraminx nos side events, Guildford nos relays', () => { expect(['444bf', 'pyram', '222oh', 'tr_pll', 'guildford'].map((e) => categoryOf(e).id)).toEqual(['wca', 'side', 'extra', 'train', 'relay']); });
+  it('toda modalidade está em exatamente uma categoria', () => { expect(CATEGORIES.flatMap((f) => f.events).sort()).toEqual(EVENTS.filter((e) => !e.old).map((e) => e.id).sort()); });
+  it('cada uma no seu lugar, inclusive as que saíram da lista', () => { expect(['444bf', 'pyram', '222oh', 'ivy', 'tr_pll', 'guildford', '131313'].map((e) => categoryOf(e).id)).toEqual(['wca', 'wca', 'extra', 'extra', 'train', 'relay', 'big']); expect(CATEGORIES.some((c) => c.events.includes('222oh'))).toBe(false); });
 });
 describe('cubo até o movimento do scramble', () => {
   const upTo = (e: string, s: string) => scramblePieces(e, s).flatMap((p) => (p.upTo ? [p.upTo] : []));

@@ -2,19 +2,19 @@ import { useEffect, useRef, useSyncExternalStore } from 'react';
 import * as THREE from 'three';
 import { moveBetween, turnOf, type V3 } from './facelets';
 import { sizeOf } from './nxn';
-import { HOME, cubeScene } from './scene';
+import { HOME, cubeScene, ivyScene } from './scene';
 import { gyro as gyroStore } from './gyro';
 import { cubePalette } from './colors';
 import { holdQuat } from './hold';
 import { motion } from '../lib/motion';
-interface Props { /** estado em facelets, de 2x2 a 7x7 */ facelets: string; height?: number | string; /** zoom pela roda do mouse; desligado em painéis que rolam */ zoom?: boolean; /** segue o giroscópio do Smart Cube conectado */ gyro?: boolean; /** sem giroscópio: face virada para baixo (a da cruz) */ down?: string | null; /** entra girando */ intro?: boolean }
+interface Props { /** estado em facelets, de qualquer NxN, ou do Ivy (cube/ivy.ts) */ facelets: string; height?: number | string; /** zoom pela roda do mouse; desligado em painéis que rolam */ zoom?: boolean; /** segue o giroscópio do Smart Cube conectado */ gyro?: boolean; /** sem giroscópio: face virada para baixo (a da cruz) */ down?: string | null; /** entra girando */ intro?: boolean }
 /** Desenha em 3D qualquer cubo NxN. Não conhece Bluetooth nem rede: serve ao timer, ao treino e às salas. */
 export function CubeView({ facelets, height = 320, zoom = true, gyro = false, down = null, intro = false }: Props) {
   const model = useSyncExternalStore(cubePalette.subscribe, cubePalette.model);
-  const host = useRef<HTMLDivElement>(null); const api = useRef<{ set(f: string): void; aim(): void } | null>(null), face = useRef(down); face.current = down; const latest = useRef(facelets); latest.current = facelets; const n = sizeOf(facelets);
+  const host = useRef<HTMLDivElement>(null); const api = useRef<{ set(f: string): void; aim(): void } | null>(null), face = useRef(down); face.current = down; const latest = useRef(facelets); latest.current = facelets; const n = facelets.length === 18 ? 1 : sizeOf(facelets); // 18: Ivy Cube
   useEffect(() => {
     const el = host.current!; const R = new THREE.WebGLRenderer({ antialias: true, alpha: true }); R.setPixelRatio(Math.min(2, devicePixelRatio)); el.appendChild(R.domElement);
-    const S = cubeScene(n, model), { g, set } = S;
+    const S = n === 1 ? ivyScene(model) : cubeScene(n, model), { g, set } = S;
     let { yaw, pit } = HOME, dist = HOME.dist * n, drag = false, px = 0, py = 0, raf = 0;
     // Giros em fila: cada um gira a camada com as cores antigas e só então recolore. Com giros esperando, a fila acelera,
     // então o desenho fica contínuo e nunca se afasta do cubo real. Um estado que não é um giro do anterior entra na hora.

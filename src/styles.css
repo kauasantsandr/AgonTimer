@@ -8,9 +8,12 @@ h2{font-size:22px;line-height:1.25;font-weight:600;margin:0 0 4px}h3{font-size:1
 *{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 button,input,select{font:inherit;color:inherit}
 /* fonte escolhida no lugar da monoespaçada: os algarismos seguem com a mesma largura */
-:root[data-font] :is(dd,td,b,output,.t,.a,.n,.big-n,.axis){font-variant-numeric:tabular-nums!important}
+:root:is([data-font],[data-sfont],[data-wfont]) :is(dd,td,b,output,.t,.a,.n,.big-n,.axis){font-variant-numeric:tabular-nums!important}
 .ico{flex:none;display:block;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 
+:root[data-sfont] :is(.side>section,.now-avg,.phone-foot dl,.stats-page){--font:var(--sfont);--mono:var(--sfont);font-family:var(--sfont)}:root[data-wfont] .tray{--font:var(--wfont);--mono:var(--wfont);font-family:var(--wfont)}
+/* borda dos elementos (Ajustes, Aparência): por dentro, para não ser cortada nem mudar o tamanho de nada; nas janelas, por fora, porque o pé delas cobre a beirada */
+:root[data-border] :is(.side,.widget:not([data-over]),.card,.grid.tiles,.btn:not(.flat),select:not(.pick select),input:not([type=checkbox],[type=range],[type=color],[type=radio]),textarea,.tag,.seg,.toast){box-shadow:inset 0 0 var(--bd-b) calc(var(--bd-w) + var(--bd-b)/6) var(--bd-c)}:root[data-border] .dlg{box-shadow:0 0 var(--bd-b) var(--bd-w) var(--bd-c),var(--shadow)}
 /* navegação */
 nav{flex:none;display:flex;align-items:center;gap:18px;height:54px;padding:0 14px 0 20px}
 .logo{font-weight:600;font-size:16px}.modes,.tools{display:flex;gap:2px}.tools{margin-left:auto}
@@ -144,7 +147,7 @@ table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:8px 6px;
 .opt{display:flex;gap:10px;align-items:flex-start;margin:0 0 14px}.opt input[type=checkbox]{margin-top:2px}.opt.col{flex-direction:column;gap:6px}.opt.col input,.opt.col select{width:min(100%,320px)}
 .seg{display:inline-flex;gap:2px;padding:2px;background:var(--raise);border-radius:var(--r2)}.seg button{background:none;border:0;padding:5px 12px;min-height:30px;border-radius:7px;cursor:pointer;color:var(--mut)}.seg button:hover{color:var(--tx)}.seg button.on{background:color-mix(in oklab,var(--raise),var(--tx) 16%);color:var(--tx)}
 .battlebar{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;font-size:13px}
-.dlg{border:0;border-radius:18px;box-shadow:var(--shadow);background:var(--panel);color:var(--tx);padding:0;width:min(440px,calc((100vw - 24px)/var(--z,1)));max-height:calc((100dvh - 24px)/var(--z,1))}.dlg.wide{width:min(820px,calc((100vw - 24px)/var(--z,1)))}.dlg::backdrop{background:#05070899}.dlg h2{font-size:19px}
+.dlg{border:0;border-radius:var(--rd,18px);box-shadow:var(--shadow);background:var(--panel);color:var(--tx);padding:0;width:min(440px,calc((100vw - 24px)/var(--z,1)));max-height:calc((100dvh - 24px)/var(--z,1))}.dlg.wide{width:min(820px,calc((100vw - 24px)/var(--z,1)))}.dlg::backdrop{background:#05070899}.dlg h2{font-size:19px}
 .dlg-in{padding:18px 20px 20px}.dlg-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:10px}
 .toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;align-items:center;gap:12px;background:var(--raise);border-radius:12px;padding:6px 8px 6px 14px;z-index:30;max-width:calc(100vw - 24px)}.toast .link{font-size:13px}.toast{padding:10px 10px 10px 18px;font-size:15px;box-shadow:var(--shadow)}.toast .btn{background:var(--ac);color:var(--on-ac)}
 
@@ -207,9 +210,9 @@ main>*{animation:rise calc(.6s*var(--mo)) var(--out) backwards}main .card{animat
 .recon-t .dot,.tag .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;opacity:1}.w-body .recon-t td,.w-body .recon-t th{padding:3px 4px;border:0}
 .recon-txt{margin:8px 0;user-select:text;-webkit-user-select:text}
 .replay{display:flex;flex-direction:column;gap:8px}
-.scr-draw{width:100%}
+.net .ivy{stroke:var(--plastic)}.scr-draw{width:100%}
 /* rodapé fixo dos modais, tabela clicável e detalhes da média */
-.dlg-foot{position:sticky;bottom:0;z-index:1;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin:18px -20px -20px;padding:12px 20px calc(12px + env(safe-area-inset-bottom,0px));background:var(--panel);border-top:1px solid var(--line);border-radius:0 0 18px 18px}
+.dlg-foot{position:sticky;bottom:0;z-index:1;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin:18px -20px -20px;padding:12px 20px calc(12px + env(safe-area-inset-bottom,0px));background:var(--panel);border-top:1px solid var(--line);border-radius:0 0 var(--rd,18px) var(--rd,18px)}
 .stats .cell{all:unset;cursor:pointer;padding:1px 5px;margin-right:-5px;border-radius:4px}.stats .cell:hover{background:var(--raise);color:var(--tx)}.stats .best .cell:hover{color:var(--ok)}.stats .cell:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
 .solve-t.dnf,.avg-list .dnf{color:var(--bad)}.avg-top .solve-t{margin-bottom:2px}.avg-top .sub{margin:0 0 14px}
 .avg-bars{display:flex;align-items:flex-end;gap:3px;height:56px;padding:6px 0;border-bottom:1px solid var(--line)}.avg-bars span{flex:1;min-width:2px;border-radius:3px 3px 0 0;background:var(--ac);opacity:.85}.avg-bars [data-out]{background:var(--line);opacity:1}.avg-bars [data-best]{background:var(--ok)}.avg-bars [data-dnf]{background:var(--bad);opacity:.5}

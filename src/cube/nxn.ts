@@ -34,7 +34,7 @@ const AXIS: Record<string, number> = { x: 1, y: 0, z: 2 };
 export function applyN(n: number, alg: string, start = solvedN(n)): string | null {
   let s = start;
   for (const t of alg.split(/\s+/).filter(Boolean)) {
-    const m = /^(\d)?([URFDLBurfdlbxyz])(w)?(2'?|')?$/.exec(t); if (!m) return null;
+    const m = /^(\d+)?([URFDLBurfdlbxyz])(w)?(2'?|')?$/.exec(t); if (!m) return null;
     const axis = AXIS[m[2]], wide = !!m[3] || (axis == null && m[2] !== m[2].toUpperCase());
     if (m[1] && !wide) return null;
     const depth = axis != null ? n : wide ? Number(m[1] ?? 2) : 1; if (depth > n) return null;

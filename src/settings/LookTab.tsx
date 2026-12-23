@@ -7,7 +7,7 @@ import { bgImage } from '../lib/bgImage';
 import { useNarrow, usePhone } from '../hooks/useNarrow';
 import { Check } from './parts';
 /** Cores do tema, para o seletor começar da cor em uso. */
-const BASE: Record<'dark' | 'light', Record<'bg' | 'panel' | 'text', string>> = { dark: { bg: '#0e1113', panel: '#161a1d', text: '#e8edef' }, light: { bg: '#e9edef', panel: '#fbfcfc', text: '#14191c' } };
+const BASE: Record<'dark' | 'light', Record<'bg' | 'panel' | 'text' | 'border', string>> = { dark: { bg: '#0e1113', panel: '#161a1d', text: '#e8edef', border: '#94a1a8' }, light: { bg: '#e9edef', panel: '#fbfcfc', text: '#14191c', border: '#55636b' } };
 /** Controle deslizante: grava depois de uma breve pausa, para arrastar não reescrever os dados a cada pixel. */
 function Range({ label, k, unit }: { label: string; k: LookNum; unit: string }) {
   const { set } = useApp(), save = useLookPatch(), [lo, hi, def] = RANGES[k], now = lookNum(set.look, k), [v, setV] = useState(now), t = useRef<ReturnType<typeof setTimeout>>(undefined), S = useRef(save); S.current = save;
@@ -36,20 +36,24 @@ export function LookTab() {
     <h3>{tl`Cores`}</h3>
     <Seg label={tl`Tema`} value={set.theme} opts={[['dark', tl`Escuro`], ['light', tl`Claro`]]} onChange={(theme) => p({ theme })} />
     <div className="look-row"><span>{tl`Destaque do tema`}</span><select aria-label={tl`Destaque do tema`} value={set.accent ?? 'azul'} onChange={(e) => { const { accent: _, ...rest } = look.colors ?? {}; p({ accent: e.target.value, look: { ...look, colors: rest } }); }}>{Object.entries(ACCENTS).map(([id, x]) => <option key={id} value={id}>{x.label}</option>)}</select></div>
-    <div className="swatches" role="group" aria-label={tl`Cores próprias`}>{(Object.keys(COLOR_LABEL) as LookColor[]).map((k) => <label key={k}><Color value={shown(k)} label={COLOR_LABEL[k]} onChange={(v) => color(k, v)} />{COLOR_LABEL[k]}</label>)}</div>
+    <div className="swatches" role="group" aria-label={tl`Cores próprias`}>{(Object.keys(COLOR_LABEL) as LookColor[]).filter((k) => k !== 'border').map((k) => <label key={k}><Color value={shown(k)} label={COLOR_LABEL[k]} onChange={(v) => color(k, v)} />{COLOR_LABEL[k]}</label>)}</div>
     {look.colors && Object.keys(look.colors).length > 0 && <button className="link" onClick={() => save({ colors: undefined })}>{tl`Voltar às cores do tema`}</button>}
     <Check label={tl`Alto contraste`} on={!!set.contrast} onChange={(contrast) => p({ contrast })} note={tl`Textos secundários, bordas e foco do teclado mais fortes.`} />
     <h3>{tl`Animações`}</h3>
     <Seg label={tl`Movimento da tela e do cubo`} value={look.motion ?? (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'off' : 'smooth')} opts={[['smooth', tl`Suaves`], ['fast', tl`Rápidas`], ['off', tl`Desligadas`]]} onChange={(motion) => save({ motion })} />
     <h3>{tl`Fontes`}</h3>
-    <FontPick label={tl`Todo o site`} none={tl`Padrão (Rubik)`} value={look.font} onChange={(font) => save({ font })} /><FontPick label={tl`Tempo`} none={tl`A mesma do site`} value={look.timeFont} onChange={(timeFont) => save({ timeFont })} />
+    <FontPick label={tl`Todo o site`} none={tl`Padrão (Rubik)`} value={look.font} onChange={(font) => save({ font })} /><FontPick label={tl`Tempo`} none={tl`A mesma do site`} value={look.timeFont} onChange={(timeFont) => save({ timeFont })} /><FontPick label={tl`Estatísticas`} none={tl`A mesma do site`} value={look.statFont} onChange={(statFont) => save({ statFont })} /><FontPick label="Widgets" none={tl`A mesma do site`} value={look.widgetFont} onChange={(widgetFont) => save({ widgetFont })} />
     <h3>{small ? tl`Tamanho` : tl`Posição e tamanho`}</h3>
     {!small && <><Seg label={tl`Painel da sessão`} value={look.side ?? 'left'} opts={[['left', tl`Esquerda`], ['right', tl`Direita`], ['top', tl`Em cima`], ['bottom', tl`Embaixo`]]} onChange={(side) => save({ side })} />
     <Seg label="Widgets" value={pos} opts={[['left', tl`Esquerda`], ['right', tl`Direita`], ['top', tl`Em cima`], ['bottom', tl`Embaixo`]]} onChange={(tray) => save({ tray })} />
     <Seg label={tl`Alinhar widgets`} value={look.trayAt ?? (col ? 'start' : 'center')} opts={[['start', col ? tl`No topo` : tl`À esquerda`], ['center', tl`No centro`], ['end', col ? tl`No rodapé` : tl`À direita`]]} onChange={(trayAt) => save({ trayAt })} />
     <Seg label={tl`Centro do tempo`} value={look.center ?? 'screen'} opts={[['screen', tl`Na tela`], ['free', tl`Entre os painéis`]]} onChange={(center) => save({ center })} /></>}
     <Range label={tl`Tudo`} k="scale" unit="%" />{!phone && <Range label={tl`Tempo`} k="timeSize" unit="%" />}<Range label={tl`Scramble`} k="scrSize" unit="%" />{!phone && <Range label={tl`Cubo no centro`} k="cubeSize" unit="%" />}
-    {!small && <Range label={tl`Largura da sessão`} k="sideW" unit=" px" />}{!small && (col ? <Range key="w" label={tl`Largura dos widgets`} k="trayW" unit=" px" /> : <Range key="h" label={tl`Altura dos widgets`} k="trayH" unit=" px" />)}<Range label={tl`Cantos arredondados`} k="radius" unit=" px" />
+    {!small && <Range label={tl`Largura da sessão`} k="sideW" unit=" px" />}{!small && (col ? <Range key="w" label={tl`Largura dos widgets`} k="trayW" unit=" px" /> : <Range key="h" label={tl`Altura dos widgets`} k="trayH" unit=" px" />)}
+    <h3>{tl`Bordas`}</h3>
+    <p className="k">{tl`Em painéis, janelas, botões e campos.`}</p>
+    <Range label={tl`Cantos arredondados`} k="radius" unit=" px" /><Range label={tl`Espessura`} k="bdW" unit=" px" />
+    {lookNum(look, 'bdW') > 0 && <><div className="look-row"><span>{tl`Cor da borda`}</span><Color value={shown('border')} label={tl`Cor da borda`} onChange={(v) => color('border', v)} /></div><Range label={tl`Opacidade da borda`} k="bdOp" unit="%" /><Range label={tl`Desfoque da borda`} k="bdBlur" unit=" px" /></>}
     <h3>{tl`Imagem de fundo`}</h3>
     <input ref={file} type="file" accept="image/*" hidden onChange={(e) => void pick(e.target.files?.[0])} />
     <div className="row"><button className="btn" onClick={() => file.current?.click()}>{look.image ? tl`Trocar imagem` : tl`Escolher imagem`}</button>{look.image && <button className="btn" onClick={() => { void bgImage.clear().catch(() => {}); save({ image: undefined }); }}>{tl`Tirar imagem`}</button>}</div>

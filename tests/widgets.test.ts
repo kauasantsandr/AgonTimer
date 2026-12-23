@@ -14,8 +14,9 @@ import { widgetFits } from '../src/widgets/fits';
 describe('widgets por sessão', () => {
   it('Solve ao vivo só no Smart Cube', () => { expect(widgetFits('live', '333', 'cube')).toBe(true); expect(widgetFits('live', '333', 'keys')).toBe(false); expect(widgetFits('live', '333', 'gan')).toBe(false); });
   it('Cruz ótima só no 3x3; Fases só no Smart Cube; Meta fora do Multi-Blind', () => { expect(widgetFits('cross', '333', 'keys')).toBe(true); expect(widgetFits('cross', '444', 'keys')).toBe(false); expect(widgetFits('stages', '333', 'keys')).toBe(false); expect(widgetFits('goal', '333mbf', 'keys')).toBe(false); });
-  it('Dispositivos e desenho somem no FMC e no Multi-Blind', () => {
-    for (const id of ['devices', 'cube']) { expect(widgetFits(id, '333fm', 'keys')).toBe(false); expect(widgetFits(id, '333mbf', 'type')).toBe(false); expect(widgetFits(id, 'minx', 'keys')).toBe(true); }
+  it('Dispositivos somem no FMC e no Multi-Blind; o desenho, só no Multi-Blind', () => {
+    expect(widgetFits('devices', '333fm', 'keys')).toBe(false); expect(widgetFits('cube', '333fm', 'keys')).toBe(true);
+    for (const id of ['devices', 'cube']) { expect(widgetFits(id, '333mbf', 'type')).toBe(false); expect(widgetFits(id, 'minx', 'keys')).toBe(true); }
     expect(widgetFits('info', '333mbf', 'keys')).toBe(true);
   });
 });

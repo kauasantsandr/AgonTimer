@@ -2,6 +2,8 @@ import { tl } from '../lib/i18n';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { eventDef } from '../services/scrambles';
 import { RELAY_LABEL, splitLeg } from '../lib/relay';
+import { gigaAlg } from '../services/ownScrambles';
+import { applyIvy } from '../cube/ivy';
 import { applyN } from '../cube/nxn';
 import { CubeView } from '../cube/CubeView';
 import { CubeNet } from './CubeNet';
@@ -9,7 +11,7 @@ import { CubeNet } from './CubeNet';
 const PUZZLE: Record<string, string> = {
   '222': '2x2x2', '333': '3x3x3', '333bf': '3x3x3', '333fm': '3x3x3', '333oh': '3x3x3', '333mbf': '3x3x3', '444': '4x4x4', '444bf': '4x4x4',
   '555': '5x5x5', '555bf': '5x5x5', '666': '6x6x6', '777': '7x7x7', clock: 'clock', minx: 'megaminx', pyram: 'pyraminx', skewb: 'skewb', sq1: 'square1',
-  fto: 'fto', kilominx: 'kilominx', master_tetraminx: 'master_tetraminx', redi_cube: 'redi_cube', baby_fto: 'baby_fto',
+  fto: 'fto', kilominx: 'kilominx', master_tetraminx: 'master_tetraminx', redi_cube: 'redi_cube', baby_fto: 'baby_fto', gigaminx: 'gigaminx', ivy: 'ivy',
 };
 /** Nome da parte do relay → quebra-cabeça. */
 const RELAY = Object.fromEntries(Object.entries(RELAY_LABEL).map(([id, label]) => [label, PUZZLE[id]]));
@@ -18,11 +20,12 @@ export function drawParts(event: string, scramble: string): { puzzle: string; al
   const def = eventDef(event), lines = scramble.split('\n').map((l) => l.trim()).filter(Boolean);
   if (Array.isArray(def?.gen)) return lines.map((l) => { const { name, alg } = splitLeg(l); return { puzzle: RELAY[name] ?? '3x3x3', alg }; });
   const gen = def?.train ? '333' : typeof def?.gen === 'string' ? def.gen : event;
-  return [{ puzzle: PUZZLE[gen] ?? '3x3x3', alg: lines.join(' ') }];
+  if (def?.size) return [{ puzzle: `${def.size}x${def.size}x${def.size}`, alg: lines.join(' ') }];
+  return [{ puzzle: PUZZLE[gen] ?? '3x3x3', alg: def?.own === 'giga' ? gigaAlg(scramble) : lines.join(' ') }];
 }
-/** Cubos NxN usam o desenho do app, igual ao do Smart Cube; os outros quebra-cabeças, o do cubing.js. */
+/** Cubos NxN e o Ivy usam o desenho do app, igual ao do Smart Cube; os outros quebra-cabeças, o do cubing.js. */
 function Part(p: { puzzle: string; alg: string; height: number | string; onFail(): void; view: '2D' | '3D' }) {
-  const n = Number(/^([2-7])x\1x\1$/.exec(p.puzzle)?.[1] ?? 0), state = useMemo(() => (n ? applyN(n, p.alg) : null), [n, p.alg]);
+  const n = Number(/^(\d+)x\1x\1$/.exec(p.puzzle)?.[1] ?? 0), state = useMemo(() => (n ? applyN(n, p.alg) : p.puzzle === 'ivy' ? applyIvy(p.alg) : null), [n, p.puzzle, p.alg]);
   if (!state) return <Draw {...p} />;
   return p.view === '3D' ? <CubeView facelets={state} height={p.height} zoom={false} /> : <CubeNet facelets={state} height={p.height} />;
 }

@@ -6,6 +6,19 @@ Novas versões entram no topo. Não reescreva entradas de versões já publicada
 
 ## [Não lançado]
 
+## [1.2.0] - 2026-12-23
+
+### Major changes
+- Categoria Big Cubes, do 8x8 ao 13x13, e, nas não oficiais, Gigaminx e Ivy Cube, todos com o desenho do scramble em 2D e 3D.
+- Bordas dos elementos em Aparência: arredondamento, espessura, cor, opacidade e desfoque.
+- As estatísticas e os widgets podem ter fonte própria, separada da do site.
+
+### Minor changes
+- Os side events voltaram para a categoria WCA.
+- O 3x3 Fewest Moves também mostra o desenho do scramble.
+- "Master Tetraminx" agora se chama Master Pyraminx.
+- 2x2 OH e 4x4 OH saíram da lista. Quem já tem solves neles continua vendo a modalidade.
+
 ## [1.1.0] - 2026-12-23
 
 ### Major changes
@@ -250,7 +263,8 @@ Primeira versão numerada, que abre a geração 1.0 do AgonTimer. Ela registra o
 - Não implementado: contas e banco de dados, reentrada automática na sala após queda, 3D próprio (ao vivo) para quebra-cabeças além do 3x3.
 - O servidor multiplayer aceita qualquer origem quando `ALLOWED_ORIGINS` está vazio, e o limite de mensagens é por conexão, não por IP.
 
-[Não lançado]: https://github.com/kauasantsandr/AgonTimer/compare/v1.1.0...HEAD
+[Não lançado]: https://github.com/kauasantsandr/AgonTimer/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/kauasantsandr/AgonTimer/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/kauasantsandr/AgonTimer/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/kauasantsandr/AgonTimer/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/kauasantsandr/AgonTimer/compare/v1.0.0-rc.1...v1.0.0

@@ -42,7 +42,7 @@ describe('scrambles oficiais (cubing.js)', () => {
     expect(EVENTS.filter((e) => usesSmartCube(e.id)).map((e) => e.id)).toEqual(['333', '333bf', '333oh', 'tr_pll', 'tr_oll', 'tr_zbll', 'tr_ll']); expect(usesSmartCube('inexistente')).toBe(false);
   });
   it('todas as modalidades geram scramble que cabe no limite do servidor (600)', async () => {
-    for (const e of EVENTS.filter((x) => !['guildford', 'miniguild', 'relay'].includes(x.id))) { /* relays longos: não entram em salas; ver relay.test.ts */ const s = await generateScramble(e.id); expect(s.length, e.id).toBeGreaterThan(5); expect(s.length, e.id).toBeLessThanOrEqual(600); }
+    for (const e of EVENTS.filter((x) => x.group !== 'big' && !['guildford', 'miniguild', 'relay'].includes(x.id))) { /* relays longos e cubos grandes: não entram em salas; ver relay.test.ts */ const s = await generateScramble(e.id); expect(s.length, e.id).toBeGreaterThan(5); expect(s.length, e.id).toBeLessThanOrEqual(600); }
   }, 240000);
 });
 describe('tempo digitado', () => {
