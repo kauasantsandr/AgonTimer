@@ -27,7 +27,7 @@ describe('exportar a sessão', () => {
   it('texto com as médias e os descartados entre parênteses', () => { const t = sessionText('Sessão 1', '3x3', [10, 11, 12, 13, 14].map((x) => solve(x * 1000)), m); expect(t).toContain('Ao5: 12.00 = (10.00) 11.00 12.00 13.00 (14.00)'); expect(t).toContain('Resultados: 10.00, 11.00'); expect(t).not.toContain('Ao12'); });
   it('CSV: aspas, linhas do scramble e fórmulas neutralizadas', () => {
     const t = sessionCsv([solve(12345, { pen: 2, c: '=1+1', scr: 'a "b"\nc', tags: ['x', 'y'] })], m); expect(t.startsWith('\ufeff')).toBe(true);
-    expect(t.split('\r\n')[1]).toMatch(/^"1";"14.34\+";"12,345";"\+2";"a ""b""\nc";"'=1\+1";"x, y";"2026-12-01 12:00:00";/);
+    expect(t.split('\r\n')[1]).toMatch(/^"1";"14.34\+";"12,345";"\+2";"a ""b""\nc";"'=1\+1";"x, y";"2026-12-01 12:00:00";/); expect(t.split('\r\n').at(-1)).toMatch(/^"Gerado pelo AgonTimer em /);
   });
 });
 describe('scramble fixo', () => {

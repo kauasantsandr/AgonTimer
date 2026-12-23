@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { aoWindow, trimmed, summary } from '../src/lib/stats';
-import { averageText, solveText, reconShareText } from '../src/lib/share';
+import { averageText, madeBy, solveText, reconShareText } from '../src/lib/share';
 import type { Solve } from '../src/types';
 const S = (t: number, pen: Solve['pen'] = 0, scr = ''): Solve => ({ id: '' + Math.random(), t, pen, scr, c: '', ts: 0 });
 describe('detalhes da média', () => {
@@ -14,10 +14,11 @@ describe('detalhes da média', () => {
   it('Ao12 descarta um de cada lado; Ao100, cinco', () => { expect(trimmed(Array.from({ length: 12 }, (_, i) => S(i))).size).toBe(2); expect(trimmed(Array.from({ length: 100 }, (_, i) => S(i))).size).toBe(10); });
 });
 describe('textos para copiar', () => {
-  it('solve: tempo e scramble', () => { expect(solveText(S(12345, 2, "R U R'"))).toBe("14.34+   R U R'"); expect(solveText(S(0, 'DNF'))).toBe('DNF'); });
-  it('com reconstrução', () => expect(reconShareText(S(9000, 0, 'R'), "R' // Cruz")).toBe("9.00   R\n\nR' // Cruz"));
+  it('assinatura com a data na ordem de cada idioma', () => { const d = new Date(2026, 11, 3).getTime(); expect(madeBy(d)).toBe('Gerado pelo AgonTimer em 03/12/2026'); expect(madeBy(d, 'en-US')).toContain('12/03/2026'); expect(madeBy(d, 'es-ES')).toContain('03/12/2026'); });
+  it('solve: tempo e scramble', () => { expect(solveText(S(12345, 2, "R U R'"))).toBe(`${madeBy()}\nsingle: 14.34+\n\n1. 14.34+   R U R'`); expect(solveText(S(0, 'DNF'))).toBe(`${madeBy()}\nsingle: DNF`); });
+  it('com reconstrução', () => expect(reconShareText(S(9000, 0, 'R'), "R' // Cruz")).toBe(`${madeBy()}\nsingle: 9.00\n\n1. 9.00   R\n\nR' // Cruz`));
   it('média com descartados entre parênteses', () => {
     const win = [S(3000, 0, 'R'), S(1000, 0, 'U'), S(2000), S(0, 'DNF', 'F'), S(4000, 0, 'L')];
-    expect(averageText(win, 3000)).toBe('Ao5: 3.00\n\n1. 3.00   R\n2. (1.00)   U\n3. 2.00\n4. (DNF)   F\n5. 4.00   L');
+    expect(averageText(win, 3000)).toBe(madeBy() + '\nAo5: 3.00\n\n1. 3.00   R\n2. (1.00)   U\n3. 2.00\n4. (DNF)   F\n5. 4.00   L');
   });
 });

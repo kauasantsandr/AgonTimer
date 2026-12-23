@@ -43,6 +43,7 @@ export const es: Record<string, string> = {
   'Excluir solve': 'Eliminar solve',
   'Modalidade': 'Categoría',
   'Categoria': 'Grupo',
+  'Gerado pelo AgonTimer em {0}': 'Generado por AgonTimer el {0}',
   'Cubos do relay': 'Cubos del relay',
   'Cada combinação de cubos tem as próprias sessões, para os tempos não se misturarem.': 'Cada combinación de cubos tiene sus propias sesiones, para que los tiempos no se mezclen.',
   'Quantidade de {0}': 'Cantidad de {0}',

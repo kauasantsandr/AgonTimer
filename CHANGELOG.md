@@ -6,7 +6,7 @@ Novas versões entram no topo. Não reescreva entradas de versões já publicada
 
 ## [Não lançado]
 
-## [1.0.2] - 2026-12-23
+## [1.1.0] - 2026-12-23
 
 ### Major changes
 - No celular, o rodapé do Timer tem um contador de solves e é personalizável: até 5 linhas, entre solves da sessão, total de todas as sessões, melhor, média e as médias que quiser. Escolha no painel da sessão ou em Ajustes, Timer.
@@ -16,6 +16,7 @@ Novas versões entram no topo. Não reescreva entradas de versões já publicada
 ### Minor changes
 - No celular, os ajustes mostram só o que tem efeito: saíram posição, larguras, tamanho do tempo e do cubo e opacidade dos painéis em Aparência, os atalhos de teclado e os widgets que já ficam fechados durante a solve.
 - A fonte escolhida em Aparência agora vale para o site inteiro, inclusive scramble, tabelas, histórico e gráficos, que ficavam sempre em JetBrains Mono. Roboto entrou na lista.
+- Os textos copiados de solves, médias e sessões e o CSV trazem "Gerado pelo AgonTimer em" com a data, no idioma do app.
 
 ## [1.0.1] - 2026-12-23
 
@@ -249,8 +250,8 @@ Primeira versão numerada, que abre a geração 1.0 do AgonTimer. Ela registra o
 - Não implementado: contas e banco de dados, reentrada automática na sala após queda, 3D próprio (ao vivo) para quebra-cabeças além do 3x3.
 - O servidor multiplayer aceita qualquer origem quando `ALLOWED_ORIGINS` está vazio, e o limite de mensagens é por conexão, não por IP.
 
-[Não lançado]: https://github.com/kauasantsandr/AgonTimer/compare/v1.0.2...HEAD
-[1.0.2]: https://github.com/kauasantsandr/AgonTimer/compare/v1.0.1...v1.0.2
+[Não lançado]: https://github.com/kauasantsandr/AgonTimer/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/kauasantsandr/AgonTimer/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/kauasantsandr/AgonTimer/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/kauasantsandr/AgonTimer/compare/v1.0.0-rc.1...v1.0.0
 [1.0.0-rc.1]: https://github.com/kauasantsandr/AgonTimer/compare/v1.0.0-beta.7...v1.0.0-rc.1
