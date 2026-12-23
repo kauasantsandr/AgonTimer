@@ -1,6 +1,6 @@
 # AgonTimer
 
-Timer de speedcubing no navegador, feito para quem usa Smart Cube e bom para quem não usa. Gratuito, sem cadastro, sem anúncios e em português.
+Timer de speedcubing no navegador, feito para quem usa Smart Cube e bom para quem não usa. Gratuito, sem cadastro, sem anúncios e em português, inglês e espanhol.
 
 **[Abrir o AgonTimer](https://agontimer.vercel.app)** · [Novidades](CHANGELOG.md) · [Relatar um problema](https://github.com/kauasantsandr/AgonTimer/issues)
 
@@ -43,7 +43,7 @@ Timer de speedcubing no navegador, feito para quem usa Smart Cube e bom para que
 
 1. Abra o [site](https://agontimer.vercel.app) e escolha a modalidade.
 2. Faça o scramble que aparece no topo.
-3. Segure e solte a barra de espaço, ou a tela, para iniciar. Qualquer tecla, ou um toque, para o tempo.
+3. Segure e solte a barra de espaço, ou a tela, para iniciar. Qualquer tecla, ou um toque, para o tempo. O mouse não inicia nem para.
 
 | No computador | No celular | O que faz |
 |---|---|---|
@@ -54,7 +54,7 @@ Timer de speedcubing no navegador, feito para quem usa Smart Cube e bom para que
 | | Deslizar para cima | Abre os widgets |
 | `Esc` | | Cancela a tentativa |
 
-Tudo isso, menos o `Esc`, pode ser trocado em Ajustes, Atalhos e gestos.
+Tudo isso, menos o `Esc`, pode ser trocado em Ajustes, Atalhos e gestos, junto com as teclas que iniciam e param o tempo. O botão "?" do topo abre o guia de uso.
 
 ## Aparelhos
 
@@ -82,8 +82,8 @@ Tem um aparelho sem teste? [Conte como foi](https://github.com/kauasantsandr/Ago
 As solves ficam no seu navegador, sem conta. Em Ajustes, Dados, você pode:
 
 - baixar um backup e restaurá-lo depois;
-- importar do csTimer, do UkraTimer e do CubeDesk, sem apagar o que já existe;
-- salvar o backup no seu Google Drive e sincronizar as sessões entre aparelhos;
+- importar do csTimer, do UkraTimer e do CubeDesk, adicionando às sessões atuais ou ficando só com o arquivo;
+- salvar o backup no seu Google Drive, sobrescrever ou apagar os que estão lá e sincronizar as sessões entre aparelhos;
 - excluir todas as solves ou resetar o timer inteiro, com confirmação digitada.
 
 A imagem de fundo fica só no aparelho e não entra no backup. Veja também a [Política de Privacidade](https://agontimer.vercel.app/privacidade.html) e os [Termos de Serviço](https://agontimer.vercel.app/termos.html).

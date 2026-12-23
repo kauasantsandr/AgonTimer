@@ -1,3 +1,4 @@
+import { tl } from '../lib/i18n';
 import { useMemo, useSyncExternalStore } from 'react';
 import { cubePalette } from '../cube/colors';
 import { sizeOf } from '../cube/nxn';
@@ -6,7 +7,7 @@ export const usePalette = () => useSyncExternalStore(cubePalette.subscribe, cube
 const AT: [number, number][] = [[1, 0], [2, 1], [1, 1], [1, 2], [0, 1], [3, 1]]; // U R F D L B
 export function CubeNet({ facelets, height }: { facelets: string; height: number | string }) {
   const n = sizeOf(facelets), pal = usePalette(), flat = cubePalette.model() === 'stickerless', S = 60, G = 4, c = S / n, gap = c * (flat ? 0.012 : 0.07);
-  return (<svg className="net" viewBox={`0 0 ${4 * S + 3 * G} ${3 * S + 2 * G}`} style={{ height }} role="img" aria-label="Cubo planificado">
+  return (<svg className="net" viewBox={`0 0 ${4 * S + 3 * G} ${3 * S + 2 * G}`} style={{ height }} role="img" aria-label={tl`Cubo planificado`}>
     {AT.map(([x, y], f) => <g key={f} transform={`translate(${x * (S + G)} ${y * (S + G)})`}><rect width={S} height={S} rx={4} className="plastic" />
       {Array.from({ length: n * n }, (_, i) => <rect key={i} x={(i % n) * c + gap + 0.6} y={Math.floor(i / n) * c + gap + 0.6} width={c - 2 * gap - 1.2 / n} height={c - 2 * gap - 1.2 / n} rx={c * 0.14} fill={pal[facelets[f * n * n + i]] ?? '#555'} />)}</g>)}
   </svg>);

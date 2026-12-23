@@ -1,3 +1,4 @@
+import { tl } from '../../lib/i18n';
 import type { TimerEvent } from '../gan/timer';
 import { QIYI_COMPANY, QIYI_READ, QIYI_SERVICE, QIYI_WRITE, QiyiReader, encode, hello, isQiyi, macFromName, report, type QiyiMessage } from './protocol';
 /** Quanto esperar pelo tempo gravado depois que o timer para; sem ele, vale o que veio no aviso de parada. */
@@ -13,9 +14,9 @@ async function advertisedMac(device: BluetoothDevice): Promise<string | null> {
 }
 /** Conecta a um QiYi Smart Timer já escolhido no seletor e emite os mesmos eventos do timer da GAN. */
 export async function connectQiyi(device: BluetoothDevice, onEvent: (e: TimerEvent) => void) {
-  const name = device.name?.trim() ?? ''; if (!isQiyi(name)) throw new Error('Este aparelho não é um timer da QiYi.');
+  const name = device.name?.trim() ?? ''; if (!isQiyi(name)) throw new Error(tl`Este aparelho não é um timer da QiYi.`);
   const mac = macFromName(name) ?? (await advertisedMac(device));
-  if (!mac) throw new Error(`Não foi possível descobrir o endereço do timer "${name}": o nome dele não segue o padrão conhecido da QiYi.`);
+  if (!mac) throw new Error(tl`Não foi possível descobrir o endereço do timer "${name}": o nome dele não segue o padrão conhecido da QiYi.`);
   const server = await device.gatt!.connect(), reader = new QiyiReader(); let open = true, running = false, done = 0, quiet: ReturnType<typeof setTimeout> | undefined, wait: ReturnType<typeof setTimeout> | undefined, queue: Promise<unknown> = Promise.resolve();
   try {
     const service = await server.getPrimaryService(QIYI_SERVICE), write = await service.getCharacteristic(QIYI_WRITE), read = await service.getCharacteristic(QIYI_READ);

@@ -1,3 +1,4 @@
+import { LOCALE, tl } from './i18n';
 import type { Solve } from '../types';
 import type { Metric } from './result';
 export interface Filter { /** texto no comentário, no scramble, nas tags ou no resultado */ q: string; pen: 'all' | 'ok' | '2' | 'DNF'; tag: string; /** datas locais AAAA-MM-DD, inclusivas */ from: string; to: string }
@@ -17,9 +18,9 @@ export function filterSolves(list: Solve[], f: Filter, m: Metric): number[] {
   });
 }
 /** Sugestões de tag; as já usadas na sessão vêm antes. */
-export const TAGS = ['Lockup', 'Skip de PLL', 'Skip de OLL', 'Travou no F2L', 'Pop'];
+export const TAGS = ['Lockup', tl`Skip de PLL`, tl`Skip de OLL`, tl`Travou no F2L`, 'Pop'];
 export const TAG_MAX = 24;
-export const usedTags = (list: Solve[]) => [...new Set(list.flatMap((s) => s.tags ?? []))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+export const usedTags = (list: Solve[]) => [...new Set(list.flatMap((s) => s.tags ?? []))].sort((a, b) => a.localeCompare(b, LOCALE));
 /** Junta uma tag à lista: sem espaços sobrando, sem repetir (ignora maiúsculas) e até 8 por solve. */
 export function addTag(tags: string[] | undefined, raw: string): string[] {
   const t = raw.trim().replace(/\s+/g, ' ').slice(0, TAG_MAX), now = tags ?? [];

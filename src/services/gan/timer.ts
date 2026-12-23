@@ -1,3 +1,4 @@
+import { tl } from '../../lib/i18n';
 import { connectGanTimer, GanTimerState } from 'gan-web-bluetooth';
 import { QIYI_COMPANY, QIYI_SERVICE, isQiyi } from '../qiyi/protocol';
 import { connectQiyi } from '../qiyi/timer';
@@ -8,7 +9,7 @@ export type TimerEvent = { type: 'state'; state: 'hands_on' | 'hands_off' | 'get
 export const recoveredTimeFits = (ms: number, elapsed: number) => ms > 0 && ms <= elapsed + 1000 && ms >= elapsed - 3000;
 /** Conecta a um Smart Timer real, da GAN ou da QiYi, e emite eventos normalizados. Um seletor só: a marca sai do aparelho escolhido. */
 export async function connectTimer(onEvent: (e: TimerEvent) => void) {
-  if (!navigator.bluetooth) throw new Error('Web Bluetooth indisponível. Use Chrome ou Edge em localhost ou HTTPS.');
+  if (!navigator.bluetooth) throw new Error(tl`Web Bluetooth indisponível. Use Chrome ou Edge em localhost ou HTTPS.`);
   // A biblioteca não expõe o nome do aparelho: ele é lido do aparelho escolhido no seletor.
   const bt = navigator.bluetooth as Bluetooth & { requestDevice: (o?: RequestDeviceOptions) => Promise<BluetoothDevice> };
   const own = Object.prototype.hasOwnProperty.call(bt, 'requestDevice'), original = bt.requestDevice; let name = '';

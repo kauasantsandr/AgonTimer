@@ -1,3 +1,4 @@
+import { tl } from './lib/i18n';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { MethodBar } from './timer/TimerStage';
 import { useNarrow } from './hooks/useNarrow';
@@ -33,7 +34,7 @@ type V = 'timer' | 'battles' | 'stats' | 'train' | 'dev';
  * Aqui vivem as conexões (cubo, timer, sala) e a tentativa em andamento: as páginas só as exibem, então trocar de página não derruba nada.
  */
 function Shell() {
-  const a = useApp(); const [view, setView] = useState<V>('timer'), [cfg, setCfg] = useState(false), [kase, setKase] = useState<string | null>(null);
+  const a = useApp(); const [view, setView] = useState<V>('timer'), [cfg, setCfg] = useState<string | null>(null), [kase, setKase] = useState<string | null>(null);
   // Na página Treinar, os giros são do treino: a tentativa do timer deixa de seguir o cubo, para nenhuma solve começar sozinha.
   const [drilling, setDrilling] = useState(false), drill = useRef<((e: CubeUpdate) => void) | null>(null);
   const trainable = usesSmartCube(a.session.event) && !drilling;
@@ -61,12 +62,12 @@ function Shell() {
   const linked = [cube, smart, cable].some((d) => d.status === 'connected'), trouble = cube.lost || [smart, cable].some((d) => d.lost || (d.status === 'connected' && !d.reading));
   const away = view !== 'timer' && (at.running || at.core.phase === 'inspecting' || at.core.review != null);
   return (<>
-    <nav aria-label="Principal" data-gone={(view === 'timer' && at.running && (isHidden(a.eff, 'nav') || soloSolve(a.set, at, cube.status === 'connected'))) || undefined}><div className="logo">AgonTimer</div>
-      <div className="modes">{nav('timer', 'Timer', 'timer')}{nav('stats', 'Estatísticas', 'stats')}{nav('train', 'Treinar', 'train')}{BATTLES && nav('battles', 'Online Battle', 'battle', room.room && <span className="dot" data-on="on" title={`Na sala ${room.room.code}`} />)}</div>
-      {away && <button className="resume" onClick={() => setView('timer')}>{at.running ? 'Solve em andamento' : at.core.review ? 'Solve a confirmar' : 'Inspeção em andamento'}: voltar</button>}
+    <nav aria-label={tl`Principal`} data-gone={(view === 'timer' && at.running && (isHidden(a.eff, 'nav') || soloSolve(a.set, at, cube.status === 'connected'))) || undefined}><div className="logo">AgonTimer</div>
+      <div className="modes">{nav('timer', 'Timer', 'timer')}{nav('stats', tl`Estatísticas`, 'stats')}{nav('train', tl`Treinar`, 'train')}{BATTLES && nav('battles', 'Online Battle', 'battle', room.room && <span className="dot" data-on="on" title={tl`Na sala ${room.room.code}`} />)}</div>
+      {away && <button className="resume" onClick={() => setView('timer')}>{tl`${at.running ? tl`Solve em andamento` : at.core.review ? tl`Solve a confirmar` : tl`Inspeção em andamento`}: voltar`}</button>}
       {/* no computador, o método fica no cabeçalho, para o scramble subir; na tela pequena, na barra do timer */}
       {view === 'timer' && !small && <div className="nav-method" data-gone={(at.running && isHidden(a.eff, 'bar')) || undefined}><MethodBar at={at} /></div>}
-      <div className="tools">{sync.on && <SyncButton sync={sync} />}{nav('dev', 'Dispositivos', 'devices', (trouble || linked) && <span className="dot" data-on={trouble ? 'bad' : 'on'} />)}<button aria-haspopup="dialog" aria-label="Ajustes" disabled={at.running} title={at.running ? 'Termine a solve para abrir os ajustes' : 'Ajustes'} onClick={() => setCfg(true)}><Icon name="settings" /><span className="nl">Ajustes</span></button></div></nav>
+      <div className="tools">{sync.on && <SyncButton sync={sync} />}{nav('dev', tl`Dispositivos`, 'devices', (trouble || linked) && <span className="dot" data-on={trouble ? 'bad' : 'on'} />)}<button aria-haspopup="dialog" aria-label={tl`Ajustes`} disabled={at.running} title={at.running ? tl`Termine a solve para abrir os ajustes` : tl`Ajustes`} onClick={() => setCfg('timer')}><Icon name="settings" /><span className="nl">{tl`Ajustes`}</span></button><button className="nav-guide" aria-haspopup="dialog" aria-label={tl`Guia de uso`} title={tl`Guia de uso`} disabled={at.running} onClick={() => setCfg('guide')}><span className="q">?</span></button></div></nav>
     {view === 'timer' ? <TimerPage ctx={{ at, scr, cube, timer, openDevices: () => setView('dev'), openStats: () => setView('stats') }} records={records}
       bar={battle ? <BattleBar b={battle} event={a.session.event} onPlay={playRound} onSubmit={submitRound} onBack={() => setView('battles')} /> : null} />
       : <main>
@@ -75,13 +76,13 @@ function Shell() {
         {view === 'train' && <TrainView cube={cube} input={drill} ready={drilling} first={kase} />}
         {view === 'dev' && <DevicesView cube={cube} timer={smart} cable={cable} training={at.training} />}
       </main>}
-    {cfg && <SettingsDialog sync={sync} onClose={() => setCfg(false)} />}
-    {a.trash && ('all' in a.trash ? <Undo key="all" ms={60000} label="Solves excluídos" onUndo={a.restore} onClose={a.dropTrash} /> : <Undo key={'session' in a.trash ? a.trash.session.id : a.trash.solve.id} label={'session' in a.trash ? `Sessão "${a.trash.session.name}" excluída` : `Solve ${metric(a.sessions.find((s) => s.id === (a.trash as { sid: string }).sid)?.event ?? a.session.event).solve(a.trash.solve)} excluído`} onUndo={a.restore} onClose={a.dropTrash} />)}
+    {cfg && <SettingsDialog sync={sync} first={cfg} onClose={() => setCfg(null)} />}
+    {a.trash && ('all' in a.trash ? <Undo key="all" ms={60000} label={tl`Solves excluídos`} onUndo={a.restore} onClose={a.dropTrash} /> : <Undo key={'session' in a.trash ? a.trash.session.id : a.trash.solve.id} label={'session' in a.trash ? tl`Sessão "${a.trash.session.name}" excluída` : tl`Solve ${metric(a.sessions.find((s) => s.id === (a.trash as { sid: string }).sid)?.event ?? a.session.event).solve(a.trash.solve)} excluído`} onUndo={a.restore} onClose={a.dropTrash} />)}
   </>);
 }
 function Undo({ label, ms = 12000, onUndo, onClose }: { label: string; ms?: number; onUndo(): void; onClose(): void }) {
   const close = useRef(onClose); close.current = onClose;
   useEffect(() => { const t = setTimeout(() => close.current(), ms); return () => clearTimeout(t); }, []);
-  return <div className="toast" role="status"><span>{label}</span><button className="btn" onClick={onUndo}>Desfazer</button><button className="icon" aria-label="Dispensar" onClick={onClose}>✕</button></div>;
+  return <div className="toast" role="status"><span>{label}</span><button className="btn" onClick={onUndo}>{tl`Desfazer`}</button><button className="icon" aria-label={tl`Dispensar`} onClick={onClose}>✕</button></div>;
 }
 export default function App() { return <AppProvider><Shell /></AppProvider>; }

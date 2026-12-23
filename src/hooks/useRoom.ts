@@ -1,3 +1,4 @@
+import { tl } from '../lib/i18n';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Socket } from 'socket.io-client';
 import { connectServer, emitAck, type PublicRoom, type RoomResult, type RoomState } from '../services/multiplayer';
@@ -10,9 +11,9 @@ export function useRoom(url: string, userName: string) {
   const connect = useCallback(() => {
     sock.current?.close(); setStatus('connecting'); setError(undefined); const s = connectServer(url); sock.current = s;
     s.on('connect', () => { setStatus('on'); setMe(s.id!); });
-    s.on('connect_error', () => { setStatus('off'); setError('Não foi possível conectar ao servidor ' + url + '. Rode "npm run server".'); });
+    s.on('connect_error', () => { setStatus('off'); setError(tl`Não foi possível conectar ao servidor ` + url + tl`. Rode "npm run server".`); });
     s.on('disconnect', (reason) => {
-      if (code.current && reason !== 'io client disconnect') setError(`Conexão perdida. Se a sala ainda existir, entre de novo com o código ${code.current}.`);
+      if (code.current && reason !== 'io client disconnect') setError(tl`Conexão perdida. Se a sala ainda existir, entre de novo com o código ${code.current}.`);
       setStatus('off'); setRoom(null); setCubes({}); sharing.current = false;
     });
     s.on('room:update', (r: RoomState) => setRoom(r));

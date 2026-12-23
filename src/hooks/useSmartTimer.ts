@@ -1,3 +1,4 @@
+import { tl } from '../lib/i18n';
 import { useCallback, useRef, useState } from 'react';
 import { connectTimer, type TimerEvent } from '../services/gan/timer';
 import { timerModel } from '../services/gan/models';
@@ -11,12 +12,12 @@ export function useSmartTimer(onEvent: (e: { phase: GanPhase; /** tempo final, u
   const [reading, setReading] = useState(true); const [invalid, setInvalid] = useState(0); const [warning, setWarning] = useState<string>();
   const clean = () => { setReading(true); setInvalid(0); setWarning(undefined); };
   const apply = (e: TimerEvent) => {
-    if (e.type === 'quiet') return setWarning('O timer conectou, mas ainda não respondeu. Encoste as mãos nele; se nada mudar, desligue, ligue e conecte de novo.');
-    if (viewRef.current.phase !== 'running') setWarning((w) => (w?.includes('ainda não respondeu') ? undefined : w));
+    if (e.type === 'quiet') return setWarning(tl`O timer conectou, mas ainda não respondeu. Encoste as mãos nele; se nada mudar, desligue, ligue e conecte de novo.`);
+    if (viewRef.current.phase !== 'running') setWarning((w) => (w?.includes(tl`ainda não respondeu`) ? undefined : w));
     const r = reduceTimer(viewRef.current, e, performance.now()); viewRef.current = r.view; setView(r.view);
     if (e.type === 'invalid') setInvalid((n) => n + 1);
-    if (e.type === 'failed') { setReading(false); setWarning(`O timer segue pareado, mas a leitura parou (${e.message}). Desconecte e conecte de novo; enquanto isso, mude o método para Cronômetro.`); }
-    if (r.missed) setWarning('O timer parou, mas o tempo não chegou ao app. Este solve não foi gravado.');
+    if (e.type === 'failed') { setReading(false); setWarning(tl`O timer segue pareado, mas a leitura parou (${e.message}). Desconecte e conecte de novo; enquanto isso, mude o método para Cronômetro.`); }
+    if (r.missed) setWarning(tl`O timer parou, mas o tempo não chegou ao app. Este solve não foi gravado.`);
     if (r.save != null) setWarning(undefined);
     if (e.type !== 'invalid') cb.current(r.save != null ? { phase: r.view.phase, ms: r.save } : { phase: r.view.phase });
     if (e.type === 'state' && e.state === 'disconnect') { setStatus('disconnected'); link.current = null; setLost(wanted.current); wanted.current = false; }

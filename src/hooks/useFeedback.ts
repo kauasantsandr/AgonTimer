@@ -1,3 +1,4 @@
+import { tl } from '../lib/i18n';
 import { useEffect, useRef } from 'react';
 import type { Core } from '../timer/core';
 import type { Settings } from '../types';
@@ -20,7 +21,7 @@ export function useFeedback(core: Core, set: Settings, /** solve que bateu recor
   useEffect(() => { // inspAt some quando o solve começa ou a inspeção é cancelada
     if (core.inspAt == null) return;
     const kind = set.inspAlert ?? DEFAULTS.inspAlert, limit = set.inspS ?? DEFAULTS.inspS; if (kind === 'off') return;
-    const ts = ALERTS.flatMap((s, i) => { const wait = core.inspAt! + s * 1000 - performance.now(); return s < limit && wait > 0 ? [setTimeout(() => (kind === 'voice' ? speak(`${s} segundos`) : sound.alert((i + 1) as 1 | 2)), wait)] : []; });
+    const ts = ALERTS.flatMap((s, i) => { const wait = core.inspAt! + s * 1000 - performance.now(); return s < limit && wait > 0 ? [setTimeout(() => (kind === 'voice' ? speak(tl`${s} segundos`) : sound.alert((i + 1) as 1 | 2)), wait)] : []; });
     return () => ts.forEach(clearTimeout);
   }, [core.inspAt, set.inspAlert, set.inspS]);
 }

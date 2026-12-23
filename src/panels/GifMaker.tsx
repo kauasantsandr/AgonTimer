@@ -1,3 +1,4 @@
+import { tl } from '../lib/i18n';
 import { useEffect, useRef, useState } from 'react';
 import type { GifJob } from '../cube/cubeGif';
 import { Icon } from '../components/Icon';
@@ -16,12 +17,12 @@ export function GifMaker({ job, name }: { job: Pick<GifJob, 'states' | 'times' |
     } catch (e) { if ((e as Error).name !== 'AbortError') setBad(true); } finally { if (!c.signal.aborted) setPart(null); }
   };
   const cancel = () => { stop.current?.abort(); setPart(null); }, busy = part != null, share = !!out && !!navigator.canShare?.({ files: [out.file] });
-  return (<section className="gif" aria-label="GIF da solve"><h3>GIF da solve</h3>
-    <div className="row"><label className="k inline">Velocidade <select disabled={busy} value={speed} onChange={(e) => { setSpeed(+e.target.value); setOut(null); }}>{[0.5, 1, 1.5, 2, 3].map((x) => <option key={x} value={x}>{x}x</option>)}</select></label>
-      <label className="k inline">Tamanho <select disabled={busy} value={width} onChange={(e) => { setWidth(+e.target.value); setOut(null); }}><option value={280}>Pequeno</option><option value={400}>Médio</option><option value={560}>Grande</option></select></label>
-      {busy ? <button className="btn" onClick={cancel}>Cancelar</button> : !out && <button className="btn primary" onClick={make}>Criar GIF</button>}</div>
-    {busy && <div className="meter" role="progressbar" aria-label="Criando o GIF" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(part * 100)}><span style={{ width: `${part * 100}%` }} /></div>}
-    {bad && <p className="bad-t" role="alert">Não foi possível criar o GIF neste navegador.</p>}
-    {out && <div className="gif-out"><img src={out.url} alt="Solve animada" /><div className="row"><a className="btn primary" href={out.url} download={out.file.name}>Baixar GIF</a>{share && <button className="btn" onClick={() => void navigator.share({ files: [out.file] }).catch(() => {})}><Icon name="share" size={16} />Compartilhar</button>}<span className="k">{(out.file.size / 1e6).toFixed(1).replace('.', ',')} MB</span></div></div>}
+  return (<section className="gif" aria-label={tl`GIF da solve`}><h3>{tl`GIF da solve`}</h3>
+    <div className="row"><label className="k inline">{tl`Velocidade`} <select disabled={busy} value={speed} onChange={(e) => { setSpeed(+e.target.value); setOut(null); }}>{[0.5, 1, 1.5, 2, 3].map((x) => <option key={x} value={x}>{x}x</option>)}</select></label>
+      <label className="k inline">{tl`Tamanho`} <select disabled={busy} value={width} onChange={(e) => { setWidth(+e.target.value); setOut(null); }}><option value={280}>{tl`Pequeno`}</option><option value={400}>{tl`Médio`}</option><option value={560}>{tl`Grande`}</option></select></label>
+      {busy ? <button className="btn" onClick={cancel}>{tl`Cancelar`}</button> : !out && <button className="btn primary" onClick={make}>{tl`Criar GIF`}</button>}</div>
+    {busy && <div className="meter" role="progressbar" aria-label={tl`Criando o GIF`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(part * 100)}><span style={{ width: `${part * 100}%` }} /></div>}
+    {bad && <p className="bad-t" role="alert">{tl`Não foi possível criar o GIF neste navegador.`}</p>}
+    {out && <div className="gif-out"><img src={out.url} alt={tl`Solve animada`} /><div className="row"><a className="btn primary" href={out.url} download={out.file.name}>{tl`Baixar GIF`}</a>{share && <button className="btn" onClick={() => void navigator.share({ files: [out.file] }).catch(() => {})}><Icon name="share" size={16} />{tl`Compartilhar`}</button>}<span className="k">{(out.file.size / 1e6).toFixed(1).replace('.', ',')} MB</span></div></div>}
   </section>);
 }

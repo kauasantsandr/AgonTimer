@@ -1,3 +1,4 @@
+import { tl } from '../lib/i18n';
 import * as THREE from 'three';
 import { GifWriter, indexer, paletteOf } from '../lib/gif';
 import { fmt } from '../lib/format';
@@ -29,7 +30,7 @@ export async function solveGif(j: GifJob, onProgress: (p: number) => void, signa
     x.globalAlpha = 1; x.fillStyle = j.colors.bg; x.fillRect(0, 0, W, H); x.drawImage(R.domElement, 0, 78 * u, W, CH);
     x.textBaseline = 'alphabetic'; x.textAlign = 'center'; x.fillStyle = over ? j.colors.ac : j.colors.tx; x.font = `500 ${58 * u}px ${j.font}`; x.fillText(over ? j.result : fmt(now), W / 2, 62 * u);
     x.font = `500 ${16 * u}px ${j.font}`; x.fillStyle = j.colors.tx; x.globalAlpha = 0.75; x.fillText(t < 0 || over ? '' : st?.label ?? '', W / 2, 88 * u);
-    const y = H - 34 * u; x.textAlign = 'left'; x.fillText(`${k} giros`, 18 * u, y); x.textAlign = 'right'; x.fillText(now > 300 ? `${(k / (now / 1000)).toFixed(1)} TPS` : '', W - 18 * u, y);
+    const y = H - 34 * u; x.textAlign = 'left'; x.fillText(tl`${k} giros`, 18 * u, y); x.textAlign = 'right'; x.fillText(now > 300 ? `${(k / (now / 1000)).toFixed(1)} TPS` : '', W - 18 * u, y);
     x.globalAlpha = 1; x.textAlign = 'center'; x.font = `500 ${22 * u}px ${j.font}`; if (k && !over) x.fillText(j.names[k - 1], W / 2, y + 2 * u); else if (over) { x.globalAlpha = 0.75; x.font = `500 ${15 * u}px ${j.font}`; x.fillText('AgonTimer', W / 2, y); }
     // Linha do tempo das fases.
     let from = 0; const bar = W - 36 * u; for (const s of j.stages) { const a = 18 * u + (from / (end || 1)) * bar, w = ((s.to - from) / (end || 1)) * bar; x.fillStyle = s.color; x.globalAlpha = 0.28; x.fillRect(a, H - 20 * u, w, 6 * u); const f = Math.min(1, Math.max(0, (now - from) / Math.max(1, s.to - from))); x.globalAlpha = 1; x.fillRect(a, H - 20 * u, w * f, 6 * u); from = s.to; }
@@ -40,7 +41,7 @@ export async function solveGif(j: GifJob, onProgress: (p: number) => void, signa
     g.add(index(draw(-BEFORE)), Math.round((BEFORE - TURN * 2) / 10)); const all = Math.ceil((end + TURN * 2) / step) + 1; let slice = performance.now();
     for (let n = 0, t = -TURN * 2; n < all; n++, t += step) {
       g.add(index(draw(Math.min(t, end))), n === all - 1 ? AFTER / 10 : delay);
-      if (performance.now() - slice > 40) { onProgress(n / all); await new Promise((r) => setTimeout(r)); if (signal.aborted) throw new DOMException('cancelado', 'AbortError'); slice = performance.now(); }
+      if (performance.now() - slice > 40) { onProgress(n / all); await new Promise((r) => setTimeout(r)); if (signal.aborted) throw new DOMException(tl`cancelado`, 'AbortError'); slice = performance.now(); }
     }
     return new Blob([g.end()], { type: 'image/gif' });
   } finally { S.dispose(); R.dispose(); R.forceContextLoss(); }

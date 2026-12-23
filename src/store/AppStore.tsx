@@ -1,18 +1,19 @@
+import { tl } from '../lib/i18n';
 import { renameLegacySessions } from '../lib/sessionNames';
 import { useLook } from '../hooks/useLook';
 import { cubePalette } from '../cube/colors';
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Penalty, Session, SessionSettings, Settings, Solve, Source } from '../types';
 import { effective, splitPatch, withScope, type Scope, type ScopedKey } from '../lib/scope';
-import { mergeImport, type Incoming } from '../lib/backup';
+import { mergeImport, replaceImport, type Incoming } from '../lib/backup';
 import { EVENTS } from '../services/scrambles';
 import { isDuplicate } from '../lib/dedupe';
 import { KEY, openStore, uid, type Data } from './persistence';
 import { clearSolves, restoreSolves, wipeStorage } from './wipe';
 import { bgImage } from '../lib/bgImage';
 import { defaultServerUrl, migrateServerUrl } from '../lib/serverUrl';
-const DEF: Data = { sessions: [{ id: 's1', name: 'Sessão 1', event: '333', solves: [] }], cur: 's1',
-  set: { theme: 'dark', insp: false, hold: 300, name: 'Cubista', serverUrl: defaultServerUrl(import.meta.env.VITE_SERVER_URL, window.location.hostname) } };
+const DEF: Data = { sessions: [{ id: 's1', name: tl`Sessão 1`, event: '333', solves: [] }], cur: 's1',
+  set: { theme: 'dark', insp: false, hold: 300, name: tl`Cubista`, serverUrl: defaultServerUrl(import.meta.env.VITE_SERVER_URL, window.location.hostname) } };
 export type Trash = { solve: Solve; sid: string } | { session: Session } | { /** exclusão de todos os solves: as sessões como eram */ all: Session[] };
 interface Ctx extends Data {
   session: Session; /** ajustes que valem na sessão atual: os globais com as trocas dela */ eff: Settings; /** última exclusão, que pode ser desfeita */ trash: Trash | null;
@@ -25,7 +26,7 @@ interface Ctx extends Data {
   /** Vai para a sessão da modalidade, sem misturar modalidades numa mesma sessão; cria uma se não houver. */ goToEvent(event: string): void;
   patchSettings(p: Partial<Settings>): void;
   /** Ajustes do timer: cada um é gravado onde ele vale, na sessão ou no global. */ patchTimer(p: SessionSettings): void; setScope(key: ScopedKey, scope: Scope): void;
-  /** Junta sessões de um arquivo. null: não coube no navegador, e nada mudou. */ importSessions(list: (Incoming & { event: string })[], set?: Partial<Settings>): { sessions: number; solves: number } | null;
+  /** Junta sessões de um arquivo ou, com `replace`, troca todas por elas. null: não coube no navegador, e nada mudou. */ importSessions(list: (Incoming & { event: string })[], set?: Partial<Settings>, replace?: boolean): { sessions: number; solves: number } | null;
   /** Dados gravados agora, sem esperar a tela atualizar. */ data(): Data;
   /** Aplica a junção com outro aparelho. false: não coube no navegador, e nada mudou. */ applySync(f: (d: Data) => Data): boolean;
 }
@@ -96,7 +97,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setTrash({ session: x });
       commit((p) => {
         const rest = p.sessions.filter((s) => s.id !== id), del = [...(p.del ?? []), id];
-        if (!rest.length) return { ...addSession({ ...p, sessions: [] }, 'Sessão 1', x.event), del };
+        if (!rest.length) return { ...addSession({ ...p, sessions: [] }, tl`Sessão 1`, x.event), del };
         return { ...p, del, sessions: rest, cur: p.cur === id ? (rest.find((s) => s.event === x.event) ?? rest[0]).id : p.cur };
       });
     },
@@ -105,17 +106,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const used = (s: Session) => s.solves.at(-1)?.ts ?? 0, same = p.sessions.filter((s) => s.event === event).sort((a, b) => used(b) - used(a))[0];
       if (same) return { ...p, cur: same.id };
       // Sessões novas se chamam "Sessão N", contadas dentro da modalidade.
-      const name = `Sessão ${p.sessions.filter((s) => s.event === event).length + 1}`;
+      const name = tl`Sessão ${p.sessions.filter((s) => s.event === event).length + 1}`;
       if (!now.solves.length) return { ...p, sessions: p.sessions.map((s) => (s.id === now.id ? { ...s, event, name, m: Date.now() } : s)) };
       return addSession(p, name, event);
     }),
     patchSettings: (p) => commit((x) => ({ ...x, set: { ...x.set, ...p } })),
     patchTimer: (p) => commit((x) => { const s = current(x), { own, global } = splitPatch(s, p); return { ...x, set: { ...x.set, ...global }, sessions: Object.keys(own).length ? x.sessions.map((y) => (y === s ? { ...y, set: { ...y.set, ...own } } : y)) : x.sessions }; }),
     setScope: (key, scope) => commit((x) => { const s = current(x); return { ...x, sessions: x.sessions.map((y) => (y === s ? withScope(y, x.set, key, scope) : y)) }; }),
-    importSessions: (list, set) => {
+    importSessions: (list, set, replace) => {
       let before!: Data, done = { sessions: 0, solves: 0 };
-      commit((x) => { before = x; const r = mergeImport(x, list, uid); done = r; return set ? { ...r.data, set: { ...r.data.set, ...set } } : r.data; });
+      commit((x) => { before = x; const r = (replace ? replaceImport : mergeImport)(x, list, uid); done = r; return set ? { ...r.data, set: { ...r.data.set, ...set } } : r.data; });
       if (!store.saved()) { commit(() => before); return null; }
+      if (replace) { for (const s of before.sessions) for (const x of s.solves) store.disown(x.id); recent.current = []; setTrash(null); }
       return { sessions: done.sessions, solves: done.solves };
     },
     data: () => store.get(),

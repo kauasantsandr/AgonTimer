@@ -1,3 +1,4 @@
+import { tl } from './i18n';
 import type { Session, Solve } from '../types';
 import type { Data } from '../store/persistence';
 /** Conteúdo do arquivo de sincronização. `gone`: solves excluídos (id → quando); `del`: sessões excluídas. */
@@ -36,7 +37,7 @@ export function syncMerge(d: Data, r: SyncDoc, known: Set<string>, newId: () => 
   }
   for (const s of theirs.values()) if (!del.has(s.id)) out.push({ ...s, solves: s.solves.filter(alive) });
   const seen = new Set<string>(), sessions = out.map((s) => { const solves = s.solves.filter((x) => !seen.has(x.id) && !!seen.add(x.id)); return solves.length === s.solves.length ? s : { ...s, solves }; });
-  if (!sessions.length) sessions.push({ id: 's' + newId(), name: 'Sessão 1', event: '333', solves: [] });
+  if (!sessions.length) sessions.push({ id: 's' + newId(), name: tl`Sessão 1`, event: '333', solves: [] });
   const cur = ids.get(d.cur) ?? d.cur;
   return { ...d, sessions, gone, del: [...del], cur: sessions.some((s) => s.id === cur) ? cur : sessions[0].id };
 }

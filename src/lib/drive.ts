@@ -1,3 +1,4 @@
+import { tl } from './i18n';
 /**
  * Google Drive da própria pessoa, direto do navegador: não há servidor nosso no caminho.
  * Permissão `drive.file`: o app só enxerga os arquivos que ele mesmo criou.
@@ -17,7 +18,7 @@ const gis = () => (window as unknown as { google?: Gis }).google;
 const read = (): Saved => { try { return (JSON.parse(localStorage.getItem(KEY) ?? '{}') as Saved) ?? {}; } catch { return {}; } };
 const patch = (p: Partial<Saved>) => { try { localStorage.setItem(KEY, JSON.stringify({ ...read(), ...p })); } catch { /* cota */ } };
 /** Falta entrar no Google: só um clique da pessoa resolve. */
-export class NeedLogin extends Error { constructor() { super('O acesso ao Google venceu. Clique para entrar de novo.'); } }
+export class NeedLogin extends Error { constructor() { super(tl`O acesso ao Google venceu. Clique para entrar de novo.`); } }
 const valid = () => { const s = read(); return s.token && Date.now() < (s.until ?? 0) ? s.token : null; };
 const accept = (r: TokenReply) => patch({ token: r.access_token, until: Date.now() + (Number(r.expires_in) - 60) * 1000 });
 const granted = (r: TokenReply) => !!r.scope?.split(' ').includes(SCOPE);
@@ -27,7 +28,7 @@ let script: Promise<void> | null = null, touched = false;
 function prepare(): Promise<void> {
   return (script ??= new Promise<void>((ok, fail) => {
     const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true; s.onload = () => ok();
-    s.onerror = () => { script = null; s.remove(); fail(new Error('Não foi possível abrir o login do Google. Confira a conexão ou o bloqueador de anúncios.')); };
+    s.onerror = () => { script = null; s.remove(); fail(new Error(tl`Não foi possível abrir o login do Google. Confira a conexão ou o bloqueador de anúncios.`)); };
     document.head.append(s);
   }));
 }
@@ -38,11 +39,11 @@ async function login(): Promise<void> {
   await new Promise<void>((ok, fail) => gis()!.accounts.oauth2.initTokenClient({
     client_id: CLIENT!, scope: SCOPE, prompt: '', login_hint: read().email,
     callback: (r) => {
-      if (!r.access_token) return fail(new Error('O Google não liberou o acesso.'));
-      if (!granted(r)) return fail(new Error('Falta a permissão do Drive: marque a caixa dela na tela do Google.'));
+      if (!r.access_token) return fail(new Error(tl`O Google não liberou o acesso.`));
+      if (!granted(r)) return fail(new Error(tl`Falta a permissão do Drive: marque a caixa dela na tela do Google.`));
       accept(r); ok();
     },
-    error_callback: (e) => fail(new Error(e.type === 'popup_failed_to_open' ? 'O navegador bloqueou a janela do Google. Libere os pop-ups deste site.' : 'Login do Google cancelado.')),
+    error_callback: (e) => fail(new Error(e.type === 'popup_failed_to_open' ? tl`O navegador bloqueou a janela do Google. Libere os pop-ups deste site.` : tl`Login do Google cancelado.`)),
   }).requestAccessToken());
   // A conta entra no pedido de renovação: com várias contas no navegador, sem ela o Google perguntaria qual usar.
   const email = ((await (await call(`${API}/about?fields=user(emailAddress)`)).json()) as { user?: { emailAddress?: string } }).user?.emailAddress;
@@ -50,28 +51,43 @@ async function login(): Promise<void> {
 }
 async function call(url: string, init: RequestInit = {}, auth = true): Promise<Response> {
   const t = auth ? valid() : ''; if (t == null) throw new NeedLogin(); let r: Response;
-  try { r = await fetch(url, { ...init, headers: { ...init.headers, ...(auth ? { Authorization: `Bearer ${t}` } : {}) } }); } catch { throw new Error('Sem conexão com o Google Drive.'); }
+  try { r = await fetch(url, { ...init, headers: { ...init.headers, ...(auth ? { Authorization: `Bearer ${t}` } : {}) } }); } catch { throw new Error(tl`Sem conexão com o Google Drive.`); }
   if (r.status === 401) { patch({ token: undefined }); throw new NeedLogin(); }
-  if (!r.ok) throw new Error(`O Google Drive recusou o pedido (erro ${r.status}).`);
+  if (!r.ok) throw new Error(tl`O Google Drive recusou o pedido (erro ${r.status}).`);
   return r;
 }
 type Kind = 'backup' | 'sync';
 /** Grava um arquivo novo, ou por cima de `id`. Devolve o id e a revisão gravada. */
 async function put(text: string, to: { id: string } | { name: string; kind: Kind }): Promise<{ id: string; headRevisionId?: string }> {
   const old = 'id' in to, start = await call(`${UPLOAD}${old ? '/' + encodeURIComponent(to.id) : ''}?uploadType=resumable&fields=id,headRevisionId`, { method: old ? 'PATCH' : 'POST', headers: { 'Content-Type': 'application/json; charset=UTF-8' }, body: JSON.stringify(old ? {} : { name: to.name, mimeType: 'application/json', appProperties: { cubing: to.kind } }) });
-  const where = start.headers.get('Location'); if (!where) throw new Error('O Google Drive não aceitou o envio.');
+  const where = start.headers.get('Location'); if (!where) throw new Error(tl`O Google Drive não aceitou o envio.`);
   return (await call(where, { method: 'PUT', body: new Blob([text], { type: 'application/json' }) }, false)).json();
 }
 async function list(kind: Kind, orderBy: string): Promise<DriveFile[]> {
   const q = new URLSearchParams({ q: `trashed = false and appProperties has { key='cubing' and value='${kind}' }`, orderBy, pageSize: '20', fields: 'files(id,name,createdTime,size,headRevisionId)' });
   return ((await (await call(`${API}/files?${q}`)).json()) as { files?: DriveFile[] }).files ?? [];
 }
+/** Todos os arquivos de um tipo, página por página. */
+async function every(kind: Kind): Promise<string[]> {
+  const out: string[] = []; let pageToken = '';
+  do {
+    const q = new URLSearchParams({ q: `trashed = false and appProperties has { key='cubing' and value='${kind}' }`, pageSize: '100', fields: 'nextPageToken,files(id)', ...(pageToken ? { pageToken } : {}) });
+    const r = (await (await call(`${API}/files?${q}`)).json()) as { files?: { id: string }[]; nextPageToken?: string }; out.push(...(r.files ?? []).map((f) => f.id)); pageToken = r.nextPageToken ?? '';
+  } while (pageToken);
+  return out;
+}
+/** Vai para a lixeira do Drive, de onde a pessoa ainda recupera por 30 dias. */
+const trash = async (ids: string[]) => { for (const id of ids) await call(`${API}/files/${encodeURIComponent(id)}?fields=id`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: '{"trashed":true}' }); };
 export const drive = {
   enabled: !!CLIENT, prepare, login, ready: () => valid() != null, email: () => read().email,
   auto: () => !!CLIENT && !!read().auto, setAuto: (auto: boolean) => patch({ auto }),
   known: () => new Set(read().known ?? []), setKnown: (ids: string[]) => patch({ known: ids }),
   /** Cria um arquivo novo a cada backup: um backup vazio nunca passa por cima de um cheio. */
   backup: async (name: string, text: string) => { await put(text, { name, kind: 'backup' }); },
+  /** Troca todos os backups por um novo. O novo sobe antes: se algo falhar, os antigos ainda estão lá. Devolve quantos saíram. */
+  replaceBackups: async (name: string, text: string) => { const old = await every('backup'); await put(text, { name, kind: 'backup' }); await trash(old); return old.length; },
+  /** Manda para a lixeira os backups e o arquivo de sincronização. Devolve quantos arquivos saíram. */
+  clear: async () => { const all = [...(await every('backup')), ...(await every('sync'))]; await trash(all); patch({ known: [] }); return all.length; },
   /** Os 20 backups mais recentes. */ backups: () => list('backup', 'createdTime desc'),
   /** Arquivos de sincronização, o mais antigo primeiro (dois só se dois aparelhos estrearem ao mesmo tempo). */ syncFiles: () => list('sync', 'createdTime'),
   putSync: (text: string, id?: string) => put(text, id ? { id } : { name: 'cubing-sincronizacao.json', kind: 'sync' }),

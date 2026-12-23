@@ -1,3 +1,4 @@
+import { tl } from './i18n';
 import type { Solve } from '../types';
 import type { TimedMove } from '../cube/training';
 import { SOLVED, applyAlg } from '../cube/facelets';
@@ -19,7 +20,7 @@ export function smartSolves(list: Solve[], max = 300): SmartSolve[] {
   const out: SmartSolve[] = []; for (let i = list.length - 1; i >= 0 && out.length < max; i--) { const x = smartSolve(list[i]); if (x?.a.complete) out.push(x); } return out.reverse();
 }
 export type Group = 'cross' | 'f2l' | 'oll' | 'pll';
-export const GROUPS: Group[] = ['cross', 'f2l', 'oll', 'pll'], GROUP_LABEL: Record<Group, string> = { cross: 'Cruz', f2l: 'F2L', oll: 'OLL', pll: 'PLL' };
+export const GROUPS: Group[] = ['cross', 'f2l', 'oll', 'pll'], GROUP_LABEL: Record<Group, string> = { cross: tl`Cruz`, f2l: 'F2L', oll: 'OLL', pll: 'PLL' };
 export const groupOf = (k: StageKey): Group => (k === 'cross' || k === 'oll' || k === 'pll' ? k : 'f2l');
 export interface GroupStat { group: Group; ms: number; recog: number; exec: number; moves: number; tps: number; /** parte do total, de 0 a 1 */ share: number }
 /** Média de cada fase. Fases puladas entram com zero: fazem parte da média de tempo. */

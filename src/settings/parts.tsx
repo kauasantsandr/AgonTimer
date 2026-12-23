@@ -1,3 +1,4 @@
+import { tl } from '../lib/i18n';
 import { useId, useState, type ReactNode } from 'react';
 import type { Scope } from '../lib/scope';
 /** Campo numérico: só grava valores válidos, sem brigar com a digitação. */
@@ -12,5 +13,5 @@ export function Row({ label, note, scope, onScope, children }: { label: string; 
   const id = useId();
   return (<div className="cfg-row" role="group" aria-labelledby={id}><div className="cfg-name"><span id={id}>{label}</span>{note && <small>{note}</small>}</div>
     <div className="cfg-ctl">{children}</div>
-    <div className="seg small" role="group" aria-label={`Onde vale: ${label}`}>{([['global', 'Global'], ['session', 'Sessão']] as const).map(([s, l]) => <button key={s} className={scope === s ? 'on' : ''} aria-pressed={scope === s} onClick={() => onScope(s)}>{l}</button>)}</div></div>);
+    <div className="seg small" role="group" aria-label={tl`Onde vale: ${label}`}>{([['global', tl`Global`], ['session', tl`Sessão`]] as const).map(([s, l]) => <button key={s} className={scope === s ? 'on' : ''} aria-pressed={scope === s} onClick={() => onScope(s)}>{l}</button>)}</div></div>);
 }

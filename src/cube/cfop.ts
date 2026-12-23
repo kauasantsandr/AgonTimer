@@ -1,3 +1,4 @@
+import { tl } from '../lib/i18n';
 import { SOLVED, STICKERS, applyMove, isSolved, type V3 } from './facelets';
 import type { TimedMove } from './training';
 /**
@@ -115,12 +116,12 @@ export function pllCase(s: string): string | null {
  * - multi: dois pares resolvidos na mesma inserção, ou o primeiro inserido de outro jeito para já deixar o segundo pronto.
  */
 export type Tech = 'x1' | 'x2' | 'x3' | 'x4' | 'pseudo' | 'multi' | 'keyhole';
-export const TECH_LABEL: Record<Tech, string> = { x1: 'XCross', x2: 'XXCross', x3: 'XXXCross', x4: 'XXXXCross', pseudo: 'Pseudo slotting', multi: 'Multi slotting', keyhole: 'Keyhole' };
+export const TECH_LABEL: Record<Tech, string> = { x1: 'XCross', x2: 'XXCross', x3: 'XXXCross', x4: 'XXXXCross', pseudo: tl`Pseudo slotting`, multi: tl`Multi slotting`, keyhole: 'Keyhole' };
 export const TECH_ABOUT: Record<Tech, string> = {
-  x1: 'Um par do F2L ficou pronto junto com a cruz', x2: 'Dois pares do F2L ficaram prontos junto com a cruz', x3: 'Três pares do F2L ficaram prontos junto com a cruz', x4: 'O F2L inteiro ficou pronto junto com a cruz',
-  pseudo: 'Quina e meio de pares diferentes inseridos juntos, com a camada da cruz girada',
-  multi: 'Dois pares resolvidos juntos, ou a inserção de um já deixando o próximo pronto',
-  keyhole: 'Uma peça inserida sozinha, com a camada da cruz girada',
+  x1: tl`Um par do F2L ficou pronto junto com a cruz`, x2: tl`Dois pares do F2L ficaram prontos junto com a cruz`, x3: tl`Três pares do F2L ficaram prontos junto com a cruz`, x4: tl`O F2L inteiro ficou pronto junto com a cruz`,
+  pseudo: tl`Quina e meio de pares diferentes inseridos juntos, com a camada da cruz girada`,
+  multi: tl`Dois pares resolvidos juntos, ou a inserção de um já deixando o próximo pronto`,
+  keyhole: tl`Uma peça inserida sozinha, com a camada da cruz girada`,
 };
 /** De onde vem cada adesivo depois de girar a face `f` d vezes: consulta o estado girado sem montar outro texto. */
 const spun = (f: number, d: number) => { const p = perm(f, [1]); return Array.from({ length: 54 }, (_, i) => { let x = i; for (let k = 0; k < d; k++) x = p[x]; return x; }); };
@@ -184,7 +185,7 @@ function techs(states: string[], moves: TimedMove[], f: number, end: number): { 
 }
 
 export type StageKey = 'cross' | 'p1' | 'p2' | 'p3' | 'p4' | 'oll' | 'pll';
-export const STAGE_LABEL: Record<StageKey, string> = { cross: 'Cruz', p1: 'F2L 1', p2: 'F2L 2', p3: 'F2L 3', p4: 'F2L 4', oll: 'OLL', pll: 'PLL' };
+export const STAGE_LABEL: Record<StageKey, string> = { cross: tl`Cruz`, p1: 'F2L 1', p2: 'F2L 2', p3: 'F2L 3', p4: 'F2L 4', oll: 'OLL', pll: 'PLL' };
 export interface Stage {
   key: StageKey; /** giros juntados (R R = R2), com os nomes vistos com a cruz embaixo */ moves: string[];
   /** ms desde o 1º giro: fim da fase anterior e fim desta */ from: number; to: number;

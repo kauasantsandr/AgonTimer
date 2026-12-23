@@ -1,3 +1,4 @@
+import { tl } from '../lib/i18n';
 import { motion } from '../lib/motion';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 /** Ao fechar, uma cópia sem interação some aos poucos: a janela de verdade já saiu, e nada espera a animação. */
@@ -14,7 +15,7 @@ export function Dialog({ title, wide, className, onClose, footer, children }: { 
   useEffect(() => { const d = ref.current!; if (!d.open) d.showModal(); d.querySelector<HTMLElement>('[data-autofocus]')?.focus(); return () => d.close(); }, []);
   useLayoutEffect(() => { const d = ref.current!; return () => ghost(d); }, []);
   return (<dialog ref={ref} className={['dlg', wide && 'wide', className].filter(Boolean).join(' ')} aria-label={title} onCancel={(e) => { if (e.target !== ref.current) return; /* fechar o seletor de arquivos também dispara cancel */ e.preventDefault(); onClose(); }} onClick={(e) => { if (e.target === ref.current) onClose(); }}>
-    <div className="dlg-in"><header className="dlg-head"><h2>{title}</h2><button className="icon" aria-label="Fechar" onClick={onClose}>✕</button></header>{children}{footer && <footer className="dlg-foot">{footer}</footer>}</div>
+    <div className="dlg-in"><header className="dlg-head"><h2>{title}</h2><button className="icon" aria-label={tl`Fechar`} onClick={onClose}>✕</button></header>{children}{footer && <footer className="dlg-foot">{footer}</footer>}</div>
   </dialog>);
 }
 export interface Question { title: string; text?: string; /** presente: pede um texto, com este valor inicial */ value?: string; ok: string; danger?: boolean; onOk(value: string): void }
@@ -25,9 +26,9 @@ export function Ask({ q, onClose }: { q: Question; onClose(): void }) {
     <form onSubmit={(e) => { e.preventDefault(); if (asks && !v.trim()) return; q.onOk(v.trim()); onClose(); }}>
       {q.text && <p className="sub">{q.text}</p>}
       {asks && <input data-autofocus className="full" aria-label={q.title} maxLength={60} value={v} onChange={(e) => setV(e.target.value)} />}
-      <div className="row end"><button type="button" className="btn" data-autofocus={asks ? undefined : true} onClick={onClose}>Cancelar</button><button className={q.danger ? 'btn danger' : 'btn primary'} disabled={asks && !v.trim()}>{q.ok}</button></div>
+      <div className="row end"><button type="button" className="btn" data-autofocus={asks ? undefined : true} onClick={onClose}>{tl`Cancelar`}</button><button className={q.danger ? 'btn danger' : 'btn primary'} disabled={asks && !v.trim()}>{q.ok}</button></div>
     </form>
   </Dialog>);
 }
 /** Confirmação para excluir um solve, igual no atalho, no botão e nos detalhes. O foco começa em Cancelar. */
-export const askDelete = (result: string, onOk: () => void): Question => ({ title: `Excluir o solve ${result}?`, text: 'Dá para desfazer logo em seguida, no aviso que aparece embaixo.', ok: 'Excluir solve', danger: true, onOk });
+export const askDelete = (result: string, onOk: () => void): Question => ({ title: tl`Excluir o solve ${result}?`, text: tl`Dá para desfazer logo em seguida, no aviso que aparece embaixo.`, ok: tl`Excluir solve`, danger: true, onOk });

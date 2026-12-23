@@ -1,4 +1,4 @@
-import type { Solve } from '../types';
+import type { Session, Solve } from '../types';
 import { INF } from './format';
 import type { Value } from './stats';
 /** Dia local no formato AAAA-MM-DD: a prática conta pelo relógio de quem usa, não em UTC. */
@@ -41,6 +41,36 @@ export function histogram(values: number[], target = 14): Bin[] {
 /** Solves por dia, somando todas as sessões. */
 export function practiceDays(solves: Solve[]): Map<string, number> {
   const m = new Map<string, number>(); for (const s of solves) { const k = dayKey(s.ts); m.set(k, (m.get(k) ?? 0) + 1); } return m;
+}
+/** Meio-dia local de um dia "AAAA-MM-DD": longe das trocas de horário de verão. */
+export const dayTime = (key: string) => { const [y, mo, d] = key.split('-').map(Number); return new Date(y, mo - 1, d, 12).getTime(); };
+/** O dia com mais solves; no empate, o mais recente. */
+export function busiestDay(days: Map<string, number>): { key: string; count: number } | null {
+  let top: { key: string; count: number } | null = null;
+  for (const [key, count] of days) if (!top || count > top.count || (count === top.count && key > top.key)) top = { key, count };
+  return top;
+}
+/**
+ * Onde começa cada tom do calendário, do mais fraco ao mais forte (até 5), pelos dias da própria pessoa: cada tom fica com cerca de um quinto deles.
+ * Com limites fixos, quem faz muitos solves por dia via todos os dias com a mesma cor.
+ */
+export function dayLevels(counts: number[], tones = 5): number[] {
+  const xs = counts.filter((n) => n > 0).sort((a, b) => a - b); if (!xs.length) return [];
+  return [...new Set(Array.from({ length: tones }, (_, i) => (i ? xs[Math.floor((i * xs.length) / tones)] : xs[0])))];
+}
+export type Span = 'day' | 'week' | 'month' | 'custom';
+/** Primeiro e último dia (inclusive) do período. `back`: quantos períodos atrás. Semana de segunda a domingo. */
+export function spanOf(kind: Exclude<Span, 'custom'>, now: number, back = 0): { from: string; to: string } {
+  const d = kind === 'week' ? weekStart(now) : new Date(now); d.setHours(12, 0, 0, 0);
+  if (kind === 'month') { const y = d.getFullYear(), m = d.getMonth() - back; return { from: dayKey(new Date(y, m, 1, 12).getTime()), to: dayKey(new Date(y, m + 1, 0, 12).getTime()) }; }
+  d.setDate(d.getDate() - back * (kind === 'week' ? 7 : 1)); const from = dayKey(d.getTime()); if (kind === 'week') d.setDate(d.getDate() + 6);
+  return { from, to: dayKey(d.getTime()) };
+}
+/** Solves por modalidade entre dois dias, inclusive; ponta vazia não limita. Da modalidade com mais solves para a com menos. */
+export function countSolves(sessions: Pick<Session, 'event' | 'solves'>[], from: string, to: string): { total: number; days: number; events: [string, number][] } {
+  const by = new Map<string, number>(), days = new Set<string>(); let total = 0;
+  for (const s of sessions) for (const x of s.solves) { const k = dayKey(x.ts); if ((from && k < from) || (to && k > to)) continue; total++; days.add(k); by.set(s.event, (by.get(s.event) ?? 0) + 1); }
+  return { total, days: days.size, events: [...by].sort((a, b) => b[1] - a[1]) };
 }
 const prevDay = (key: string) => { const [y, mo, d] = key.split('-').map(Number); return dayKey(new Date(y, mo - 1, d - 1, 12).getTime()); };
 /**

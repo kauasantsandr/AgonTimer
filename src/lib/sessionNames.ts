@@ -1,3 +1,4 @@
+import { tl } from './i18n';
 import type { Session } from '../types';
 import { EVENTS } from '../services/scrambles';
 // Só os nomes que as versões antigas davam (as 17 da WCA): um nome como "Kilominx", criado agora, é escolha da pessoa.
@@ -13,7 +14,7 @@ export function renameLegacySessions(sessions: Session[]): Session[] {
   return sessions.map((s) => {
     if (!LABELS.has(s.name)) return s;
     const used = taken.get(s.event) ?? taken.set(s.event, new Set()).get(s.event)!;
-    let n = 1; while (used.has(`Sessão ${n}`)) n++;
-    used.add(`Sessão ${n}`); return { ...s, name: `Sessão ${n}` };
+    let n = 1; while (used.has(tl`Sessão ${n}`)) n++;
+    used.add(tl`Sessão ${n}`); return { ...s, name: tl`Sessão ${n}` };
   });
 }

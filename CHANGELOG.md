@@ -6,8 +6,28 @@ Novas versões entram no topo. Não reescreva entradas de versões já publicada
 
 ## [Não lançado]
 
+## [1.0.1] - 2026-12-23
+
 ### Major changes
+- Inglês e espanhol, em Ajustes, Idioma e app. Na primeira visita, vale o idioma do navegador; quem já usava continua em português até trocar. A página recarrega na troca, então cubos e timers precisam ser conectados de novo.
+- Guia de uso dentro do app, no botão "?" do topo e em Ajustes.
+- Com o mouse em cima de um movimento do scramble, aparece o cubo até aquele ponto.
+- A escolha da modalidade agora tem dois seletores: o quebra-cabeça e a variação (OH, Blind, treino de casos).
+- Ajustes, Atalhos e gestos: escolha se o tempo inicia e para só com o espaço ou com qualquer tecla, menos `Esc`.
+- Importação: escolha entre adicionar às sessões atuais ou apagar tudo e ficar só com o arquivo, com confirmação digitada.
+- Google Drive: dá para sobrescrever todos os backups por um novo ou apagar tudo o que o AgonTimer guardou lá. Os arquivos vão para a lixeira do Drive.
+- Widget Solves por data: quantos solves em um dia, semana, mês ou período. Começa escondido; ligue no botão + dos widgets.
 - Zona de risco em Ajustes, Dados: excluir todos os solves (dá para desfazer por 1 minuto) e resetar o AgonTimer inteiro neste navegador. As duas pedem uma palavra digitada e oferecem o backup antes. Para quem sincroniza, um alerta avisa que os solves somem também dos outros aparelhos.
+
+### Minor changes
+- O mouse não inicia nem para mais o tempo: só teclado, toque e aparelhos.
+- Calendário de prática com tons que se adaptam a quanto você treina, legenda com as quantidades e o dia com mais solves em destaque.
+- No celular, o desenho do scramble não aparece no método Smart Cube, e os ajustes de posição dos widgets saem da tela, porque lá não têm efeito.
+- Correção: importar de novo um arquivo já importado podia criar sessões vazias.
+
+### Known Issues
+- A Política de Privacidade, os Termos de Serviço e as mensagens do servidor do Online Battle continuam só em português.
+- Sobrescrever e apagar no Google Drive ainda não foram testados com uma conta real.
 
 ## [1.0.0] - 2026-12-22
 
@@ -218,7 +238,8 @@ Primeira versão numerada, que abre a geração 1.0 do AgonTimer. Ela registra o
 - Não implementado: contas e banco de dados, reentrada automática na sala após queda, 3D próprio (ao vivo) para quebra-cabeças além do 3x3.
 - O servidor multiplayer aceita qualquer origem quando `ALLOWED_ORIGINS` está vazio, e o limite de mensagens é por conexão, não por IP.
 
-[Não lançado]: https://github.com/kauasantsandr/AgonTimer/compare/v1.0.0...HEAD
+[Não lançado]: https://github.com/kauasantsandr/AgonTimer/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/kauasantsandr/AgonTimer/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/kauasantsandr/AgonTimer/compare/v1.0.0-rc.1...v1.0.0
 [1.0.0-rc.1]: https://github.com/kauasantsandr/AgonTimer/compare/v1.0.0-beta.7...v1.0.0-rc.1
 [1.0.0-beta.7]: https://github.com/kauasantsandr/AgonTimer/compare/v1.0.0-beta.6...v1.0.0-beta.7

@@ -1,3 +1,4 @@
+import { tl } from '../lib/i18n';
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { useApp } from '../store/AppStore';
 import type { CubeUpdate, useSmartCube } from '../hooks/useSmartCube';
@@ -36,27 +37,27 @@ export function TrainView({ cube, input, ready, first }: { cube: ReturnType<type
     return () => { input.current = null; };
   }, [ready, input]);
   const { drill: d, auf } = cur, r = d.result, mine = log?.[d.kase.id], front = run(SOLVED, holdOf(color))[22];
-  const say = r ? `Certo em ${s2(r.recog + r.exec)} s` : !on ? 'Conecte o Smart Cube para o app conferir a execução.' : !ready ? 'Termine a solve em andamento para treinar.' : d.off ? 'Este não era o algoritmo do caso. Tente de novo.' : d.count ? `${d.count} ${d.count === 1 ? 'giro' : 'giros'}` : 'Faça o algoritmo no cubo. Ele pode estar em qualquer estado.';
+  const say = r ? tl`Certo em ${s2(r.recog + r.exec)} s` : !on ? tl`Conecte o Smart Cube para o app conferir a execução.` : !ready ? tl`Termine a solve em andamento para treinar.` : d.off ? tl`Este não era o algoritmo do caso. Tente de novo.` : d.count ? `${d.count} ${d.count === 1 ? tl`giro` : tl`giros`}` : tl`Faça o algoritmo no cubo. Ele pode estar em qualquer estado.`;
   return (<div className="train">
-    <div className="row between head"><h2>Treinar algoritmos</h2><div className="row"><div className="seg" role="group" aria-label="Conjunto">{(['oll', 'pll'] as const).map((x) => <button key={x} className={set === x ? 'on' : ''} aria-pressed={set === x} onClick={() => { setSet(x); setOnly([]); }}>{x.toUpperCase()}</button>)}</div><CrossColor /></div></div>
-    <section className="card drill" data-state={r ? 'ok' : d.off ? 'off' : undefined} aria-label="Caso atual">
+    <div className="row between head"><h2>{tl`Treinar algoritmos`}</h2><div className="row"><div className="seg" role="group" aria-label={tl`Conjunto`}>{(['oll', 'pll'] as const).map((x) => <button key={x} className={set === x ? 'on' : ''} aria-pressed={set === x} onClick={() => { setSet(x); setOnly([]); }}>{x.toUpperCase()}</button>)}</div><CrossColor /></div></div>
+    <section className="card drill" data-state={r ? 'ok' : d.off ? 'off' : undefined} aria-label={tl`Caso atual`}>
       <CubeView facelets={d.view} height="100%" zoom={false} />
       <div className="drill-in">
-        <h3>{hint || r ? nameOf(d.kase) : set === 'oll' ? 'Qual é esta OLL?' : 'Qual é esta PLL?'}</h3>
+        <h3>{hint || r ? nameOf(d.kase) : set === 'oll' ? tl`Qual é esta OLL?` : tl`Qual é esta PLL?`}</h3>
         <p className="drill-say" role="status">{say}</p>
-        {r && <p className="k">Reconhecimento {s2(r.recog)} · execução {s2(r.exec)} · {r.moves} giros · {(r.moves / Math.max(0.001, r.exec / 1000)).toFixed(1)} TPS</p>}
+        {r && <p className="k">{tl`Reconhecimento ${s2(r.recog)} · execução ${s2(r.exec)} · ${r.moves} giros · ${(r.moves / Math.max(0.001, r.exec / 1000)).toFixed(1)} TPS`}</p>}
         {hint && <p className="mono alg">{UNDO[auf]}{d.kase.alg}</p>}
-        <div className="row">{!on && !!navigator.bluetooth && <button className="btn primary" disabled={cube.status === 'connecting'} onClick={cube.connect}>{cube.status === 'connecting' ? 'Conectando…' : 'Conectar Smart Cube'}</button>}
-          <button className="btn" aria-pressed={hint} onClick={() => setHint(!hint)}>{hint ? 'Esconder algoritmo' : 'Mostrar algoritmo'}</button>
-          {on && <button className="btn" onClick={() => { clearTimeout(later.current); d.retry(performance.now()); draw((x) => x + 1); }}><Icon name="refresh" size={16} />Tentar de novo</button>}
-          <button className="btn" onClick={next}>Outro caso</button></div>
+        <div className="row">{!on && !!navigator.bluetooth && <button className="btn primary" disabled={cube.status === 'connecting'} onClick={cube.connect}>{cube.status === 'connecting' ? tl`Conectando…` : tl`Conectar Smart Cube`}</button>}
+          <button className="btn" aria-pressed={hint} onClick={() => setHint(!hint)}>{hint ? tl`Esconder algoritmo` : tl`Mostrar algoritmo`}</button>
+          {on && <button className="btn" onClick={() => { clearTimeout(later.current); d.retry(performance.now()); draw((x) => x + 1); }}><Icon name="refresh" size={16} />{tl`Tentar de novo`}</button>}
+          <button className="btn" onClick={next}>{tl`Outro caso`}</button></div>
         {cube.needsFlag ? <FlagHelp compact /> : cube.error && <p className="note">{cube.error}</p>}
-        <p className="k">Segure com a cruz {COLOR[color]} embaixo e a face {COLOR[front]} na frente.{mine ? ` Sua média neste caso: ${s2(drillMean(mine)!)} s em ${mine[0]} ${mine[0] === 1 ? 'vez' : 'vezes'}, melhor ${s2(mine[3])} s.` : ''}</p>
+        <p className="k">{tl`Segure com a cruz ${COLOR[color]} embaixo e a face ${COLOR[front]} na frente.${mine ? tl` Sua média neste caso: ${s2(drillMean(mine)!)} s em ${mine[0]} ${mine[0] === 1 ? tl`vez` : tl`vezes`}, melhor ${s2(mine[3])} s.` : ''}`}</p>
       </div>
     </section>
-    <section aria-label="Casos"><div className="row between"><p className="k">{picked.length ? `Treinando só ${picked.length} ${picked.length === 1 ? 'caso' : 'casos'}. Clique para tirar ou incluir.` : 'Treinando todos: os lentos e os nunca feitos saem mais. Clique para treinar só alguns.'}</p>
-      <div className="row">{picked.length > 0 && <button className="btn" onClick={() => setOnly([])}>Treinar todos</button>}{all.some((c) => log?.[c.id]) && <button className="btn" onClick={() => setAsk(true)}>Zerar tempos</button>}</div></div>
-      <ul className="cases">{all.map((c) => { const x = drillMean(log?.[c.id]), sel = only.includes(c.id); return <li key={c.id}><button aria-pressed={sel} title={c.alg} onClick={() => setOnly(sel ? only.filter((y) => y !== c.id) : [...only, c.id])}><CaseArt id={c.id} size={56} /><b>{c.name}</b><small>{x == null ? 'sem tempo' : `${s2(x)} s`}</small></button></li>; })}</ul></section>
-    {ask && <Ask q={{ title: `Zerar os tempos de ${set.toUpperCase()}?`, text: 'Apaga as médias deste treino. As suas solves não mudam.', ok: 'Zerar', danger: true, onOk: () => a.patchSettings({ drill: Object.fromEntries(Object.entries(log ?? {}).filter(([id]) => !id.startsWith(set))) }) }} onClose={() => setAsk(false)} />}
+    <section aria-label={tl`Casos`}><div className="row between"><p className="k">{picked.length ? tl`Treinando só ${picked.length} ${picked.length === 1 ? tl`caso` : tl`casos`}. Clique para tirar ou incluir.` : tl`Treinando todos: os lentos e os nunca feitos saem mais. Clique para treinar só alguns.`}</p>
+      <div className="row">{picked.length > 0 && <button className="btn" onClick={() => setOnly([])}>{tl`Treinar todos`}</button>}{all.some((c) => log?.[c.id]) && <button className="btn" onClick={() => setAsk(true)}>{tl`Zerar tempos`}</button>}</div></div>
+      <ul className="cases">{all.map((c) => { const x = drillMean(log?.[c.id]), sel = only.includes(c.id); return <li key={c.id}><button aria-pressed={sel} title={c.alg} onClick={() => setOnly(sel ? only.filter((y) => y !== c.id) : [...only, c.id])}><CaseArt id={c.id} size={56} /><b>{c.name}</b><small>{x == null ? tl`sem tempo` : `${s2(x)} s`}</small></button></li>; })}</ul></section>
+    {ask && <Ask q={{ title: tl`Zerar os tempos de ${set.toUpperCase()}?`, text: tl`Apaga as médias deste treino. As suas solves não mudam.`, ok: tl`Zerar`, danger: true, onOk: () => a.patchSettings({ drill: Object.fromEntries(Object.entries(log ?? {}).filter(([id]) => !id.startsWith(set))) }) }} onClose={() => setAsk(false)} />}
   </div>);
 }

@@ -1,3 +1,4 @@
+import { tl } from './i18n';
 /** Personalização do visual: fonte, tamanhos, posições, cores, fundo, opacidade e desfoque. Funções puras; hooks/useLook.ts aplica no documento. */
 export type TrayPos = 'bottom' | 'top' | 'left' | 'right';
 export interface Look {
@@ -13,7 +14,7 @@ export interface Look {
   /** desfoque do que fica atrás dos painéis, em px */ glass?: number; /** cantos, em px */ radius?: number;
 }
 export type LookColor = 'bg' | 'panel' | 'text' | 'accent' | 'time' | 'scr';
-export const COLOR_LABEL: Record<LookColor, string> = { bg: 'Fundo', panel: 'Painéis', text: 'Texto', accent: 'Destaque', time: 'Tempo', scr: 'Scramble' };
+export const COLOR_LABEL: Record<LookColor, string> = { bg: tl`Fundo`, panel: tl`Painéis`, text: tl`Texto`, accent: tl`Destaque`, time: tl`Tempo`, scr: tl`Scramble` };
 /** Só fontes com dígitos da mesma largura: com as outras, o tempo tremeria enquanto corre. */
 export const FONTS = ['Rubik', 'Barlow', 'Inter', 'Montserrat', 'Nunito', 'Outfit', 'Oxanium', 'Sora', 'Space Grotesk', 'JetBrains Mono', 'Kode Mono', 'Roboto Mono'];
 /** Limites e padrão de cada número. */
@@ -65,10 +66,10 @@ export function lookVars(raw: Look | undefined): Record<string, string> {
 }
 /** Visuais prontos, para começar de algum lugar. A imagem de fundo e as posições da pessoa são mantidas. */
 export const LOOKS: { id: string; label: string; look: Look }[] = [
-  { id: 'padrao', label: 'Padrão', look: {} },
-  { id: 'noite', label: 'Noite', look: { colors: { bg: '#07080c', panel: '#10131c', text: '#dfe6ff', accent: '#6ea8ff' } } },
-  { id: 'floresta', label: 'Floresta', look: { colors: { bg: '#0b1410', panel: '#13201a', text: '#e4f1e8', accent: '#7fd6a2' } } },
-  { id: 'vinho', label: 'Vinho', look: { colors: { bg: '#170b10', panel: '#241219', text: '#f6e5ea', accent: '#ff8fa8' } } },
-  { id: 'vidro', label: 'Vidro', look: { opSide: 45, opTray: 45, opStage: 0, opHist: 0, glass: 18, imgDim: 25 } },
-  { id: 'limpo', label: 'Sem painéis', look: { opSide: 0, opTray: 0, opStage: 0, opHist: 0 } },
+  { id: 'padrao', label: tl`Padrão`, look: {} },
+  { id: 'noite', label: tl`Noite`, look: { colors: { bg: '#07080c', panel: '#10131c', text: '#dfe6ff', accent: '#6ea8ff' } } },
+  { id: 'floresta', label: tl`Floresta`, look: { colors: { bg: '#0b1410', panel: '#13201a', text: '#e4f1e8', accent: '#7fd6a2' } } },
+  { id: 'vinho', label: tl`Vinho`, look: { colors: { bg: '#170b10', panel: '#241219', text: '#f6e5ea', accent: '#ff8fa8' } } },
+  { id: 'vidro', label: tl`Vidro`, look: { opSide: 45, opTray: 45, opStage: 0, opHist: 0, glass: 18, imgDim: 25 } },
+  { id: 'limpo', label: tl`Sem painéis`, look: { opSide: 0, opTray: 0, opStage: 0, opHist: 0 } },
 ];

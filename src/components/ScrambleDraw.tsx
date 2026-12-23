@@ -1,3 +1,4 @@
+import { tl } from '../lib/i18n';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { eventDef } from '../services/scrambles';
 import { applyN } from '../cube/nxn';
@@ -37,12 +38,12 @@ function Draw({ puzzle, alg, height, onFail, view }: { puzzle: string; alg: stri
     }).catch(onFail);
     return () => { dead = true; el?.remove(); };
   }, [alg, puzzle, view]); // eslint-disable-line
-  return <div ref={host} className="scr-draw" style={{ height }} aria-label="Desenho do scramble" />;
+  return <div ref={host} className="scr-draw" style={{ height }} aria-label={tl`Desenho do scramble`} />;
 }
 /** Desenho do estado após o scramble, para qualquer modalidade: 2D por padrão, ou 3D. */
 export function ScrambleDraw({ event, scramble, height = 200, view = '2D' }: { event: string; scramble: string; height?: number | string; view?: '2D' | '3D' }) {
   const [failed, setFailed] = useState(false), parts = useMemo(() => drawParts(event, scramble), [event, scramble]);
-  if (failed) return <p className="sub">Não foi possível desenhar o scramble.</p>;
+  if (failed) return <p className="sub">{tl`Não foi possível desenhar o scramble.`}</p>;
   if (parts.length === 1) return <Part {...parts[0]} view={view} height={height} onFail={() => setFailed(true)} />;
   return (<div className="scr-draws">{parts.map((p, i) => <Part key={i} {...p} view={view} height={typeof height === 'number' ? Math.round(height * 0.7) : height} onFail={() => setFailed(true)} />)}</div>);
 }

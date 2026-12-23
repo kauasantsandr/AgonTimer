@@ -1,3 +1,4 @@
+import { tl } from '../lib/i18n';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { useApp } from '../store/AppStore';
 import { readSync } from '../lib/backup';
@@ -27,7 +28,7 @@ export function useDriveSync(app: ReturnType<typeof useApp>, busy: boolean) {
       if (!files.length || rev !== seen.current?.rev) {
         const docs = await Promise.all(files.map(async (f) => readSync(await drive.read(f.id))));
         if (R.current.busy || !active.current) { again.current = true; return; } // uma solve começou enquanto o arquivo baixava
-        for (const doc of docs) if (!R.current.app.applySync((d) => { const x = syncMerge(d, doc, drive.known(), uid); return fingerprint(x) === fingerprint(d) ? d : x; })) throw new Error('As sessões do Drive não cabem no espaço deste navegador.');
+        for (const doc of docs) if (!R.current.app.applySync((d) => { const x = syncMerge(d, doc, drive.known(), uid); return fingerprint(x) === fingerprint(d) ? d : x; })) throw new Error(tl`As sessões do Drive não cabem no espaço deste navegador.`);
         seen.current = { rev, print: docs.length === 1 ? fingerprint(docs[0]) : '' };
       }
       const d = R.current.app.data(), print = fingerprint(d);

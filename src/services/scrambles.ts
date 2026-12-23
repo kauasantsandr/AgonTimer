@@ -1,3 +1,4 @@
+import { tl } from '../lib/i18n';
 export type EventGroup = 'wca' | 'extra' | 'train';
 /** Treino de última camada: F2L resolvido e a camada de cima sorteada. */
 export type TrainSet = 'pll' | 'oll' | 'll' | 'zbll';
@@ -22,10 +23,20 @@ export const EVENTS: EventDef[] = [
   { id: 'relay234', label: 'Relay 2-3-4', cube: false, group: 'extra', gen: ['222', '333', '444'] },
   { id: 'kilominx', label: 'Kilominx', cube: false, group: 'extra' }, { id: 'mtetram', label: 'Master Tetraminx', cube: false, group: 'extra', gen: 'master_tetraminx' },
   { id: 'redi', label: 'Redi Cube', cube: false, group: 'extra', gen: 'redi_cube' }, { id: 'babyfto', label: 'Baby FTO', cube: false, group: 'extra', gen: 'baby_fto' },
-  { id: 'tr_pll', label: 'Treino: PLL', cube: true, group: 'train', train: 'pll' }, { id: 'tr_oll', label: 'Treino: OLL', cube: true, group: 'train', train: 'oll' },
-  { id: 'tr_zbll', label: 'Treino: ZBLL', cube: true, group: 'train', train: 'zbll' }, { id: 'tr_ll', label: 'Treino: última camada', cube: true, group: 'train', train: 'll' },
+  { id: 'tr_pll', label: tl`Treino: PLL`, cube: true, group: 'train', train: 'pll' }, { id: 'tr_oll', label: tl`Treino: OLL`, cube: true, group: 'train', train: 'oll' },
+  { id: 'tr_zbll', label: tl`Treino: ZBLL`, cube: true, group: 'train', train: 'zbll' }, { id: 'tr_ll', label: tl`Treino: última camada`, cube: true, group: 'train', train: 'll' },
 ];
-export const GROUPS: { id: EventGroup; label: string }[] = [{ id: 'wca', label: 'WCA' }, { id: 'extra', label: 'Não oficiais' }, { id: 'train', label: 'Treino de casos (3x3)' }];
+export const GROUPS: { id: EventGroup; label: string }[] = [{ id: 'wca', label: 'WCA' }, { id: 'extra', label: tl`Não oficiais` }, { id: 'train', label: tl`Treino de casos (3x3)` }];
+/** Quebra-cabeças com mais de uma modalidade: a primeira é a principal. Os outros são uma família de um só. */
+const FAMILY: Record<string, string[]> = { '333': ['333', '333oh', '333bf', '333fm', '333mbf', 'tr_oll', 'tr_pll', 'tr_ll', 'tr_zbll'], '222': ['222', '222oh'], '444': ['444', '444oh', '444bf'], '555': ['555', '555bf'] };
+const SUB = new Set(Object.values(FAMILY).flatMap((x) => x.slice(1)));
+export interface Family { id: string; label: string; events: string[] }
+/** Seleção em dois passos: quebra-cabeça e variação. Toda modalidade está em exatamente uma família. */
+export const FAMILIES: Family[] = EVENTS.filter((e) => !SUB.has(e.id)).map((e) => ({ id: e.id, label: e.label, events: FAMILY[e.id] ?? [e.id] }));
+export const familyOf = (event: string): Family => FAMILIES.find((f) => f.events.includes(event)) ?? { id: event, label: event, events: [event] };
+const VARIANT: Record<string, string> = { '333oh': 'OH', '333bf': 'Blind', '333fm': 'Fewest Moves', '333mbf': 'Multi-Blind', tr_oll: 'OLL', tr_pll: 'PLL', tr_ll: tl`Última camada`, tr_zbll: 'ZBLL', '222oh': 'OH', '444oh': 'OH', '444bf': 'Blind', '555bf': 'Blind' };
+/** Nome da variação dentro da família, sem repetir o quebra-cabeça. */
+export const variantLabel = (event: string) => VARIANT[event] ?? tl`Normal`;
 export const eventDef = (id: string) => EVENTS.find((e) => e.id === id);
 export const eventLabel = (id: string) => eventDef(id)?.label ?? id;
 export const usesSmartCube = (event: string) => !!eventDef(event)?.cube;

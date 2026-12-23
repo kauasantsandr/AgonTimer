@@ -1,3 +1,4 @@
+import { tl } from './i18n';
 import { cleanLook } from './look';
 import type { Penalty, Session, SessionSettings, Settings, Solve, Source } from '../types';
 import type { Data } from '../store/persistence';
@@ -5,6 +6,7 @@ import { EVENTS } from '../services/scrambles';
 import { SCOPED } from './scope';
 import { TAG_MAX } from './filter';
 import type { SyncDoc } from './sync';
+import { clearSolves } from '../store/wipe';
 /** Uma sessão lida de um arquivo. `event` null: a modalidade não foi reconhecida (`hint` diz o que o arquivo traz) e a pessoa escolhe. */
 export interface Incoming { id: string; name: string; event: string | null; hint?: string; solves: Solve[]; extra?: Pick<Session, 'method' | 'clock' | 'set'> }
 export interface ImportFile { from: 'AgonTimer' | 'csTimer' | 'CubeDesk' | 'UkraTimer'; sessions: Incoming[]; /** só no backup do AgonTimer */ set?: Partial<Settings>; /** solves ilegíveis, deixados de fora */ skipped: number }
@@ -37,7 +39,7 @@ const METHOD = oneOf<unknown>('keys', 'type', 'gan', 'p2', 'cube'), CLOCK = oneO
 /** Ajustes aceitos de um backup. O endereço do servidor fica de fora: um arquivo de outra pessoa não deve mudar para onde o app conecta. */
 const VALID: Partial<Record<keyof Settings, (x: unknown) => boolean>> = {
   theme: oneOf<unknown>('dark', 'light'), hold: between(0, 1500), name: (x) => typeof x === 'string' && x.length <= 40, entry: METHOD, clock: CLOCK, inspOn: bool, inspS: between(3, 60), inspAlert: oneOf<unknown>('off', 'voice', 'beep'),
-  upd: oneOf<unknown>('cs', 'ds', 's', 'off'), hide: flags, sounds: bool, pb: bool, focus: bool, left: bool, right: bool, contrast: bool, draw3d: bool, accent: (x) => typeof x === 'string', keys: strings, swipes: strings,
+  upd: oneOf<unknown>('cs', 'ds', 's', 'off'), hide: flags, sounds: bool, pb: bool, focus: bool, left: bool, right: bool, contrast: bool, draw3d: bool, accent: (x) => typeof x === 'string', keys: strings, swipes: strings, count: (x) => oneOf<unknown>('day', 'week', 'month', 'custom')(obj(x)?.by) && [obj(x)!.from, obj(x)!.to].every((v) => v === undefined || v === '' || (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v))), startKey: oneOf<unknown>('space', 'any'), stopKey: oneOf<unknown>('space', 'any'),
   look: (x) => !!obj(x), cubeStage: bool, cubeFocus: bool, cubeHold: bool, widgets: Array.isArray, avgs: (x) => Array.isArray(x) && x.every(int), cross: (x) => typeof x === 'string' && /^([URFDLB]|any)$/.test(x), drill: (x) => !!obj(x) && Object.values(obj(x)!).every((y) => Array.isArray(y) && y.length === 4 && y.every(num)), goals: (x) => !!obj(x) && Object.values(obj(x)!).every((g) => int(obj(g)?.n) && num(obj(g)?.target)),
   cube: (x) => !!obj(x) && (obj(x)!.model === undefined || oneOf<unknown>('black', 'white', 'stickerless', 'clear')(obj(x)!.model)) && (obj(x)!.scheme === undefined || oneOf<unknown>('western', 'japanese')(obj(x)!.scheme)) && (obj(x)!.custom === undefined || strings(obj(x)!.custom)),
 };
@@ -48,7 +50,7 @@ function readCubing(d: Obj): ImportFile {
   const sessions = (d.sessions as unknown[]).flatMap((x): Incoming[] => {
     const s = obj(x); if (!s || !Array.isArray(s.solves)) return [];
     const solves = s.solves.flatMap((y) => { const c = cleanSolve(y); if (!c) skipped++; return c ? [c] : []; }), own = cleanSettings(s.set, SCOPED) as SessionSettings;
-    return [{ id: text(s.id, 40) || 's' + hash(JSON.stringify(s)), name: text(s.name, 60) || 'Sessão', event: known(s.event) ? s.event : null, hint: text(s.event, 20), solves,
+    return [{ id: text(s.id, 40) || 's' + hash(JSON.stringify(s)), name: text(s.name, 60) || tl`Sessão`, event: known(s.event) ? s.event : null, hint: text(s.event, 20), solves,
       extra: { ...(METHOD(s.method) ? { method: s.method as Session['method'] } : {}), ...(CLOCK(s.clock) ? { clock: s.clock as Session['clock'] } : {}), ...(Object.keys(own).length ? { set: own } : {}) } }];
   });
   return { from: 'AgonTimer', sessions, set: cleanSettings(d.set), skipped };
@@ -101,18 +103,18 @@ function readCubeDesk(d: Obj): ImportFile {
 /** Reconhece o arquivo pelo conteúdo. Lança um erro com a mensagem para a pessoa. */
 /** Arquivo de sincronização. Um arquivo que esta versão não entende por inteiro é recusado: gravar por cima apagaria o que ela ignorou. */
 export function readSync(raw: string): SyncDoc {
-  const d = obj(parsed(raw)); if (!d || d.kind !== 'sync' || !Array.isArray(d.sessions)) throw new Error('O arquivo de sincronização do Drive está ilegível. Nada foi alterado.');
+  const d = obj(parsed(raw)); if (!d || d.kind !== 'sync' || !Array.isArray(d.sessions)) throw new Error(tl`O arquivo de sincronização do Drive está ilegível. Nada foi alterado.`);
   const f = readCubing(d), times = Object.entries(obj(d.gone) ?? {}).filter((x): x is [string, number] => num(x[1]));
-  if (d.format !== 1 || f.sessions.some((s) => !s.event)) throw new Error('O arquivo do Drive é de uma versão mais nova do AgonTimer. Atualize a página neste aparelho.');
+  if (d.format !== 1 || f.sessions.some((s) => !s.event)) throw new Error(tl`O arquivo do Drive é de uma versão mais nova do AgonTimer. Atualize a página neste aparelho.`);
   const ms = new Map((d.sessions as unknown[]).map((x) => [obj(x)?.id, obj(x)?.m]));
   return { sessions: f.sessions.map((s) => { const m = ms.get(s.id); return { ...s.extra, id: s.id, name: s.name, event: s.event!, solves: s.solves, ...(num(m) ? { m } : {}) }; }), gone: Object.fromEntries(times), del: Array.isArray(d.del) ? d.del.filter((x): x is string => typeof x === 'string') : [] };
 }
 export function readImport(raw: string): ImportFile {
   const d = obj(parsed(raw.replace(/^\ufeff/, '')));
-  if (!d) throw new Error('O arquivo não é um backup válido: o conteúdo não pôde ser lido.');
+  if (!d) throw new Error(tl`O arquivo não é um backup válido: o conteúdo não pôde ser lido.`);
   const f = Array.isArray(d.sessions) && Array.isArray(d.solves) ? readCubeDesk(d) : Array.isArray(d.sessions) ? readCubing(d) : Object.keys(d).some((k) => /^session\d+$/.test(k)) ? readCsTimer(d) : null;
-  if (!f) throw new Error('Formato não reconhecido. Use um backup do AgonTimer, do csTimer, do UkraTimer ou do CubeDesk.');
-  if (!f.sessions.length) throw new Error('O arquivo não tem nenhuma sessão com solves.');
+  if (!f) throw new Error(tl`Formato não reconhecido. Use um backup do AgonTimer, do csTimer, do UkraTimer ou do CubeDesk.`);
+  if (!f.sessions.length) throw new Error(tl`O arquivo não tem nenhuma sessão com solves.`);
   return f;
 }
 /**
@@ -122,11 +124,25 @@ export function readImport(raw: string): ImportFile {
 export function mergeImport(d: Data, incoming: (Incoming & { event: string })[], newId: () => string, now = Date.now()): { data: Data; sessions: number; solves: number } {
   const have = new Set(d.sessions.flatMap((s) => s.solves.map((x) => x.id))), sessions = d.sessions.slice(); let added = 0, created = 0;
   for (const inc of incoming) {
-    const fresh = inc.solves.filter((x) => !have.has(x.id) && !!have.add(x.id)).map((x) => (d.gone?.[x.id] ? { ...x, m: now } : x)); // já excluído aqui: importar é trazer de volta if (!fresh.length) continue;
+    const fresh = inc.solves.filter((x) => !have.has(x.id) && !!have.add(x.id)).map((x) => (d.gone?.[x.id] ? { ...x, m: now } : x)); // já excluído aqui: importar é trazer de volta
+    if (!fresh.length) continue;
     added += fresh.length;
     const i = sessions.findIndex((s) => s.id === inc.id), s = sessions[i], theirs = new Set(inc.solves.map((x) => x.id));
     if (s && s.event === inc.event && (!s.solves.length || s.solves.some((x) => theirs.has(x.id)))) { sessions[i] = { ...s, ...(s.solves.length ? {} : { name: inc.name, ...inc.extra }), solves: [...s.solves, ...fresh].sort((a, b) => a.ts - b.ts) }; continue; }
     created++; sessions.push({ ...inc.extra, id: s || d.del?.includes(inc.id) ? 's' + newId() : inc.id, name: inc.name, event: inc.event, solves: fresh });
   }
   return { data: added ? { ...d, sessions } : d, sessions: created, solves: added };
+}
+/**
+ * Troca todas as sessões pelas do arquivo. As de antes entram em `del` e os solves em `gone`, para a troca valer também nos aparelhos sincronizados;
+ * por isso as novas recebem outro id, e um solve que estava aqui e veio no arquivo conta como editado depois da exclusão.
+ */
+export function replaceImport(d: Data, incoming: (Incoming & { event: string })[], newId: () => string, now = Date.now()): { data: Data; sessions: number; solves: number } {
+  const wiped = clearSolves(d, now), gone = { ...wiped.gone }, seen = new Set<string>(), sessions: Session[] = [];
+  for (const inc of incoming) {
+    const solves = inc.solves.filter((x) => !seen.has(x.id) && !!seen.add(x.id)).map((x) => { const at = gone[x.id]; if (at == null) return x; delete gone[x.id]; return { ...x, m: Math.max(now, at + 1) }; });
+    if (solves.length) sessions.push({ ...inc.extra, id: 's' + newId(), name: inc.name, event: inc.event, solves });
+  }
+  if (!sessions.length) return { data: d, sessions: 0, solves: 0 };
+  return { data: { ...d, gone, del: [...(d.del ?? []), ...d.sessions.map((s) => s.id)], sessions, cur: sessions[0].id }, sessions: sessions.length, solves: seen.size };
 }

@@ -1,3 +1,4 @@
+import { tl } from './i18n';
 import type { Solve } from '../types';
 import { INF, fmt, fmtAvg, fmtSolve, val } from './format';
 import { AVG_DEFS, type AvgDef, type Value } from './stats';
@@ -44,7 +45,7 @@ const fmNum = (v: number | null) => (v == null ? '–' : v === INF ? 'DNF' : Num
 const fmValue: Value = (s) => (s.pen === 'DNF' || s.fm == null ? INF : s.fm);
 const FM: Metric = {
   kind: 'fm', value: fmValue, solve: (s) => (s.pen === 'DNF' ? 'DNF' : s.fm == null ? '–' : String(s.fm)), single: fmNum, avg: fmNum,
-  defs: [{ n: 3, label: 'Mo3', mean: true }, ...AVG_DEFS.slice(0, 2)], chart: (s) => { const v = fmValue(s); return v === INF ? null : v; }, unit: 'mov.',
+  defs: [{ n: 3, label: 'Mo3', mean: true }, ...AVG_DEFS.slice(0, 2)], chart: (s) => { const v = fmValue(s); return v === INF ? null : v; }, unit: tl`mov.`,
 };
 const MBF: Metric = {
   kind: 'mbf', value: mbfValue, solve: (s) => (mbfValue(s) === INF ? 'DNF' : mbfText(s.mb![0], s.mb![1], s.t)),

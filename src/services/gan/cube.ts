@@ -1,3 +1,4 @@
+import { tl } from '../../lib/i18n';
 import { connectGanCube, type GanCubeConnection } from 'gan-web-bluetooth';
 import type { Subscription } from 'rxjs';
 import type { CubeEvent } from './normalize';
@@ -12,7 +13,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
  * que o próprio cubo informa (mac.ts), e cada leitura possível só é aceita se o cubo responder com um estado válido.
  */
 export async function connectCube(onEvent: (e: CubeEvent) => void, verifyMs = 3000): Promise<CubeLink> {
-  if (!navigator.bluetooth) throw new Error('Web Bluetooth indisponível. Use Chrome ou Edge em localhost ou HTTPS.');
+  if (!navigator.bluetooth) throw new Error(tl`Web Bluetooth indisponível. Use Chrome ou Edge em localhost ou HTTPS.`);
   const bt = navigator.bluetooth as Bluetooth & { requestDevice: (o?: RequestDeviceOptions) => Promise<BluetoothDevice> };
   const own = Object.prototype.hasOwnProperty.call(bt, 'requestDevice'), original = bt.requestDevice;
   let chosen: BluetoothDevice | null = null;
@@ -103,8 +104,8 @@ export class CubeMacError extends Error { constructor(message: string, readonly 
 function macError(detail: string, flag = advertisementsEnabled()): CubeMacError {
   if (detail) console.info('[AgonTimer] MAC do cubo:', detail);
   return flag
-    ? new CubeMacError('Não foi possível ler o endereço do cubo. Gire uma face para acordar o cubo, deixe-o perto do aparelho e tente de novo.', false)
-    : new CubeMacError('Para conectar o Smart Cube, ative um recurso do navegador (só uma vez).', true);
+    ? new CubeMacError(tl`Não foi possível ler o endereço do cubo. Gire uma face para acordar o cubo, deixe-o perto do aparelho e tente de novo.`, false)
+    : new CubeMacError(tl`Para conectar o Smart Cube, ative um recurso do navegador (só uma vez).`, true);
 }
 /** Troca a mensagem em inglês da biblioteca, quando nenhum caminho deu o MAC, por uma explicação. Os demais erros passam como vieram. */
 export function cubeConnectError(e: unknown, systemId: Uint8Array | null = null, detail = '', flag = advertisementsEnabled()): Error {

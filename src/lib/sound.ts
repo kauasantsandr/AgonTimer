@@ -1,3 +1,4 @@
+import { LOCALE } from './i18n';
 /** Sons curtos gerados na hora (sem arquivos) e avisos falados da inspeção. Sem permissão ou suporte, ficam em silêncio. */
 let ctx: AudioContext | null = null;
 function tone(freq: number, at: number, ms: number, gain = 0.15) {
@@ -13,4 +14,4 @@ export const sound = {
   record: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 110, i === 3 ? 320 : 120)),
   alert: (n: 1 | 2) => { for (let i = 0; i < n; i++) tone(988, i * 160, 100, 0.2); },
 };
-export function speak(text: string) { try { const u = new SpeechSynthesisUtterance(text); u.lang = 'pt-BR'; u.rate = 1.15; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch { /* sem voz */ } }
+export function speak(text: string) { try { const u = new SpeechSynthesisUtterance(text); u.lang = LOCALE; u.rate = 1.15; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch { /* sem voz */ } }

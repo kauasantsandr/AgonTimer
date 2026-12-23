@@ -108,6 +108,14 @@ Código: `src/services/qiyi`. `connectTimer` (`src/services/gan/timer.ts`) abre 
 - Um tempo guardado no timer antes da conexão é confirmado, mas não gravado.
 - A inspeção do próprio timer é ignorada: vale a do app.
 
+## Teclas que iniciam e param
+
+Código: `startsWith` e `stopsWith` em `src/timer/keymap.ts`. `Settings.startKey` (padrão: espaço) e `Settings.stopKey` (padrão: qualquer tecla) aceitam `space` ou `any`; valem só para o teclado e para todas as sessões.
+
+- `Esc` nunca inicia nem para. Com o tempo correndo no Cronômetro, não faz nada.
+- Com "qualquer tecla" para iniciar, os atalhos de uma tecla ficam desligados; os fixos com Ctrl e Alt continuam.
+- O mouse é ignorado: só toque e caneta usam a área do timer.
+
 ## Gestos (celular)
 
 Código: `src/timer/swipe.ts` (ações e direção) e `src/timer/useSwipe.ts`. Só no toque e com o timer parado.

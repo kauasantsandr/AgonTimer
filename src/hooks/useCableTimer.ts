@@ -1,3 +1,4 @@
+import { tl } from '../lib/i18n';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { openCable, type CableInput, type CableLink } from '../services/cable/connect';
 import { CABLE_INITIAL, loseCable, reduceCable, type CableView } from '../services/cable/cableState';
@@ -19,7 +20,7 @@ export function useCableTimer(onEvent: (e: { phase: GanPhase; ms?: number; at?: 
       const l = await openCable(id ?? saved(), {
         packet: (p) => {
           if (mine !== turn.current) return; const now = performance.now(), was = V.current, r = reduceCable(was, p); last.current = now; V.current = r.view; setSignal(true);
-          if (r.missed) setWarning('O timer foi zerado antes de o tempo final chegar ao app. Esta solve não foi gravada.');
+          if (r.missed) setWarning(tl`O timer foi zerado antes de o tempo final chegar ao app. Esta solve não foi gravada.`);
           if (r.save != null) { setWarning(undefined); show('stopped', r.save); cb.current({ phase: 'stopped', ms: r.save }); }
           else if (r.view.phase !== was.phase) { const at = now - p.ms; show(r.view.phase, r.view.phase === 'stopped' ? p.ms : null, at); cb.current(r.view.phase === 'running' ? { phase: 'running', at } : { phase: r.view.phase }); }
         },
@@ -36,6 +37,6 @@ export function useCableTimer(onEvent: (e: { phase: GanPhase; ms?: number; at?: 
     return () => clearInterval(t);
   }, [status]);
   useEffect(() => () => { turn.current++; link.current?.close(); }, []);
-  const noSignal = status !== 'connected' || signal ? undefined : heard ? 'Chega som por esta entrada, mas não é o sinal do timer. Escolha outra em Dispositivos, ou confira se o timer está ligado.' : 'Nenhum sinal do timer. Ligue o timer e confira o cabo e a entrada escolhida em Dispositivos.';
-  return { wired: true as const, name: 'Timer com cabo', status, reading: signal, invalid: 0, warning: warning ?? noSignal, view, error, lost, connect: () => void connect(), disconnect: () => { drop(); setLost(false); }, inputs, input, pick: (id: string) => void connect(id) };
+  const noSignal = status !== 'connected' || signal ? undefined : heard ? tl`Chega som por esta entrada, mas não é o sinal do timer. Escolha outra em Dispositivos, ou confira se o timer está ligado.` : tl`Nenhum sinal do timer. Ligue o timer e confira o cabo e a entrada escolhida em Dispositivos.`;
+  return { wired: true as const, name: tl`Timer com cabo`, status, reading: signal, invalid: 0, warning: warning ?? noSignal, view, error, lost, connect: () => void connect(), disconnect: () => { drop(); setLost(false); }, inputs, input, pick: (id: string) => void connect(id) };
 }

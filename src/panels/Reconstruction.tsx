@@ -1,3 +1,4 @@
+import { tl } from '../lib/i18n';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Solve } from '../types';
 import type { TimedMove } from '../cube/training';
@@ -8,7 +9,7 @@ import { pausedMs, pauses, startOf, tpsSeries } from '../lib/smartStats';
 import { CubeView } from '../cube/CubeView';
 import { fmt, fmtSolve } from '../lib/format';
 import { GifMaker } from './GifMaker';
-export const COLOR: Record<string, string> = { U: 'branca', D: 'amarela', F: 'verde', B: 'azul', R: 'vermelha', L: 'laranja' };
+export const COLOR: Record<string, string> = { U: tl`branca`, D: tl`amarela`, F: tl`verde`, B: tl`azul`, R: tl`vermelha`, L: tl`laranja` };
 /** As mesmas cores das fases no CSS (.rb-*). */
 const TINT: Record<string, string> = { cross: '#7c8cff', p1: '#3ddc97', p2: '#2fbf82', p3: '#24a36e', p4: '#1a875a', oll: '#ffc857', pll: '#ff6b6b' };
 const SPEEDS = [0.25, 0.5, 1, 2];
@@ -21,29 +22,29 @@ export function Reconstruction({ solve, moves }: { solve: Solve; moves: TimedMov
   /** O replay e o GIF mostram o cubo como ele foi segurado: a cruz embaixo, e os giros com o nome visto dali. */
   const held = useMemo(() => { const hold = a?.hold ?? '', name = renamer(hold); return { states: states.map((s) => run(s, hold)), names: moves.map((m) => name(m.m)) }; }, [states, moves, a]);
   const best = useMemo(() => (a ? bestCross(start, a.cross)[0] : undefined), [start, a]);
-  if (!a) return <p className="status">Os giros deste solve não puderam ser analisados.</p>;
+  if (!a) return <p className="status">{tl`Os giros deste solve não puderam ser analisados.`}</p>;
   const total = moves.at(-1)?.t ?? 0, secs = solve.t / 1000, text = textOf(a);
   return (<section className="recon">
     <dl className="facts">
-      <div><dt>Cruz</dt><dd>{COLOR[a.cross]}</dd></div>
-      <div><dt>Giros</dt><dd>{a.moves}</dd></div>
+      <div><dt>{tl`Cruz`}</dt><dd>{COLOR[a.cross]}</dd></div>
+      <div><dt>{tl`Giros`}</dt><dd>{a.moves}</dd></div>
       <div><dt>TPS</dt><dd>{secs > 0 ? (a.moves / secs).toFixed(2) : '–'}</dd></div>
       <div><dt>OLL · PLL</dt><dd>{caseName(a.stages.find((s) => s.key === 'oll')?.case)} · {caseName(a.stages.find((s) => s.key === 'pll')?.case)}</dd></div>
     </dl>
-    {total > 0 && <div className="recon-bar" aria-label="Linha do tempo das fases">{a.stages.map((s) => <span key={s.key} className={'rb-' + s.key} style={{ flexGrow: s.to - s.from }} title={`${STAGE_LABEL[s.key]}: ${sec(s.to - s.from)} s (reconhecimento ${sec(s.recog)} s)`}>
+    {total > 0 && <div className="recon-bar" aria-label={tl`Linha do tempo das fases`}>{a.stages.map((s) => <span key={s.key} className={'rb-' + s.key} style={{ flexGrow: s.to - s.from }} title={tl`${STAGE_LABEL[s.key]}: ${sec(s.to - s.from)} s (reconhecimento ${sec(s.recog)} s)`}>
       {s.recog > 0 && <i style={{ width: `${(s.recog / Math.max(1, s.to - s.from)) * 100}%` }} />}</span>)}</div>}
     <table className="recon-t">
-      <thead><tr><th>Fase</th><th>Caso</th><th>Giros</th><th>Tempo</th><th>Reconh.</th><th>Execução</th><th>TPS</th></tr></thead>
+      <thead><tr><th>{tl`Fase`}</th><th>{tl`Caso`}</th><th>{tl`Giros`}</th><th>{tl`Tempo`}</th><th>{tl`Reconh.`}</th><th>{tl`Execução`}</th><th>TPS</th></tr></thead>
       <tbody>{a.stages.map((s) => <tr key={s.key}>
         <td><span className={'dot rb-' + s.key} />{STAGE_LABEL[s.key]}</td><td>{s.key === 'oll' || s.key === 'pll' ? caseName(s.case) : s.tech?.map((t) => <abbr key={t} title={TECH_ABOUT[t]}>{TECH_LABEL[t]}</abbr>)}</td>
         <td>{s.moves.length}</td><td>{sec(s.to - s.from)}</td><td>{sec(s.recog)}</td><td>{sec(s.exec)}</td><td>{s.tps ? s.tps.toFixed(2) : '–'}</td>
       </tr>)}</tbody>
     </table>
-    {!a.complete && <p className="status">O cubo não terminou resolvido: as fases param na última concluída.</p>}
-    <details><summary>Reconstrução em texto</summary>
+    {!a.complete && <p className="status">{tl`O cubo não terminou resolvido: as fases param na última concluída.`}</p>}
+    <details><summary>{tl`Reconstrução em texto`}</summary>
       <pre className="mono wrap recon-txt">{text}</pre>
     </details>
-    {best && a.stages[0] && <p className="cross-line"><b>Cruz:</b> você fez em {a.stages[0].moves.length}, a ótima tem {best.length} {best.length === 1 ? 'giro' : 'giros'}. <span className="mono">{[best.hold, ...best.moves].filter(Boolean).join(' ') || 'já estava pronta'}</span></p>}
+    {best && a.stages[0] && <p className="cross-line"><b>{tl`Cruz:`}</b> {tl`você fez em ${a.stages[0].moves.length}, a ótima tem ${best.length} ${best.length === 1 ? tl`giro` : tl`giros`}.`} <span className="mono">{[best.hold, ...best.moves].filter(Boolean).join(' ') || tl`já estava pronta`}</span></p>}
     <Flow a={a} moves={moves} />
     <Replay states={held.states} moves={moves} names={held.names} stages={a.stages} />
     {total > 0 && <GifMaker name={`agontimer-${fmtSolve(solve).replace(/[:+]/g, '-')}`} job={{ ...held, times: moves.map((m) => m.t), result: fmtSolve(solve), stages: a.stages.map((s) => ({ label: STAGE_LABEL[s.key] + (s.case && s.case !== 'skip' ? ` ${s.case}` : s.tech ? ` · ${TECH_LABEL[s.tech[0]]}` : ''), to: s.to, color: TINT[s.key] })) }} />}
@@ -54,15 +55,15 @@ function Flow({ a, moves }: { a: Analysis; moves: TimedMove[] }) {
   const pts = useMemo(() => tpsSeries(moves), [moves]), stops = useMemo(() => pauses(moves, a), [moves, a]), end = moves.at(-1)?.t ?? 0;
   if (end < 1500 || pts.length < 2) return null;
   const top = Math.max(1, ...pts.map((p) => p.tps)), X = (t: number) => (t / end) * 600, Y = (v: number) => 92 - (v / top) * 84, worst = [...stops].sort((x, y) => y.ms - x.ms).slice(0, 3);
-  return (<figure className="flow"><figcaption>Ritmo: giros por segundo <span className="k">pico de {top.toFixed(1)}</span></figcaption>
-    <svg viewBox="0 0 600 96" preserveAspectRatio="none" role="img" aria-label="Giros por segundo ao longo da solve">{stops.map((p) => <rect key={p.i} x={X(p.from)} width={X(p.ms)} y="0" height="96" className="stop" />)}<path d={'M' + pts.map((p) => `${X(p.t).toFixed(1)},${Y(p.tps).toFixed(1)}`).join('L')} className="ln c1" vectorEffect="non-scaling-stroke" /></svg>
-    <p className="k">{stops.length ? `${stops.length} ${stops.length === 1 ? 'pausa' : 'pausas'} de 0,4 s ou mais, somando ${sec(pausedMs(stops))} s (${Math.round((pausedMs(stops) / end) * 100)}% da solve). Maiores: ${worst.map((p) => `${sec(p.ms)} s em ${STAGE_LABEL[p.stage]}`).join(', ')}.` : 'Nenhuma pausa de 0,4 s ou mais.'}</p></figure>);
+  return (<figure className="flow"><figcaption>{tl`Ritmo: giros por segundo`} <span className="k">{tl`pico de ${top.toFixed(1)}`}</span></figcaption>
+    <svg viewBox="0 0 600 96" preserveAspectRatio="none" role="img" aria-label={tl`Giros por segundo ao longo da solve`}>{stops.map((p) => <rect key={p.i} x={X(p.from)} width={X(p.ms)} y="0" height="96" className="stop" />)}<path d={'M' + pts.map((p) => `${X(p.t).toFixed(1)},${Y(p.tps).toFixed(1)}`).join('L')} className="ln c1" vectorEffect="non-scaling-stroke" /></svg>
+    <p className="k">{stops.length ? tl`${stops.length} ${stops.length === 1 ? tl`pausa` : tl`pausas`} de 0,4 s ou mais, somando ${sec(pausedMs(stops))} s (${Math.round((pausedMs(stops) / end) * 100)}% da solve). Maiores: ${worst.map((p) => tl`${sec(p.ms)} s em ${STAGE_LABEL[p.stage]}`).join(', ')}.` : tl`Nenhuma pausa de 0,4 s ou mais.`}</p></figure>);
 }
 type Analysis = NonNullable<ReturnType<typeof analyze>>;
-const textOf = (a: Analysis) => [a.hold && `${a.hold} // cruz ${COLOR[a.cross]} embaixo`, ...a.stages.map((s) => `${s.moves.join(' ')} // ${STAGE_LABEL[s.key]}${s.case && s.case !== 'skip' ? ` (${s.case})` : s.case === 'skip' ? ' (pulou)' : s.tech ? ` (${s.tech.map((t) => (t[0] === 'x' ? TECH_LABEL[t] : TECH_LABEL[t].toLowerCase())).join(', ')})` : ''}`)].filter(Boolean).join('\n');
+const textOf = (a: Analysis) => [a.hold && tl`${a.hold} // cruz ${COLOR[a.cross]} embaixo`, ...a.stages.map((s) => `${s.moves.join(' ')} // ${STAGE_LABEL[s.key]}${s.case && s.case !== 'skip' ? ` (${s.case})` : s.case === 'skip' ? tl` (pulou)` : s.tech ? ` (${s.tech.map((t) => (t[0] === 'x' ? TECH_LABEL[t] : TECH_LABEL[t].toLowerCase())).join(', ')})` : ''}`)].filter(Boolean).join('\n');
 /** Reconstrução em texto, uma fase por linha; null se os giros não puderem ser analisados. */
 export function reconText(solve: Solve, moves: TimedMove[]): string | null { const a = analyze(startOf(solve, moves), moves); return a ? textOf(a) : null; }
-export const caseName = (c?: string | null) => (c === 'skip' ? 'pulou' : c ? c : c === null ? '?' : '–');
+export const caseName = (c?: string | null) => (c === 'skip' ? tl`pulou` : c ? c : c === null ? '?' : '–');
 /** Replay no tempo real dos giros, com velocidade ajustável. Só troca o estado a cada giro. */
 function Replay({ states, moves, names, stages }: { states: string[]; moves: TimedMove[]; names: string[]; stages: Analysis['stages'] }) {
   const [i, setI] = useState(0), [play, setPlay] = useState(false), [speed, setSpeed] = useState(1);
@@ -84,16 +85,16 @@ function Replay({ states, moves, names, stages }: { states: string[]; moves: Tim
   const at = i ? moves[i - 1].t : 0;
   const jump = (from: number) => { setPlay(false); setI(from ? moves.findIndex((m) => m.t > from) : 0); };
   return (<div className="replay">
-    <div className="row center tight" role="group" aria-label="Ir para a fase">{stages.map((s) => <button key={s.key} className="tag" disabled={s.to === s.from} onClick={() => jump(s.from)}><span className={'dot rb-' + s.key} />{STAGE_LABEL[s.key]}</button>)}</div>
+    <div className="row center tight" role="group" aria-label={tl`Ir para a fase`}>{stages.map((s) => <button key={s.key} className="tag" disabled={s.to === s.from} onClick={() => jump(s.from)}><span className={'dot rb-' + s.key} />{STAGE_LABEL[s.key]}</button>)}</div>
     <CubeView facelets={states[i]} height={240} zoom={false} />
     <div className="row center">
-      <button className="btn" onClick={() => { setPlay(false); setI(0); }} aria-label="Início">⏮</button>
-      <button className="btn" onClick={() => { setPlay(false); setI((x) => Math.max(0, x - 1)); }} aria-label="Giro anterior">◀</button>
-      <button className="btn" onClick={() => { if (i >= moves.length) setI(0); setPlay((p) => !p); }}>{play ? 'Pausar' : 'Reproduzir'}</button>
-      <button className="btn" onClick={() => { setPlay(false); setI((x) => Math.min(moves.length, x + 1)); }} aria-label="Próximo giro">▶</button>
-      <div className="seg" role="group" aria-label="Velocidade">{SPEEDS.map((v) => <button key={v} className={speed === v ? 'on' : ''} aria-pressed={speed === v} onClick={() => setSpeed(v)}>{v}x</button>)}</div>
+      <button className="btn" onClick={() => { setPlay(false); setI(0); }} aria-label={tl`Início`}>⏮</button>
+      <button className="btn" onClick={() => { setPlay(false); setI((x) => Math.max(0, x - 1)); }} aria-label={tl`Giro anterior`}>◀</button>
+      <button className="btn" onClick={() => { if (i >= moves.length) setI(0); setPlay((p) => !p); }}>{play ? tl`Pausar` : tl`Reproduzir`}</button>
+      <button className="btn" onClick={() => { setPlay(false); setI((x) => Math.min(moves.length, x + 1)); }} aria-label={tl`Próximo giro`}>▶</button>
+      <div className="seg" role="group" aria-label={tl`Velocidade`}>{SPEEDS.map((v) => <button key={v} className={speed === v ? 'on' : ''} aria-pressed={speed === v} onClick={() => setSpeed(v)}>{v}x</button>)}</div>
     </div>
-    <input type="range" className="full" min={0} max={moves.length} value={i} aria-label="Posição no replay" onChange={(e) => { setPlay(false); setI(+e.target.value); }} />
+    <input type="range" className="full" min={0} max={moves.length} value={i} aria-label={tl`Posição no replay`} onChange={(e) => { setPlay(false); setI(+e.target.value); }} />
     <div className="status mono">{i ? `${i}/${moves.length} · ${names[i - 1]} · ${fmt(at)}` : `0/${moves.length}`}</div>
   </div>);
 }

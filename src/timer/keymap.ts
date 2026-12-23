@@ -1,8 +1,17 @@
-/** Atalhos de uma tecla no Timer, configuráveis em Ajustes. Espaço (preparar e iniciar) e Esc (cancelar) são fixos. */
+import { tl } from '../lib/i18n';
+/** Quais teclas iniciam e param o tempo: só o espaço, ou qualquer uma menos Esc. */
+export type KeyMode = 'space' | 'any';
+export const START_KEY: KeyMode = 'space', STOP_KEY: KeyMode = 'any';
+const NEVER = /^(escape|f\d+|audio.*|media.*|launch.*|browser.*|unidentified|process)$/, NOT_START = /^(tab|shift|control|alt|altgraph|meta|os|capslock|numlock|scrolllock|contextmenu|printscreen|pause)$/;
+type Key = Pick<KeyboardEvent, 'key' | 'code'>;
+/** Teclas de navegação e modificadoras não iniciam: elas são usadas para outras coisas com o timer parado. */
+export const startsWith = (e: Key, mode: KeyMode = START_KEY) => e.code === 'Space' || (mode === 'any' && !NEVER.test(e.key.toLowerCase()) && !NOT_START.test(e.key.toLowerCase()));
+export const stopsWith = (e: Key, mode: KeyMode = STOP_KEY) => e.code === 'Space' || (mode === 'any' && !NEVER.test(e.key.toLowerCase()));
+/** Atalhos de uma tecla no Timer, configuráveis em Ajustes. Esc (cancelar) é fixo. Quando qualquer tecla inicia, eles ficam desligados. */
 export type KeyAction = 'next' | 'prev' | 'plus2' | 'dnf' | 'remove';
 export const KEY_ACTIONS: { id: KeyAction; label: string }[] = [
-  { id: 'next', label: 'Próximo scramble' }, { id: 'prev', label: 'Scramble anterior' }, { id: 'plus2', label: '+2 no último solve' },
-  { id: 'dnf', label: 'DNF no último solve' }, { id: 'remove', label: 'Excluir o último solve' }];
+  { id: 'next', label: tl`Próximo scramble` }, { id: 'prev', label: tl`Scramble anterior` }, { id: 'plus2', label: tl`+2 no último solve` },
+  { id: 'dnf', label: tl`DNF no último solve` }, { id: 'remove', label: tl`Excluir o último solve` }];
 export const DEFAULT_KEYS: Record<KeyAction, string> = { next: 'n', prev: 'b', plus2: 'p', dnf: 'd', remove: 'delete' };
 /** Teclas que não podem virar atalho: são do timer, da navegação ou de botões. */
 const RESERVED = new Set([' ', 'escape', 'tab', 'enter', 'shift', 'control', 'alt', 'meta', 'capslock', 'dead', 'unidentified', 'process']);

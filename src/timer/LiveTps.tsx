@@ -1,3 +1,4 @@
+import { tl } from '../lib/i18n';
 import { useEffect, useRef } from 'react';
 import type { Attempt } from '../hooks/useAttempt';
 /** Giros e TPS da solve em andamento. Como o mostrador do timer: desenhado direto no DOM a cada quadro, sem estado React. */
@@ -13,5 +14,5 @@ export function LiveTps({ at, className }: { at: Attempt; className: string }) {
     };
     raf = requestAnimationFrame(draw); return () => cancelAnimationFrame(raf);
   }, []);
-  return <dl className={className}><div><dt>TPS</dt><dd ref={tpsEl}>0.00</dd></div><div><dt>Giros</dt><dd ref={movesEl}>0</dd></div></dl>;
+  return <dl className={className}><div><dt>TPS</dt><dd ref={tpsEl}>0.00</dd></div><div><dt>{tl`Giros`}</dt><dd ref={movesEl}>0</dd></div></dl>;
 }
