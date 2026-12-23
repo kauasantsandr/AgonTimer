@@ -4,11 +4,12 @@ import type { Penalty, Session, SessionSettings, Settings, Solve, Source } from 
 import type { Data } from '../store/persistence';
 import { EVENTS } from '../services/scrambles';
 import { SCOPED } from './scope';
+import { relayOf, sameEvent } from './relay';
 import { TAG_MAX } from './filter';
 import type { SyncDoc } from './sync';
 import { clearSolves } from '../store/wipe';
 /** Uma sessão lida de um arquivo. `event` null: a modalidade não foi reconhecida (`hint` diz o que o arquivo traz) e a pessoa escolhe. */
-export interface Incoming { id: string; name: string; event: string | null; hint?: string; solves: Solve[]; extra?: Pick<Session, 'method' | 'clock' | 'set'> }
+export interface Incoming { id: string; name: string; event: string | null; hint?: string; solves: Solve[]; extra?: Pick<Session, 'method' | 'clock' | 'set' | 'relay'> }
 export interface ImportFile { from: 'AgonTimer' | 'csTimer' | 'CubeDesk' | 'UkraTimer'; sessions: Incoming[]; /** só no backup do AgonTimer */ set?: Partial<Settings>; /** solves ilegíveis, deixados de fora */ skipped: number }
 
 export const backupText = (d: Data, now = Date.now()) => JSON.stringify({ app: 'cubing', format: 1, date: new Date(now).toISOString(), sessions: d.sessions, set: d.set });
@@ -29,7 +30,7 @@ export function hash(s: string): string { let a = 0x811c9dc5, b = 0x1000193; for
 function cleanSolve(x: unknown): Solve | null {
   const o = obj(x); if (!o || !num(o.t) || typeof o.id !== 'string' || !o.id) return null;
   const mb = Array.isArray(o.mb) && o.mb.length === 2 && o.mb.every(int) ? (o.mb as [number, number]) : null, tags = Array.isArray(o.tags) ? o.tags.filter((t): t is string => typeof t === 'string' && !!t).slice(0, 8).map((t) => t.slice(0, TAG_MAX)) : [];
-  return { id: o.id.slice(0, 40), t: o.t, pen: oneOf<unknown>(2, 'DNF')(o.pen) ? (o.pen as Penalty) : 0, scr: text(o.scr, 4000), c: text(o.c, 300), ts: when(o.ts),
+  return { id: o.id.slice(0, 40), t: o.t, pen: oneOf<unknown>(2, 'DNF')(o.pen) ? (o.pen as Penalty) : 0, scr: text(o.scr, 20000), c: text(o.c, 300), ts: when(o.ts),
     ...(oneOf<unknown>('timer', 'manual', 'gan-timer', 'smart-cube', 'cable-timer')(o.src) ? { src: o.src as Source } : {}), ...(typeof o.mv === 'string' ? { mv: o.mv.slice(0, 40000) } : {}),
     ...(typeof o.f0 === 'string' && /^[URFDLB]{54}$/.test(o.f0) ? { f0: o.f0 } : {}), ...(int(o.fm) ? { fm: o.fm } : {}), ...(typeof o.sol === 'string' ? { sol: o.sol.slice(0, 2000) } : {}), ...(mb ? { mb } : {}), ...(tags.length ? { tags } : {}), ...(num(o.m) ? { m: o.m } : {}) };
 }
@@ -40,7 +41,7 @@ const METHOD = oneOf<unknown>('keys', 'type', 'gan', 'p2', 'cube'), CLOCK = oneO
 const VALID: Partial<Record<keyof Settings, (x: unknown) => boolean>> = {
   theme: oneOf<unknown>('dark', 'light'), hold: between(0, 1500), name: (x) => typeof x === 'string' && x.length <= 40, entry: METHOD, clock: CLOCK, inspOn: bool, inspS: between(3, 60), inspAlert: oneOf<unknown>('off', 'voice', 'beep'),
   upd: oneOf<unknown>('cs', 'ds', 's', 'off'), hide: flags, sounds: bool, pb: bool, focus: bool, left: bool, right: bool, contrast: bool, draw3d: bool, accent: (x) => typeof x === 'string', keys: strings, swipes: strings, count: (x) => oneOf<unknown>('day', 'week', 'month', 'custom')(obj(x)?.by) && [obj(x)!.from, obj(x)!.to].every((v) => v === undefined || v === '' || (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v))), startKey: oneOf<unknown>('space', 'any'), stopKey: oneOf<unknown>('space', 'any'),
-  look: (x) => !!obj(x), cubeStage: bool, cubeFocus: bool, cubeHold: bool, widgets: Array.isArray, avgs: (x) => Array.isArray(x) && x.every(int), cross: (x) => typeof x === 'string' && /^([URFDLB]|any)$/.test(x), drill: (x) => !!obj(x) && Object.values(obj(x)!).every((y) => Array.isArray(y) && y.length === 4 && y.every(num)), goals: (x) => !!obj(x) && Object.values(obj(x)!).every((g) => int(obj(g)?.n) && num(obj(g)?.target)),
+  look: (x) => !!obj(x), cubeStage: bool, cubeFocus: bool, cubeHold: bool, widgets: Array.isArray, avgs: (x) => Array.isArray(x) && x.every(int), foot: (x) => Array.isArray(x) && x.every((v) => typeof v === 'string'), cross: (x) => typeof x === 'string' && /^([URFDLB]|any)$/.test(x), drill: (x) => !!obj(x) && Object.values(obj(x)!).every((y) => Array.isArray(y) && y.length === 4 && y.every(num)), goals: (x) => !!obj(x) && Object.values(obj(x)!).every((g) => int(obj(g)?.n) && num(obj(g)?.target)),
   cube: (x) => !!obj(x) && (obj(x)!.model === undefined || oneOf<unknown>('black', 'white', 'stickerless', 'clear')(obj(x)!.model)) && (obj(x)!.scheme === undefined || oneOf<unknown>('western', 'japanese')(obj(x)!.scheme)) && (obj(x)!.custom === undefined || strings(obj(x)!.custom)),
 };
 const cleanSettings = (x: unknown, only?: readonly string[]) => Object.fromEntries(Object.entries(obj(x) ?? {}).filter(([k, v]) => (!only || only.includes(k)) && VALID[k as keyof Settings]?.(v)).map(([k, v]) => [k, k === 'look' ? { ...cleanLook(v), image: undefined } : v])) as Partial<Settings>; // a imagem de fundo não vai no arquivo
@@ -51,7 +52,7 @@ function readCubing(d: Obj): ImportFile {
     const s = obj(x); if (!s || !Array.isArray(s.solves)) return [];
     const solves = s.solves.flatMap((y) => { const c = cleanSolve(y); if (!c) skipped++; return c ? [c] : []; }), own = cleanSettings(s.set, SCOPED) as SessionSettings;
     return [{ id: text(s.id, 40) || 's' + hash(JSON.stringify(s)), name: text(s.name, 60) || tl`Sessão`, event: known(s.event) ? s.event : null, hint: text(s.event, 20), solves,
-      extra: { ...(METHOD(s.method) ? { method: s.method as Session['method'] } : {}), ...(CLOCK(s.clock) ? { clock: s.clock as Session['clock'] } : {}), ...(Object.keys(own).length ? { set: own } : {}) } }];
+      extra: { ...(s.event === 'relay' ? { relay: relayOf({ event: 'relay', relay: s.relay as string }) } : {}), ...(METHOD(s.method) ? { method: s.method as Session['method'] } : {}), ...(CLOCK(s.clock) ? { clock: s.clock as Session['clock'] } : {}), ...(Object.keys(own).length ? { set: own } : {}) } }];
   });
   return { from: 'AgonTimer', sessions, set: cleanSettings(d.set), skipped };
 }
@@ -128,7 +129,7 @@ export function mergeImport(d: Data, incoming: (Incoming & { event: string })[],
     if (!fresh.length) continue;
     added += fresh.length;
     const i = sessions.findIndex((s) => s.id === inc.id), s = sessions[i], theirs = new Set(inc.solves.map((x) => x.id));
-    if (s && s.event === inc.event && (!s.solves.length || s.solves.some((x) => theirs.has(x.id)))) { sessions[i] = { ...s, ...(s.solves.length ? {} : { name: inc.name, ...inc.extra }), solves: [...s.solves, ...fresh].sort((a, b) => a.ts - b.ts) }; continue; }
+    if (s && sameEvent(s, { event: inc.event, relay: inc.extra?.relay }) && (!s.solves.length || s.solves.some((x) => theirs.has(x.id)))) { sessions[i] = { ...s, ...(s.solves.length ? {} : { name: inc.name, ...inc.extra }), solves: [...s.solves, ...fresh].sort((a, b) => a.ts - b.ts) }; continue; }
     created++; sessions.push({ ...inc.extra, id: s || d.del?.includes(inc.id) ? 's' + newId() : inc.id, name: inc.name, event: inc.event, solves: fresh });
   }
   return { data: added ? { ...d, sessions } : d, sessions: created, solves: added };

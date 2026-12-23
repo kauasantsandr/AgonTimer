@@ -5,6 +5,7 @@ import type { Penalty, Source } from '../types';
 import { kindOf } from '../lib/result';
 import type { CubeUpdate, SyncState } from './useSmartCube';
 import type { useScramble } from './useScramble';
+import type { useLegs } from './useLegs';
 import { useTraining } from './useTraining';
 import { encodeMoves } from '../lib/moves';
 import { finalState } from '../cube/judge';
@@ -14,9 +15,9 @@ import { INITIAL, step, type Core, type CoreEvent, type Flag, type Result } from
 const SRC: Record<Result['clock'], Source> = { manual: 'timer', gan: 'gan-timer', cube: 'smart-cube' };
 /** Prazo para o cubo responder ao pedido de estado após a parada. */
 const VERDICT_MS = 1500;
-export type Scr = ReturnType<typeof useScramble> & { /** scramble definido pela sala: não pode ser trocado */ locked: boolean };
-/** Por que o Smart Cube não pode iniciar agora. */
-export type Block = 'cube' | 'timer' | 'scramble' | null;
+export type Scr = ReturnType<typeof useLegs<ReturnType<typeof useScramble> & { /** scramble definido pela sala: não pode ser trocado */ locked: boolean }>>;
+/** Por que não dá para iniciar agora. `relay`: ainda há cubo do relay para embaralhar. */
+export type Block = 'cube' | 'timer' | 'scramble' | 'relay' | null;
 interface P {
   app: ReturnType<typeof useApp>; scr: Scr; trainable: boolean;
   cube: { connected: boolean; facelets: string; sync: SyncState; /** pede o estado atual ao cubo */ request(): void };
@@ -43,7 +44,7 @@ export function useAttempt(p: P) {
   const deviceReady = () => (M.current.device === 'p2' ? P_.current.cableReady : P_.current.ganReady);
   /** Calculado no instante do evento, com o estado mais recente do cubo. */
   const block = (): Block => {
-    if (!M.current.cubeMode) return M.current.device && !deviceReady() ? 'timer' : null;
+    if (!M.current.cubeMode) return M.current.device && !deviceReady() ? 'timer' : P_.current.scr.waiting ? 'relay' : null;
     const q = P_.current, m = T.current.machine.current, c = ref.current;
     if (!q.cube.connected) return 'cube';
     if (M.current.device && !deviceReady()) return 'timer';
@@ -95,7 +96,7 @@ export function useAttempt(p: P) {
   const at = () => performance.now();
   return {
     core, ref, training, scramble, frozen, lastId, method, source, device, running: core.phase === 'running',
-    /** No Smart Cube e no Smart Timer, o que impede o início agora (null: pode iniciar). */ block: cubeMode || device ? block() : null,
+    /** O que impede o início agora (null: pode iniciar). */ block: block(),
     onCube: (e: CubeUpdate) => {
       const mc = T.current.machine.current, was = mc.phase;
       T.current.onCube(e);

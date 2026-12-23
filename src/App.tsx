@@ -5,6 +5,8 @@ import { useNarrow } from './hooks/useNarrow';
 import { useWakeLock } from './hooks/useWakeLock';
 import { AppProvider, useApp } from './store/AppStore';
 import { useScramble } from './hooks/useScramble';
+import { useLegs } from './hooks/useLegs';
+import { relayOf } from './lib/relay';
 import { useSmartCube } from './hooks/useSmartCube';
 import { useSmartTimer } from './hooks/useSmartTimer';
 import { useCableTimer } from './hooks/useCableTimer';
@@ -42,11 +44,11 @@ function Shell() {
   const attempt = useRef<Attempt | null>(null);
   const cube = useSmartCube((e) => { room.forward(e); attempt.current?.onCube(e); drill.current?.(e); });
   const smart = useSmartTimer((e) => attempt.current?.onDevice('gan', e)), cable = useCableTimer((e) => attempt.current?.onDevice('p2', e));
-  const own = useScramble(a.session.event);
+  const own = useScramble(a.session.event, relayOf(a.session));
   // Durante uma rodada, o Timer usa o scramble da sala até existir um solve com ele; depois volta aos scrambles próprios.
   const battle = useMemo(() => battleRound(room.room, room.me, a.sessions), [room.room, room.me, a.sessions]);
   const inRound = !!battle && !battle.sent && !battle.solve && battle.event === a.session.event;
-  const scr: Scr = { ...own, ...(inRound ? { scramble: battle.scramble, loading: false, failed: false, fixed: null } : {}), locked: inRound };
+  const scr: Scr = useLegs(a.session.event, { ...own, ...(inRound ? { scramble: battle.scramble, loading: false, failed: false, fixed: null } : {}), locked: inRound });
   const at = useAttempt({ app: a, scr, trainable, cube: { connected: cube.status === 'connected', facelets: cube.facelets, sync: cube.sync, request: cube.resync }, ganReady: smart.status === 'connected' && smart.reading, cableReady: cable.status === 'connected' && cable.reading });
   /** O timer externo desta sessão. */ const timer = at.device === 'p2' ? cable : smart;
   attempt.current = at;

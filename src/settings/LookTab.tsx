@@ -4,7 +4,7 @@ import { useApp } from '../store/AppStore';
 import { ACCENTS, FACES, FACE_LABEL, MODELS, SCHEMES, accentVars, cubeColors, modelOf, type CubeModel } from '../lib/appearance';
 import { COLOR_LABEL, FONTS, LOOKS, RANGES, inColumn, lookNum, trayOf, type Look, type LookColor, type LookNum } from '../lib/look';
 import { bgImage } from '../lib/bgImage';
-import { useNarrow } from '../hooks/useNarrow';
+import { useNarrow, usePhone } from '../hooks/useNarrow';
 import { Check } from './parts';
 /** Cores do tema, para o seletor começar da cor em uso. */
 const BASE: Record<'dark' | 'light', Record<'bg' | 'panel' | 'text', string>> = { dark: { bg: '#0e1113', panel: '#161a1d', text: '#e8edef' }, light: { bg: '#e9edef', panel: '#fbfcfc', text: '#14191c' } };
@@ -23,7 +23,7 @@ function FontPick({ label, value, none, onChange }: { label: string; value?: str
     {other && <input aria-label={tl`${label}: nome da fonte instalada`} placeholder={tl`Nome da fonte`} maxLength={60} value={text} onChange={(e) => setText(e.target.value)} onBlur={() => onChange(text.trim() || undefined)} onKeyDown={(e) => { if (e.key === 'Enter') onChange(text.trim() || undefined); }} />}</div></div>);
 }
 export function LookTab() {
-  const { set, patchSettings: p } = useApp(), look = set.look ?? {}, save = useLookPatch(), pos = trayOf(look), col = inColumn(pos), file = useRef<HTMLInputElement>(null), [bad, setBad] = useState(false), small = useNarrow(); // na tela pequena os widgets são uma folha embaixo: posição e tamanho não têm efeito
+  const { set, patchSettings: p } = useApp(), look = set.look ?? {}, save = useLookPatch(), pos = trayOf(look), col = inColumn(pos), file = useRef<HTMLInputElement>(null), [bad, setBad] = useState(false), small = useNarrow(), phone = usePhone(); // na tela pequena a sessão é gaveta e os widgets, uma folha embaixo: posição, medidas e opacidade deles não têm efeito
   const auto = { ...BASE[set.theme], accent: accentVars(set.accent, set.theme).ac }, shown = (k: LookColor) => look.colors?.[k] ?? (k === 'time' || k === 'scr' ? look.colors?.text ?? auto.text : auto[k]);
   const color = (k: LookColor, v?: string) => { const { [k]: _, ...rest } = look.colors ?? {}; save({ colors: v ? { ...rest, [k]: v } : rest }); };
   const pick = async (f?: File) => { if (file.current) file.current.value = ''; if (!f) return; try { await bgImage.set(f); setBad(false); save({ image: true }); } catch { setBad(true); } };
@@ -42,14 +42,14 @@ export function LookTab() {
     <h3>{tl`Animações`}</h3>
     <Seg label={tl`Movimento da tela e do cubo`} value={look.motion ?? (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'off' : 'smooth')} opts={[['smooth', tl`Suaves`], ['fast', tl`Rápidas`], ['off', tl`Desligadas`]]} onChange={(motion) => save({ motion })} />
     <h3>{tl`Fontes`}</h3>
-    <FontPick label={tl`Interface`} none={tl`Padrão (Rubik)`} value={look.font} onChange={(font) => save({ font })} /><FontPick label={tl`Tempo`} none={tl`A mesma da interface`} value={look.timeFont} onChange={(timeFont) => save({ timeFont })} />
-    <h3>{tl`Posição e tamanho`}</h3>
-    <Seg label={tl`Painel da sessão`} value={look.side ?? 'left'} opts={[['left', tl`Esquerda`], ['right', tl`Direita`], ['top', tl`Em cima`], ['bottom', tl`Embaixo`]]} onChange={(side) => save({ side })} />
-    {!small && <><Seg label="Widgets" value={pos} opts={[['left', tl`Esquerda`], ['right', tl`Direita`], ['top', tl`Em cima`], ['bottom', tl`Embaixo`]]} onChange={(tray) => save({ tray })} />
-    <Seg label={tl`Alinhar widgets`} value={look.trayAt ?? (col ? 'start' : 'center')} opts={[['start', col ? tl`No topo` : tl`À esquerda`], ['center', tl`No centro`], ['end', col ? tl`No rodapé` : tl`À direita`]]} onChange={(trayAt) => save({ trayAt })} /></>}
-    <Seg label={tl`Centro do tempo`} value={look.center ?? 'screen'} opts={[['screen', tl`Na tela`], ['free', tl`Entre os painéis`]]} onChange={(center) => save({ center })} />
-    <Range label={tl`Tudo`} k="scale" unit="%" /><Range label={tl`Tempo`} k="timeSize" unit="%" /><Range label={tl`Scramble`} k="scrSize" unit="%" /><Range label={tl`Cubo no centro`} k="cubeSize" unit="%" />
-    <Range label={tl`Largura da sessão`} k="sideW" unit=" px" />{!small && (col ? <Range key="w" label={tl`Largura dos widgets`} k="trayW" unit=" px" /> : <Range key="h" label={tl`Altura dos widgets`} k="trayH" unit=" px" />)}<Range label={tl`Cantos arredondados`} k="radius" unit=" px" />
+    <FontPick label={tl`Todo o site`} none={tl`Padrão (Rubik)`} value={look.font} onChange={(font) => save({ font })} /><FontPick label={tl`Tempo`} none={tl`A mesma do site`} value={look.timeFont} onChange={(timeFont) => save({ timeFont })} />
+    <h3>{small ? tl`Tamanho` : tl`Posição e tamanho`}</h3>
+    {!small && <><Seg label={tl`Painel da sessão`} value={look.side ?? 'left'} opts={[['left', tl`Esquerda`], ['right', tl`Direita`], ['top', tl`Em cima`], ['bottom', tl`Embaixo`]]} onChange={(side) => save({ side })} />
+    <Seg label="Widgets" value={pos} opts={[['left', tl`Esquerda`], ['right', tl`Direita`], ['top', tl`Em cima`], ['bottom', tl`Embaixo`]]} onChange={(tray) => save({ tray })} />
+    <Seg label={tl`Alinhar widgets`} value={look.trayAt ?? (col ? 'start' : 'center')} opts={[['start', col ? tl`No topo` : tl`À esquerda`], ['center', tl`No centro`], ['end', col ? tl`No rodapé` : tl`À direita`]]} onChange={(trayAt) => save({ trayAt })} />
+    <Seg label={tl`Centro do tempo`} value={look.center ?? 'screen'} opts={[['screen', tl`Na tela`], ['free', tl`Entre os painéis`]]} onChange={(center) => save({ center })} /></>}
+    <Range label={tl`Tudo`} k="scale" unit="%" />{!phone && <Range label={tl`Tempo`} k="timeSize" unit="%" />}<Range label={tl`Scramble`} k="scrSize" unit="%" />{!phone && <Range label={tl`Cubo no centro`} k="cubeSize" unit="%" />}
+    {!small && <Range label={tl`Largura da sessão`} k="sideW" unit=" px" />}{!small && (col ? <Range key="w" label={tl`Largura dos widgets`} k="trayW" unit=" px" /> : <Range key="h" label={tl`Altura dos widgets`} k="trayH" unit=" px" />)}<Range label={tl`Cantos arredondados`} k="radius" unit=" px" />
     <h3>{tl`Imagem de fundo`}</h3>
     <input ref={file} type="file" accept="image/*" hidden onChange={(e) => void pick(e.target.files?.[0])} />
     <div className="row"><button className="btn" onClick={() => file.current?.click()}>{look.image ? tl`Trocar imagem` : tl`Escolher imagem`}</button>{look.image && <button className="btn" onClick={() => { void bgImage.clear().catch(() => {}); save({ image: undefined }); }}>{tl`Tirar imagem`}</button>}</div>
@@ -58,8 +58,8 @@ export function LookTab() {
     <p className="k">{tl`A imagem fica só neste aparelho: não vai no backup nem no Google Drive.`}</p>
     <h3>{tl`Opacidade dos fundos`}</h3>
     <label className="range"><span>{tl`Todos juntos`}</span><input type="range" min={0} max={100} value={mix} onChange={(e) => { const v = +e.target.value; setMix(v); clearTimeout(t.current); t.current = setTimeout(() => save({ opSide: v, opTray: v, opStage: v, opHist: v, opScr: v }), 60); }} /><output>{mix}%</output></label>
-    <Range label={tl`Painel da sessão`} k="opSide" unit="%" /><Range label={tl`Lista de solves`} k="opHist" unit="%" /><Range label={tl`Scramble e textos do timer`} k="opScr" unit="%" /><Range label="Timer" k="opStage" unit="%" /><Range label="Widgets" k="opTray" unit="%" />
-    <Range label={tl`Desfoque atrás dos painéis`} k="glass" unit=" px" />
+    {!small && <Range label={tl`Painel da sessão`} k="opSide" unit="%" />}<Range label={tl`Lista de solves`} k="opHist" unit="%" /><Range label={tl`Scramble e textos do timer`} k="opScr" unit="%" /><Range label="Timer" k="opStage" unit="%" />{!small && <Range label="Widgets" k="opTray" unit="%" />}
+    {(!small || look.image) && <Range label={tl`Desfoque atrás dos painéis`} k="glass" unit=" px" />}
     <h3>{tl`Cubo`}</h3>
     <ModelPick />
     <Check label={tl`Virar a cruz para baixo durante a solve`} note={tl`No Smart Cube sem giroscópio. Com giroscópio, o cubo na tela já segue a sua mão.`} on={set.cubeHold !== false} onChange={(cubeHold) => p({ cubeHold })} />

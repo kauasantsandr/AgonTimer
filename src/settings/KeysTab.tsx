@@ -1,5 +1,6 @@
 import { tl } from '../lib/i18n';
 import { useState } from 'react';
+import { useTouch } from '../hooks/useNarrow';
 import { useApp } from '../store/AppStore';
 import { KEY_ACTIONS, START_KEY, STOP_KEY, type KeyMode, keyLabel, keyName, keymapOf, type KeyAction } from '../timer/keymap';
 import { SWIPE_ACTIONS, SWIPE_DIRS, swipesOf, type SwipeAction } from '../timer/swipe';
@@ -18,17 +19,17 @@ function KeyEdit({ id, label, map, onSave }: { id: KeyAction; label: string; map
   return (<div><dt><button className="btn key" aria-label={tl`Atalho de ${label}: ${keyLabel(map[id])}. Clique para trocar`} onClick={() => { setWait(true); setMsg(''); }} onKeyDown={wait ? key : undefined} onBlur={() => { setWait(false); setMsg(''); }}>{wait ? tl`Aperte uma tecla…` : keyLabel(map[id])}</button></dt><dd>{label}{msg && <small className="bad-t"> · {msg}</small>}</dd></div>);
 }
 export function KeysTab() {
-  const { set, patchSettings: p } = useApp(), any = (set.startKey ?? START_KEY) === 'any';
+  const { set, patchSettings: p } = useApp(), any = (set.startKey ?? START_KEY) === 'any', touch = useTouch();
   const mode = (label: string, value: KeyMode, onChange: (v: KeyMode) => void) => <label><span>{label}</span><select value={value} onChange={(e) => onChange(e.target.value as KeyMode)}>{MODES.map(([id, l]) => <option key={id} value={id}>{l}</option>)}</select></label>;
   return (<>
-    <h3>{tl`Iniciar e parar o tempo`}</h3><p className="k">{tl`Vale para o teclado. No celular, é sempre pelo toque; o mouse não inicia nem para.`}</p>
-    <div className="swipes">{mode(tl`Iniciar com`, set.startKey ?? START_KEY, (startKey) => p({ startKey }))}{mode(tl`Parar com`, set.stopKey ?? STOP_KEY, (stopKey) => p({ stopKey }))}</div>
+    {!touch && <><h3>{tl`Iniciar e parar o tempo`}</h3><p className="k">{tl`Vale para o teclado. No celular, é sempre pelo toque; o mouse não inicia nem para.`}</p>
+    <div className="swipes">{mode(tl`Iniciar com`, set.startKey ?? START_KEY, (startKey) => p({ startKey }))}{mode(tl`Parar com`, set.stopKey ?? STOP_KEY, (stopKey) => p({ stopKey }))}</div></>}
     <h3>{tl`Gestos no celular`}</h3><p className="k">{tl`Deslize o dedo na tela do Timer, com o tempo parado. No Smart Cube, "Penalidade" vira exclusão: quem decide a penalidade é o cubo.`}</p>
     <div className="swipes">{SWIPE_DIRS.map((d) => <label key={d.id}><span>{d.label}</span><select value={swipesOf(set.swipes)[d.id]} onChange={(e) => p({ swipes: { ...swipesOf(set.swipes), [d.id]: e.target.value as SwipeAction } })}>{SWIPE_ACTIONS.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}</select></label>)}</div>
     {set.swipes && <button className="link" onClick={() => p({ swipes: undefined })}>{tl`Restaurar os gestos padrão`}</button>}
-    <h3>{tl`De uma tecla`}</h3><p className="k">{any ? tl`Desligados enquanto qualquer tecla inicia o tempo. Use os atalhos fixos abaixo.` : tl`Clique e aperte a nova tecla (Esc desiste).`}</p>
+    {!touch && <><h3>{tl`De uma tecla`}</h3><p className="k">{any ? tl`Desligados enquanto qualquer tecla inicia o tempo. Use os atalhos fixos abaixo.` : tl`Clique e aperte a nova tecla (Esc desiste).`}</p>
     <dl className="keys">{KEY_ACTIONS.map((x) => <KeyEdit key={x.id} id={x.id} label={x.label} map={keymapOf(set.keys)} onSave={(k) => p({ keys: { ...keymapOf(set.keys), [x.id]: k } })} />)}</dl>
     {set.keys && <button className="link" onClick={() => p({ keys: undefined })}>{tl`Restaurar os atalhos padrão`}</button>}
-    <h3>{tl`Fixos`}</h3><dl className="keys">{KEYS.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+    <h3>{tl`Fixos`}</h3><dl className="keys">{KEYS.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl></>}
   </>);
 }

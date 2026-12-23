@@ -16,7 +16,7 @@ export interface Look {
 export type LookColor = 'bg' | 'panel' | 'text' | 'accent' | 'time' | 'scr';
 export const COLOR_LABEL: Record<LookColor, string> = { bg: tl`Fundo`, panel: tl`Painéis`, text: tl`Texto`, accent: tl`Destaque`, time: tl`Tempo`, scr: tl`Scramble` };
 /** Só fontes com dígitos da mesma largura: com as outras, o tempo tremeria enquanto corre. */
-export const FONTS = ['Rubik', 'Barlow', 'Inter', 'Montserrat', 'Nunito', 'Outfit', 'Oxanium', 'Sora', 'Space Grotesk', 'JetBrains Mono', 'Kode Mono', 'Roboto Mono'];
+export const FONTS = ['Rubik', 'Barlow', 'Inter', 'Montserrat', 'Nunito', 'Outfit', 'Oxanium', 'Roboto', 'Sora', 'Space Grotesk', 'JetBrains Mono', 'Kode Mono', 'Roboto Mono'];
 /** Limites e padrão de cada número. */
 export const RANGES = {
   scale: [80, 140, 100], timeSize: [50, 180, 100], scrSize: [70, 180, 100], cubeSize: [60, 150, 100], sideW: [220, 420, 276], trayH: [150, 420, 240], trayW: [220, 420, 276],
@@ -52,7 +52,7 @@ const stack = (f: string) => `"${f}",${/mono/i.test(f) ? 'ui-monospace,monospace
 export function lookVars(raw: Look | undefined): Record<string, string> {
   const l = cleanLook(raw), v: Record<string, string> = {}, n = (k: LookNum) => lookNum(l, k), c = l.colors ?? {};
   const put = (k: LookNum, name: string, f: (x: number) => string) => { if (n(k) !== RANGES[k][2]) v[name] = f(n(k)); };
-  if (l.font) v['--font'] = stack(l.font); if (l.timeFont ?? l.font) v['--tfont'] = stack((l.timeFont ?? l.font)!);
+  if (l.font) v['--font'] = v['--mono'] = stack(l.font); /* o site inteiro: scramble, tabelas e gráficos usam --mono */ if (l.timeFont ?? l.font) v['--tfont'] = stack((l.timeFont ?? l.font)!);
   put('scale', '--z', (x) => String(x / 100)); put('timeSize', '--ts', (x) => String(x / 100)); put('scrSize', '--ss', (x) => String(x / 100)); put('cubeSize', '--cs', (x) => String(x / 100));
   put('sideW', '--side-w', (x) => `${x}px`); put('trayH', '--tray-h', (x) => `${x}px`); put('trayW', '--tray-w', (x) => `${x}px`); put('radius', '--r', (x) => `${x}px`); if (v['--r']) v['--r2'] = `${Math.round(n('radius') * 0.65)}px`;
   put('opSide', '--op-side', (x) => `${x}%`); put('opHist', '--op-hist', (x) => `${x}%`); put('opStage', '--op-stage', (x) => `${x}%`); put('opTray', '--op-tray', (x) => `${x}%`); put('opScr', '--op-scr', (x) => `${x}%`);

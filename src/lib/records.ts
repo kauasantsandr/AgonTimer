@@ -1,5 +1,6 @@
 import type { Session } from '../types';
 import { INF } from './format';
+import { sameEvent } from './relay';
 import { ao, aoSeries } from './stats';
 import type { Metric } from './result';
 export interface NewRecord { label: string; value: number; prev: number; single: boolean }
@@ -11,7 +12,7 @@ const least = (xs: (number | null)[]) => xs.reduce<number>((b, x) => (x != null 
 export function newRecords(sessions: Session[], id: string, metricOf: (event: string) => Metric): NewRecord[] {
   const home = sessions.find((s) => s.solves.some((x) => x.id === id)); if (!home) return [];
   const m = metricOf(home.event), i = home.solves.findIndex((x) => x.id === id), before = home.solves.slice(0, i), upTo = home.solves.slice(0, i + 1);
-  const lists = [before, ...sessions.filter((s) => s.event === home.event && s !== home).map((s) => s.solves)];
+  const lists = [before, ...sessions.filter((s) => sameEvent(s, home) && s !== home).map((s) => s.solves)];
   const out: NewRecord[] = [], check = (label: string, value: number | null, prev: number, single: boolean) => { if (value != null && value < prev && prev !== INF) out.push({ label, value, prev, single }); };
   check('Single', m.value(upTo[i]), least(lists.flatMap((l) => l.map(m.value))), true);
   for (const d of m.defs.slice(0, 2)) check(d.label, ao(upTo, d.n, m.value, d.mean), least(lists.flatMap((l) => aoSeries(l, d.n, m.value, d.mean))), false);

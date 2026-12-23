@@ -7,6 +7,8 @@ h2{font-size:22px;line-height:1.25;font-weight:600;margin:0 0 4px}h3{font-size:1
 :focus-visible{outline:2px solid var(--ac);outline-offset:2px}::selection{background:color-mix(in oklab,var(--ac) 35%,transparent)}
 *{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 button,input,select{font:inherit;color:inherit}
+/* fonte escolhida no lugar da monoespaçada: os algarismos seguem com a mesma largura */
+:root[data-font] :is(dd,td,b,output,.t,.a,.n,.big-n,.axis){font-variant-numeric:tabular-nums!important}
 .ico{flex:none;display:block;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 
 /* navegação */
@@ -269,12 +271,12 @@ textarea{font:inherit;color:inherit;background:var(--raise);border:1px solid tra
 /* no celular, a tabela da reconstrução cabe sem a coluna Execução (é o tempo menos o reconhecimento) */
 @media(max-width:560px){.recon .recon-t{font-size:12px}.recon .recon-t :is(td,th){padding:6px 3px}.recon .recon-t :is(td,th):nth-child(6){display:none}.recon .recon-t td:first-child{white-space:nowrap}.recon .recon-t abbr{white-space:normal}}
 /* rodapé do celular: médias na esquerda, desenho do scramble na direita */
-.phone-foot{flex:none;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;height:clamp(84px,16dvh,128px);transition:opacity calc(.35s*var(--mo))}
-.phone-foot dl{margin:0;display:grid;gap:3px;padding:6px 10px;border-radius:var(--r2);background:color-mix(in srgb,var(--panel) var(--op-scr,0%),transparent)}.phone-foot dl div{display:grid;grid-template-columns:3.4em auto;align-items:baseline;gap:8px}.phone-foot dt{color:var(--mut);font-size:13px}.phone-foot dd{margin:0;font:500 15px var(--mono);font-variant-numeric:tabular-nums}
-.foot-art{height:100%;aspect-ratio:4/3;max-width:52%;flex:none;pointer-events:none}.foot-art>*{max-width:100%}
+.phone-foot{flex:none;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;min-height:clamp(84px,16dvh,128px);transition:opacity calc(.35s*var(--mo))}
+.phone-foot dl{margin:0;display:grid;grid-template-columns:auto auto;align-items:baseline;justify-items:start;gap:3px 12px;padding:6px 10px;border-radius:var(--r2);background:color-mix(in srgb,var(--panel) var(--op-scr,0%),transparent)}.phone-foot dl div{display:contents}.phone-foot dt{color:var(--mut);font-size:13px}.phone-foot dd{margin:0;font:500 15px var(--mono);font-variant-numeric:tabular-nums}
+.foot-link{align-self:flex-start}.foot-art{height:clamp(84px,16dvh,128px);aspect-ratio:4/3;max-width:52%;flex:none;pointer-events:none}.foot-art>*{max-width:100%}
 .page:has(.phone-foot) .now-avg{display:none}.page:is([data-solo],[data-wide]) .phone-foot{visibility:hidden;opacity:0}
 /* celular deitado: os cantos de baixo já sobram, então o rodapé não tira altura do timer */
-@media(max-height:560px) and (min-width:561px){.phone-foot{position:absolute;inset:auto 12px 8px;height:min(30dvh,110px);pointer-events:none}.foot-art{max-width:24%}}
+@media(max-height:560px) and (min-width:561px){.phone-foot{position:absolute;inset:auto 12px 8px;min-height:0;pointer-events:none}.foot-art{height:min(30dvh,110px);max-width:24%}}
 /* celular em pé: os botões do scramble cabem numa linha, e sobra altura para o cubo e o tempo */
 @media(max-width:560px){.acts{flex-wrap:nowrap;gap:2px}.acts .btn{padding-inline:10px;white-space:nowrap}.xs-off{display:none}.acts .btn:has(>.ico){min-width:44px;justify-content:center}}
 /* TPS e giros da solve no celular: em pé, uma linha pequena embaixo do tempo; deitado, menores no canto */
@@ -301,6 +303,7 @@ textarea{font:inherit;color:inherit;background:var(--raise);border:1px solid tra
 /* guia de uso: no celular, abre pelos Ajustes, porque o menu já está cheio */
 .guide{border-bottom:1px solid var(--line);max-width:68ch}.guide summary{padding:12px 0;font-weight:500;cursor:pointer}.guide :is(ol,ul){margin:0 0 14px;padding-left:20px}.guide li{margin:6px 0}.guide p{margin:0 0 14px}.nav-guide .q{width:20px;height:20px;display:grid;place-items:center;border:1.6px solid currentColor;border-radius:50%;font-size:12px;font-weight:600;line-height:1}@media(max-width:700px){.nav-guide.nav-guide{display:none}}
 /* modalidade em dois passos, e o cubo até o movimento do scramble sob o mouse */
+.legs{gap:10px}.legs b{min-width:9.5em;text-align:center;font-weight:500}.legs .btn{min-width:48px;justify-content:center}.legs[data-off]{opacity:0}.picker .relay-now{flex:none;white-space:normal}.relay-list~.row .btn{white-space:nowrap}:root[data-font] .scr{word-spacing:.3em}.relay-list{list-style:none;margin:0 0 14px;padding:0}.relay-list li{display:flex;align-items:center;justify-content:space-between;padding:5px 0}.relay-list label{display:flex;align-items:center;gap:10px;flex:1;min-height:40px;cursor:pointer}.stepper{display:flex;align-items:center;gap:6px}.stepper .btn{width:40px;justify-content:center}.stepper output{width:2ch;text-align:center;font:500 15px var(--mono)}
 .ev-pick{display:flex;gap:6px}.picker .ev-pick select{flex:1 1 0;min-width:0;width:auto}.side.flat .ev-pick select{padding-inline:6px}
 .peek-move{position:fixed;z-index:35;display:grid;place-items:center;padding:10px;border-radius:var(--r);background:var(--raise);box-shadow:var(--shadow);pointer-events:none;animation:fade calc(.15s*var(--mo)) ease}
 @media(hover:hover){.scr .mv{border-radius:5px}.scr .mv:hover{background:color-mix(in oklab,var(--ac) 28%,transparent);opacity:1}}

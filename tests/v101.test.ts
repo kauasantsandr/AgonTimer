@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EVENTS, FAMILIES, familyOf, variantLabel } from '../src/services/scrambles';
+import { CATEGORIES, EVENTS, categoryOf } from '../src/services/scrambles';
 import { scramblePieces, stateAfter } from '../src/cube/scramblePieces';
 import { SOLVED, applyAlg } from '../src/cube/facelets';
 import { startsWith, stopsWith } from '../src/timer/keymap';
@@ -10,9 +10,9 @@ import type { Data } from '../src/store/persistence';
 import type { Session, Solve } from '../src/types';
 const at = (y: number, m: number, d: number, h = 12) => new Date(y, m - 1, d, h).getTime();
 const sv = (id: string, ts = 1, x: Partial<Solve> = {}): Solve => ({ id, t: 9000, pen: 0, scr: 'R', c: '', ts, ...x }), se = (id: string, event: string, solves: Solve[]): Session => ({ id, name: id, event, solves });
-describe('modalidade em dois passos', () => {
-  it('toda modalidade está em exatamente uma família', () => { expect(FAMILIES.flatMap((f) => f.events).sort()).toEqual(EVENTS.map((e) => e.id).sort()); });
-  it('variações do 3x3 têm nomes diferentes', () => { const f = familyOf('tr_pll'); expect(f.id).toBe('333'); expect(new Set(f.events.map(variantLabel)).size).toBe(f.events.length); });
+describe('modalidade por categoria', () => {
+  it('toda modalidade está em exatamente uma categoria', () => { expect(CATEGORIES.flatMap((f) => f.events).sort()).toEqual(EVENTS.map((e) => e.id).sort()); });
+  it('4x4 Blind na WCA, Pyraminx nos side events, Guildford nos relays', () => { expect(['444bf', 'pyram', '222oh', 'tr_pll', 'guildford'].map((e) => categoryOf(e).id)).toEqual(['wca', 'side', 'extra', 'train', 'relay']); });
 });
 describe('cubo até o movimento do scramble', () => {
   const upTo = (e: string, s: string) => scramblePieces(e, s).flatMap((p) => (p.upTo ? [p.upTo] : []));

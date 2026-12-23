@@ -13,7 +13,8 @@ import { useSwipe } from './useSwipe';
 import type { Penalty, Solve } from '../types';
 import { fmt, fmtSolve } from '../lib/format';
 import { parseTime } from '../lib/parseTime';
-import { eventLabel } from '../services/scrambles';
+import { isRelay, sessionLabel } from '../services/scrambles';
+import { splitLeg } from '../lib/relay';
 import { CopyButton } from '../components/CopyButton';
 import { Ask, askDelete, type Question } from '../components/Dialog';
 import { ScrambleTrack, UndoTrack } from '../components/ScrambleTrack';
@@ -31,7 +32,7 @@ import { ao } from '../lib/stats';
 import { CubeView } from '../cube/CubeView';
 import { LiveTps } from './LiveTps';
 import { cubeOnStage } from './smart';
-const BLOCK = { cube: tl`Conecte o Smart Cube, ou mude o método.`, timer: (d: string) => tl`Conecte o ${d}, ou mude a fonte do tempo para Cronômetro.`, scramble: '' };
+const BLOCK = { cube: tl`Conecte o Smart Cube, ou mude o método.`, timer: (d: string) => tl`Conecte o ${d}, ou mude a fonte do tempo para Cronômetro.`, scramble: '', relay: '' };
 const EXT = { gan: 'Smart Timer', p2: tl`timer com cabo` };
 const BLOCK_EXT = (d: string) => tl`Conecte o ${d}, ou mude o método para Cronômetro.`;
 const FLAG = { disconnected: tl`o cubo desconectou`, sync: tl`o cubo não confirmou o estado final`, invalid: tl`o cubo informou um estado impossível`, time: '' };
@@ -73,6 +74,7 @@ function status(at: Attempt, gan: boolean, typing: boolean, insp: boolean, start
   if (t.phase === 'scrambling') return t.status === 'unknown' ? scrambleMsg(t) : tip(scrambleMsg(t));
   if (typing) return tip(tl`Digite e tecle Enter. 1234 = 12.34 · 10234 = 1:02.34`);
   if (at.block === 'timer') return why(BLOCK_EXT(ext));
+  if (at.block === 'relay') return tl`Embaralhe cada cubo e avance até o último para liberar o timer.`;
   if (insp) return tip(tl`Aperte ${key}, ou a tela, para iniciar a inspeção${gan ? tl`; depois use o ${ext}` : ''}`);
   if (gan) return tip(tl`Coloque as mãos no ${ext}`);
   return tip(tl`Segure e solte ${key}, ou a tela, para iniciar`);
@@ -96,7 +98,9 @@ export function TimerStage({ onPanel, at, scr, timer, cube, records, solo, wide 
   // Excluir pede confirmação. O solve é o do momento do pedido: um tempo que chegue do aparelho com a pergunta aberta não troca o alvo.
   const [del, setDel] = useState<Question | null>(null), remove = () => { if (last) setDel(askDelete(m.solve(last), () => a.removeSolve(last.id))); };
   const insp = inspects(a.eff, a.session.event, at.source);
-  const next = () => { if (!scr.locked && scr.fixed == null && !scr.loading) scr.next(); }, prev = () => { if (!scr.locked && scr.hasPrev && !scr.loading) scr.prev(); };
+  const relay = isRelay(a.session.event) && !scr.failed, legs = scr.legs.length > 1, fresh = () => { if (!scr.locked && scr.fixed == null && !scr.loading) scr.next(); };
+  // No relay, avançar e voltar (setas, atalhos e gestos) andam pelos cubos; scramble novo só pelo botão, para ninguém perder o que já embaralhou.
+  const next = () => (relay ? scr.goLeg(1) : fresh()), prev = () => { if (relay) scr.goLeg(-1); else if (!scr.locked && scr.hasPrev && !scr.loading) scr.prev(); };
   const input = useTimerInput(at, true, typing, { next, prev, plus2: toggle(2), dnf: toggle('DNF'), remove, ok: () => { if (last) a.patchSolve(last.id, { pen: 0 }); }, event: a.goToEvent, keys: keymapOf(a.set.keys), startKey: a.set.startKey, stopKey: a.set.stopKey });
   // Gestos (celular). No Smart Cube, a penalidade vem do estado do cubo: a janela de penalidades dá lugar à exclusão.
   const stage = useRef<HTMLElement>(null), [penal, setPenal] = useState(false), swipes = swipesOf(a.set.swipes);
@@ -128,12 +132,17 @@ export function TimerStage({ onPanel, at, scr, timer, cube, records, solo, wide 
     <Flip on={JSON.stringify([solo, wide, big, a.set.left, a.set.right, a.set.widgets, a.set.look?.tray, a.set.look?.side, a.set.look?.center])} items={['.stage-cube', '#disp']} ms={solo || wide ? 420 : 720} />
     <p className="sr-only" aria-live="polite" aria-atomic="true">{said}</p>
     <div className="stage-top" data-free>
-      {(tag || a.set.left === false) && <div className="event">{[a.set.left === false && eventLabel(a.session.event), tag].filter(Boolean).join(' · ')}</div>}
+      {(tag || a.set.left === false) && <div className="event">{[a.set.left === false && sessionLabel(a.session), tag].filter(Boolean).join(' · ')}</div>}
+      {relay && legs && <div className="row center legs" role="group" aria-label={tl`Cubos do relay, um por vez`} data-off={!idleUi || undefined}>
+        <button className="btn" disabled={!scr.leg || !idleUi} onClick={prev} aria-label={tl`Cubo anterior`} title={tl`Cubo anterior`}><Icon name="prev" size={18} /></button>
+        <b role="status">{tl`${splitLeg(scr.part ?? '').name} · ${scr.leg + 1} de ${scr.legs.length}`}</b>
+        <button className={scr.waiting ? 'btn primary' : 'btn'} disabled={scr.leg === scr.legs.length - 1 || !idleUi} onClick={next} aria-label={tl`Próximo cubo`} title={tl`Próximo cubo`}><Icon name="next" size={18} /></button></div>}
       {m.kind === 'mbf' && !scr.locked ? <p className="k">{tl`Multi-Blind: embaralhe os seus cubos e registre a tentativa abaixo.`}</p> : <ScrambleTrack at={at} scr={scr} />}
       {wrong ? <UndoTrack at={at} /> : m.kind !== 'mbf' && <div className="row center quiet acts" data-off={!idleUi || undefined}>
-        {!scr.locked && <button className="btn flat" disabled={!scr.hasPrev || scr.loading || !idleUi} onClick={prev} aria-label={tl`Anterior`} title={tl`Atalho: ${keyLabel(keymapOf(a.set.keys).prev)}`}><Icon name="prev" size={16} /><span className="xs-off">{tl`Anterior`}</span></button>}
-        <CopyButton text={scr.loading || !scr.scramble ? null : scr.scramble} label={tl`Copiar`} short />
-        {!scr.locked && <button className="btn flat" disabled={scr.loading || scr.fixed != null || !idleUi} onClick={next} aria-label={tl`Próximo`} title={tl`Atalho: ${keyLabel(keymapOf(a.set.keys).next)}`}><span className="xs-off">{tl`Próximo`}</span><Icon name="next" size={16} /></button>}
+        {!scr.locked && !relay && <button className="btn flat" disabled={!scr.hasPrev || scr.loading || !idleUi} onClick={prev} aria-label={tl`Anterior`} title={tl`Atalho: ${keyLabel(keymapOf(a.set.keys).prev)}`}><Icon name="prev" size={16} /><span className="xs-off">{tl`Anterior`}</span></button>}
+        <CopyButton text={scr.loading || !scr.scramble ? null : scr.part ? splitLeg(scr.part).alg : scr.scramble} label={tl`Copiar`} short />
+        {!scr.locked && relay && <button className="btn flat" disabled={scr.loading || scr.fixed != null || !idleUi} title={tl`Gerar outro scramble para todos os cubos`} onClick={fresh}>{tl`Novo relay`}</button>}
+        {!scr.locked && !relay && <button className="btn flat" disabled={scr.loading || scr.fixed != null || !idleUi} onClick={next} aria-label={tl`Próximo`} title={tl`Atalho: ${keyLabel(keymapOf(a.set.keys).next)}`}><span className="xs-off">{tl`Próximo`}</span><Icon name="next" size={16} /></button>}
         {!scr.locked && <FixScramble event={a.session.event} scr={scr} disabled={!idleUi} />}
         {at.training.phase === 'scrambling' && <button className="btn flat" title={tl`Recomeçar do estado atual`} onClick={at.training.rebase}>{tl`Recomeçar`}<span className="xs-off">{tl`do estado atual`}</span></button>}
         {big && cube.gyroOn && <button className="btn flat" title={tl`Segure com o branco em cima e o verde na frente, e clique`} onClick={cube.calibrateGyro}>{tl`Calibrar`}<span className="xs-off">{tl`giroscópio`}</span></button>}

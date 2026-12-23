@@ -18,6 +18,7 @@ import { nextAverage, summary } from '../lib/stats';
 import { countSolves, dayKey, dayTime, histogram, practiceDays, spanOf, streaks, type Span } from '../lib/insights';
 import { groupStats, smartSolve, smartSolves, startOf } from '../lib/smartStats';
 import { eventLabel, usesSmartCube } from '../services/scrambles';
+import { goalKey } from '../lib/relay';
 import { ScrambleDraw } from '../components/ScrambleDraw';
 import { EvolutionChart } from '../components/Chart';
 import { HistogramChart } from '../components/StatsCharts';
@@ -30,10 +31,10 @@ export interface WidgetCtx { at: Attempt; scr: Scr; cube: ReturnType<typeof useS
 export interface WidgetDef { id: string; title: string; about: string; off?: boolean; body(p: { ctx: WidgetCtx; big: boolean }): ReactNode }
 
 /** O mesmo desenho e o mesmo seletor 2D/3D em todas as modalidades, com ou sem Smart Cube. Ao vivo, começa em 3D. */
-function CubeBody({ ctx: { at, cube }, big }: { ctx: WidgetCtx; big: boolean }) {
+function CubeBody({ ctx: { at, scr, cube }, big }: { ctx: WidgetCtx; big: boolean }) {
   const { session, set, patchSettings } = useApp(), live = cube.status === 'connected' && usesSmartCube(session.event), view = set.draw3d ?? live ? '3D' : '2D', h = big ? 440 : '100%';
   if (session.event === '333mbf' && !at.scramble) return <p className="sub">{tl`O Multi-Blind não usa scramble do app: cada um embaralha os próprios cubos.`}</p>;
-  return (<div className="w-cube"><div className="w-art">{live ? (view === '3D' ? <CubeView facelets={cube.facelets} height={h} zoom={big} gyro /> : <CubeNet facelets={cube.facelets} height={h} />) : <ScrambleDraw event={session.event} scramble={at.scramble} height={h} view={view} />}</div>
+  return (<div className="w-cube"><div className="w-art">{live ? (view === '3D' ? <CubeView facelets={cube.facelets} height={h} zoom={big} gyro /> : <CubeNet facelets={cube.facelets} height={h} />) : <ScrambleDraw event={session.event} scramble={scr.part ?? at.scramble} height={h} view={view} />}</div>
     <div className="row between"><span className="k">{live ? (cube.facelets === SOLVED ? tl`Ao vivo · resolvido` : tl`Ao vivo`) : at.scramble ? tl`Após o scramble` : tl`Aguardando o scramble`}</span>
       <div className="seg small" role="group" aria-label={tl`Visualização`}>{(['2D', '3D'] as const).map((v) => <button key={v} className={view === v ? 'on' : ''} aria-pressed={view === v} onClick={() => patchSettings({ draw3d: v === '3D' })}>{v}</button>)}</div></div></div>);
 }
@@ -88,7 +89,7 @@ function HistBody({ big }: { big: boolean }) {
   return <HistogramChart small={!big} bins={bins} dnf={v.filter((x) => x === INF).length} fmt={(x) => (m.kind === 'time' ? fmt(x) : String(Math.round(x * 100) / 100))} unit={m.kind === 'time' ? 's' : m.unit} />;
 }
 function GoalBody({ ctx }: { ctx: WidgetCtx }) {
-  const { session, set } = useApp(), m = useMetric(), goal = set.goals?.[session.event];
+  const { session, set } = useApp(), m = useMetric(), goal = set.goals?.[goalKey(session)];
   return goal ? <GoalNow goal={goal} list={session.solves} m={m} /> : <><p className="sub">{tl`Nenhuma meta para esta modalidade.`}</p><button className="btn" onClick={ctx.openStats}>{tl`Definir meta`}</button></>;
 }
 function TodayBody() {

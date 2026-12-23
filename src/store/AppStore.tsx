@@ -6,7 +6,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, type R
 import type { Penalty, Session, SessionSettings, Settings, Solve, Source } from '../types';
 import { effective, splitPatch, withScope, type Scope, type ScopedKey } from '../lib/scope';
 import { mergeImport, replaceImport, type Incoming } from '../lib/backup';
-import { EVENTS } from '../services/scrambles';
+import { cleanRelay, relayOf, sameEvent } from '../lib/relay';
 import { isDuplicate } from '../lib/dedupe';
 import { KEY, openStore, uid, type Data } from './persistence';
 import { clearSolves, restoreSolves, wipeStorage } from './wipe';
@@ -23,7 +23,7 @@ interface Ctx extends Data {
   /** Esvazia todas as sessões; `restore` desfaz. */ removeAllSolves(): void; /** Apaga tudo deste navegador e recarrega a página. Não tem volta. */ resetAll(): Promise<void>;
   /** Método e fonte do tempo da sessão atual. */ setTiming(p: Pick<Session, 'method' | 'clock'>): void;
   newSession(name: string, event: string): void; renameSession(name: string): void; selectSession(id: string): void; removeSession(id: string): void;
-  /** Vai para a sessão da modalidade, sem misturar modalidades numa mesma sessão; cria uma se não houver. */ goToEvent(event: string): void;
+  /** Vai para a sessão da modalidade, sem misturar modalidades numa mesma sessão; cria uma se não houver. */ goToEvent(event: string, /** cubos do relay personalizado */ relay?: string): void;
   patchSettings(p: Partial<Settings>): void;
   /** Ajustes do timer: cada um é gravado onde ele vale, na sessão ou no global. */ patchTimer(p: SessionSettings): void; setScope(key: ScopedKey, scope: Scope): void;
   /** Junta sessões de um arquivo ou, com `replace`, troca todas por elas. null: não coube no navegador, e nada mudou. */ importSessions(list: (Incoming & { event: string })[], set?: Partial<Settings>, replace?: boolean): { sessions: number; solves: number } | null;
@@ -53,7 +53,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const current = (p: Data) => p.sessions.find((s) => s.id === p.cur) ?? p.sessions[0];
   const session = current(d), eff = useMemo(() => effective(d.set, session.set), [d.set, session.set]);
   const patchSession = (f: (s: Session) => Session, sid?: string) => commit((p) => ({ ...p, sessions: p.sessions.map((s) => (s.id === (sid ?? p.cur) ? f(s) : s)) }));
-  const addSession = (p: Data, name: string, event: string): Data => { const id = 's' + uid(); return { ...p, sessions: [...p.sessions, { id, name, event, solves: [] }], cur: id }; };
+  const addSession = (p: Data, name: string, event: string, relay?: string): Data => { const id = 's' + uid(); return { ...p, sessions: [...p.sessions, { id, name, event, solves: [], ...(relay ? { relay } : {}) }], cur: id }; };
   const api = useMemo<Ctx>(() => ({
     ...d, session, eff, trash,
     addSolve: (t, pen, scr, extra) => {
@@ -88,7 +88,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       store.close(); await bgImage.clear().catch(() => { /* sem IndexedDB não há imagem */ });
       wipeStorage(sessionStorage, localStorage); location.reload();
     },
-    newSession: (name, event) => commit((p) => addSession(p, name, event)),
+    newSession: (name, event) => commit((p) => { const now = current(p); return addSession(p, name, event, now.event === event ? relayOf(now) : undefined); }),
     renameSession: (name) => patchSession((s) => ({ ...s, name, m: Date.now() })),
     setTiming: (p) => patchSession((s) => ({ ...s, ...p })),
     selectSession: (id) => commit((p) => ({ ...p, cur: id })),
@@ -97,18 +97,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setTrash({ session: x });
       commit((p) => {
         const rest = p.sessions.filter((s) => s.id !== id), del = [...(p.del ?? []), id];
-        if (!rest.length) return { ...addSession({ ...p, sessions: [] }, tl`Sessão 1`, x.event), del };
-        return { ...p, del, sessions: rest, cur: p.cur === id ? (rest.find((s) => s.event === x.event) ?? rest[0]).id : p.cur };
+        if (!rest.length) return { ...addSession({ ...p, sessions: [] }, tl`Sessão 1`, x.event, relayOf(x)), del };
+        return { ...p, del, sessions: rest, cur: p.cur === id ? (rest.find((s) => sameEvent(s, x)) ?? rest.find((s) => s.event === x.event) ?? rest[0]).id : p.cur };
       });
     },
-    goToEvent: (event) => commit((p) => {
-      const now = current(p); if (now.event === event) return p;
-      const used = (s: Session) => s.solves.at(-1)?.ts ?? 0, same = p.sessions.filter((s) => s.event === event).sort((a, b) => used(b) - used(a))[0];
+    goToEvent: (event, cubes) => commit((p) => {
+      const now = current(p), relay = event === 'relay' ? cleanRelay(cubes) ?? relayOf({ event }) : undefined, to = { event, relay }; if (sameEvent(now, to)) return p;
+      const used = (s: Session) => s.solves.at(-1)?.ts ?? 0, same = p.sessions.filter((s) => sameEvent(s, to)).sort((a, b) => used(b) - used(a))[0];
       if (same) return { ...p, cur: same.id };
       // Sessões novas se chamam "Sessão N", contadas dentro da modalidade.
-      const name = tl`Sessão ${p.sessions.filter((s) => s.event === event).length + 1}`;
-      if (!now.solves.length) return { ...p, sessions: p.sessions.map((s) => (s.id === now.id ? { ...s, event, name, m: Date.now() } : s)) };
-      return addSession(p, name, event);
+      const name = tl`Sessão ${p.sessions.filter((s) => sameEvent(s, to)).length + 1}`;
+      if (!now.solves.length) return { ...p, sessions: p.sessions.map((s) => (s.id === now.id ? { ...s, event, relay, name, m: Date.now() } : s)) };
+      return addSession(p, name, event, relay);
     }),
     patchSettings: (p) => commit((x) => ({ ...x, set: { ...x.set, ...p } })),
     patchTimer: (p) => commit((x) => { const s = current(x), { own, global } = splitPatch(s, p); return { ...x, set: { ...x.set, ...global }, sessions: Object.keys(own).length ? x.sessions.map((y) => (y === s ? { ...y, set: { ...y.set, ...own } } : y)) : x.sessions }; }),

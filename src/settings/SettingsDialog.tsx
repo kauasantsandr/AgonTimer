@@ -5,7 +5,7 @@ import type { DriveSync } from '../hooks/useDriveSync';
 import { useApp } from '../store/AppStore';
 import { Dialog } from '../components/Dialog';
 import { VERSION } from '../version';
-import { eventLabel } from '../services/scrambles';
+import { sessionLabel } from '../services/scrambles';
 import { TimerTab, SolvingTab } from './TimerTabs';
 import { LookTab } from './LookTab';
 import { KeysTab } from './KeysTab';
@@ -27,7 +27,7 @@ export function SettingsDialog({ sync, first = 'timer', onClose }: { sync: Drive
     <div className="cfg-in">
       <div className="cfg-tabs" role="tablist" aria-label={tl`Seções`} ref={list} onKeyDown={arrow}>{TABS.map((t) => <button key={t.id} id={`cfg-t-${t.id}`} role="tab" aria-selected={t.id === id} aria-controls="cfg-panel" tabIndex={t.id === id ? 0 : -1} onClick={() => setId(t.id)}>{t.label}</button>)}</div>
       <div className="cfg-body" id="cfg-panel" role="tabpanel" aria-labelledby={`cfg-t-${id}`} key={id}>
-        {tab.scoped && <p className="cfg-note"><b>{tl`Global`}</b> {tl`vale para todas as sessões.`} <b>{tl`Sessão`}</b> {tl`vale só para ${session.name} (${eventLabel(session.event)}).`}</p>}
+        {tab.scoped && <p className="cfg-note"><b>{tl`Global`}</b> {tl`vale para todas as sessões.`} <b>{tl`Sessão`}</b> {tl`vale só para ${session.name} (${sessionLabel(session)}).`}</p>}
         {typeof tab.body === 'function' ? tab.body(sync, onClose) : tab.body}
       </div>
     </div>

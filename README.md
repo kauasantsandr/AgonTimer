@@ -30,7 +30,7 @@ Timer de speedcubing no navegador, feito para quem usa Smart Cube e bom para que
 
 ## E o que se espera de um bom timer
 
-- Scrambles oficiais (random-state) das modalidades da WCA, mais modalidades não oficiais, relays e treino de casos do 3x3. No Multi-Blind, só a tentativa é registrada.
+- Scrambles oficiais (random-state) das modalidades da WCA, mais modalidades não oficiais, Guildford, Mini Guildford, relays com os cubos que você escolher e treino de casos do 3x3. No Multi-Blind, só a tentativa é registrada.
 - Cinco formas de medir: cronômetro (teclado ou toque), tempo digitado, Smart Timer, timer com cabo P2 e Smart Cube.
 - Inspeção opcional, com aviso por voz ou bipe.
 - Médias de Mo3 a Ao10000, recordes, evolução, distribuição, calendário de prática, metas e comparação entre sessões.

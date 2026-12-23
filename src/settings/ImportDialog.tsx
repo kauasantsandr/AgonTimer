@@ -30,6 +30,6 @@ export function ImportDialog({ file, synced, onBackup, onDone, onClose }: { file
     {file.set && <Check label={tl`Trazer também os ajustes do arquivo`} on={withSet} onChange={setWithSet} note={tl`Substitui os ajustes atuais, menos o servidor.`} />}
     {file.skipped > 0 && <p className="k">{tl`${many(file.skipped, tl`solve ilegível ficará`, tl`solves ilegíveis ficarão`)} de fora.`}</p>}
     <table><thead><tr><th>{tl`Sessão`}</th><th>Solves</th><th>{tl`Modalidade`}</th></tr></thead><tbody>{file.sessions.map((s, i) => <tr key={i}><td>{s.name}</td><td>{s.solves.length}</td>
-      <td><select aria-label={tl`Modalidade de ${s.name}`} value={events[i]} onChange={(e) => setEvents(events.map((x, k) => (k === i ? e.target.value : x)))}><option value="">{tl`Não importar${s.event == null && s.hint ? tl` (tipo ${s.hint})` : ''}`}</option><EventOptions /></select></td></tr>)}</tbody></table>
+      <td><select aria-label={tl`Modalidade de ${s.name}`} value={events[i]} onChange={(e) => setEvents(events.map((x, k) => (k === i ? e.target.value : x)))}><option value="">{tl`Não importar${s.event == null && s.hint ? tl` (tipo ${s.hint})` : ''}`}</option><EventOptions skip={s.event === 'relay' ? [] : ['relay']} /></select></td></tr>)}</tbody></table>
   </Dialog>);
 }

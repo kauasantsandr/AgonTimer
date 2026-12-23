@@ -1,6 +1,7 @@
 import { tl } from '../lib/i18n';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { eventDef } from '../services/scrambles';
+import { RELAY_LABEL, splitLeg } from '../lib/relay';
 import { applyN } from '../cube/nxn';
 import { CubeView } from '../cube/CubeView';
 import { CubeNet } from './CubeNet';
@@ -10,11 +11,12 @@ const PUZZLE: Record<string, string> = {
   '555': '5x5x5', '555bf': '5x5x5', '666': '6x6x6', '777': '7x7x7', clock: 'clock', minx: 'megaminx', pyram: 'pyraminx', skewb: 'skewb', sq1: 'square1',
   fto: 'fto', kilominx: 'kilominx', master_tetraminx: 'master_tetraminx', redi_cube: 'redi_cube', baby_fto: 'baby_fto',
 };
-const RELAY: Record<string, string> = { '2x2': '2x2x2', '3x3': '3x3x3', '4x4': '4x4x4' };
+/** Nome da parte do relay → quebra-cabeça. */
+const RELAY = Object.fromEntries(Object.entries(RELAY_LABEL).map(([id, label]) => [label, PUZZLE[id]]));
 /** O que desenhar: um quebra-cabeça por parte do relay; no treino de casos, o 3x3. Scrambles em várias linhas (Megaminx) são um só. */
 export function drawParts(event: string, scramble: string): { puzzle: string; alg: string }[] {
   const def = eventDef(event), lines = scramble.split('\n').map((l) => l.trim()).filter(Boolean);
-  if (Array.isArray(def?.gen)) return lines.map((l) => { const m = /^([^:]+):\s*(.*)$/.exec(l); return { puzzle: RELAY[m?.[1] ?? ''] ?? '3x3x3', alg: m?.[2] ?? l }; });
+  if (Array.isArray(def?.gen)) return lines.map((l) => { const { name, alg } = splitLeg(l); return { puzzle: RELAY[name] ?? '3x3x3', alg }; });
   const gen = def?.train ? '333' : typeof def?.gen === 'string' ? def.gen : event;
   return [{ puzzle: PUZZLE[gen] ?? '3x3x3', alg: lines.join(' ') }];
 }

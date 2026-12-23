@@ -116,6 +116,15 @@ Código: `startsWith` e `stopsWith` em `src/timer/keymap.ts`. `Settings.startKey
 - Com "qualquer tecla" para iniciar, os atalhos de uma tecla ficam desligados; os fixos com Ctrl e Alt continuam.
 - O mouse é ignorado: só toque e caneta usam a área do timer.
 
+## Relays
+
+Código: `src/lib/relay.ts` (cubos, nomes, comparação) e `src/hooks/useLegs.ts`. O scramble inteiro, uma linha por cubo, é gravado no solve; na tela aparece um cubo por vez.
+
+- O início fica bloqueado (`block` = `relay`) até a pessoa chegar ao último cubo. Voltar para conferir não bloqueia de novo; um scramble novo, ou o fixo repetido, sim.
+- Atalhos e gestos de anterior e próximo andam pelos cubos. Scramble novo, só no botão "Novo relay".
+- Digitar o tempo não exige passar pelos cubos.
+- No relay personalizado, os cubos ficam em `Session.relay`. Médias, recordes, metas e comparações só juntam relays com os mesmos cubos.
+
 ## Gestos (celular)
 
 Código: `src/timer/swipe.ts` (ações e direção) e `src/timer/useSwipe.ts`. Só no toque e com o timer parado.

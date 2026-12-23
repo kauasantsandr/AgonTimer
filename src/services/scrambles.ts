@@ -1,5 +1,7 @@
 import { tl } from '../lib/i18n';
-export type EventGroup = 'wca' | 'extra' | 'train';
+import { GUILDFORD, MINI_GUILDFORD, RELAY_DEFAULT, RELAY_LABEL, relayLegs, relayName, relayOf } from '../lib/relay';
+import type { Session } from '../types';
+export type EventGroup = 'wca' | 'extra' | 'train' | 'relay';
 /** Treino de última camada: F2L resolvido e a camada de cima sorteada. */
 export type TrainSet = 'pll' | 'oll' | 'll' | 'zbll';
 export interface EventDef {
@@ -20,47 +22,45 @@ export const EVENTS: EventDef[] = [
   { id: 'skewb', label: 'Skewb', cube: false, group: 'wca' }, { id: 'sq1', label: 'Square-1', cube: false, group: 'wca' }, { id: '444bf', label: '4x4 Blind', cube: false, group: 'wca' },
   { id: '555bf', label: '5x5 Blind', cube: false, group: 'wca' }, { id: '333mbf', label: '3x3 Multi-Blind', cube: false, group: 'wca' }, { id: 'fto', label: 'FTO', cube: false, group: 'wca' },
   { id: '222oh', label: '2x2 OH', cube: false, group: 'extra', gen: '222' }, { id: '444oh', label: '4x4 OH', cube: false, group: 'extra', gen: '444' },
-  { id: 'relay234', label: 'Relay 2-3-4', cube: false, group: 'extra', gen: ['222', '333', '444'] },
   { id: 'kilominx', label: 'Kilominx', cube: false, group: 'extra' }, { id: 'mtetram', label: 'Master Tetraminx', cube: false, group: 'extra', gen: 'master_tetraminx' },
   { id: 'redi', label: 'Redi Cube', cube: false, group: 'extra', gen: 'redi_cube' }, { id: 'babyfto', label: 'Baby FTO', cube: false, group: 'extra', gen: 'baby_fto' },
   { id: 'tr_pll', label: tl`Treino: PLL`, cube: true, group: 'train', train: 'pll' }, { id: 'tr_oll', label: tl`Treino: OLL`, cube: true, group: 'train', train: 'oll' },
   { id: 'tr_zbll', label: tl`Treino: ZBLL`, cube: true, group: 'train', train: 'zbll' }, { id: 'tr_ll', label: tl`Treino: última camada`, cube: true, group: 'train', train: 'll' },
+  { id: 'guildford', label: 'Guildford', cube: false, group: 'relay', gen: GUILDFORD }, { id: 'miniguild', label: 'Mini Guildford', cube: false, group: 'relay', gen: MINI_GUILDFORD },
+  { id: 'relay234', label: 'Relay 2-3-4', cube: false, group: 'relay', gen: ['222', '333', '444'] }, /* os cubos vêm da sessão: lib/relay.ts */ { id: 'relay', label: 'Relay', cube: false, group: 'relay', gen: relayLegs(RELAY_DEFAULT) },
 ];
-export const GROUPS: { id: EventGroup; label: string }[] = [{ id: 'wca', label: 'WCA' }, { id: 'extra', label: tl`Não oficiais` }, { id: 'train', label: tl`Treino de casos (3x3)` }];
-/** Quebra-cabeças com mais de uma modalidade: a primeira é a principal. Os outros são uma família de um só. */
-const FAMILY: Record<string, string[]> = { '333': ['333', '333oh', '333bf', '333fm', '333mbf', 'tr_oll', 'tr_pll', 'tr_ll', 'tr_zbll'], '222': ['222', '222oh'], '444': ['444', '444oh', '444bf'], '555': ['555', '555bf'] };
-const SUB = new Set(Object.values(FAMILY).flatMap((x) => x.slice(1)));
-export interface Family { id: string; label: string; events: string[] }
-/** Seleção em dois passos: quebra-cabeça e variação. Toda modalidade está em exatamente uma família. */
-export const FAMILIES: Family[] = EVENTS.filter((e) => !SUB.has(e.id)).map((e) => ({ id: e.id, label: e.label, events: FAMILY[e.id] ?? [e.id] }));
-export const familyOf = (event: string): Family => FAMILIES.find((f) => f.events.includes(event)) ?? { id: event, label: event, events: [event] };
-const VARIANT: Record<string, string> = { '333oh': 'OH', '333bf': 'Blind', '333fm': 'Fewest Moves', '333mbf': 'Multi-Blind', tr_oll: 'OLL', tr_pll: 'PLL', tr_ll: tl`Última camada`, tr_zbll: 'ZBLL', '222oh': 'OH', '444oh': 'OH', '444bf': 'Blind', '555bf': 'Blind' };
-/** Nome da variação dentro da família, sem repetir o quebra-cabeça. */
-export const variantLabel = (event: string) => VARIANT[event] ?? tl`Normal`;
+export const GROUPS: { id: EventGroup; label: string }[] = [{ id: 'wca', label: 'WCA' }, { id: 'extra', label: tl`Não oficiais` }, { id: 'train', label: tl`Treino de casos (3x3)` }, { id: 'relay', label: 'Relays' }];
+const SIDE = ['clock', 'minx', 'pyram', 'skewb', 'sq1', 'fto'];
+export interface Category { id: string; label: string; events: string[] }
+const inGroup = (g: EventGroup, side = false) => EVENTS.filter((e) => e.group === g && SIDE.includes(e.id) === side).map((e) => e.id);
+/** Primeiro seletor do painel da sessão. Os side events são da WCA, mas ficam à parte dos cubos. Toda modalidade está em exatamente uma categoria. */
+export const CATEGORIES: Category[] = GROUPS.flatMap((g) => [{ id: g.id as string, label: g.label, events: inGroup(g.id) }, ...(g.id === 'wca' ? [{ id: 'side', label: 'Side events', events: inGroup('wca', true) }] : [])]);
+export const categoryOf = (event: string): Category => CATEGORIES.find((c) => c.events.includes(event)) ?? CATEGORIES[0];
 export const eventDef = (id: string) => EVENTS.find((e) => e.id === id);
 export const eventLabel = (id: string) => eventDef(id)?.label ?? id;
+/** Nome da modalidade; no relay personalizado, com os cubos. */
+export const sessionLabel = (s: Pick<Session, 'event' | 'relay'>) => (s.event === 'relay' ? `Relay ${relayName(relayOf(s))}` : eventLabel(s.event));
+export const isRelay = (event: string) => Array.isArray(eventDef(event)?.gen);
 export const usesSmartCube = (event: string) => !!eventDef(event)?.cube;
 /** No Blind, a memorização faz parte do tempo: o cubo não pode ser a fonte do tempo (ele só começaria no 1º giro). */
 export const cubeClockAllowed = (event: string) => event !== '333bf';
-/** Nome curto de cada parte de um relay, na ordem das linhas do scramble. */
-export const RELAY_LABEL: Record<string, string> = { '222': '2x2', '333': '3x3', '444': '4x4' };
 /** Multi-Blind: o app não gera scrambles no timer (a pessoa embaralha os seus cubos); só registra a tentativa. */
 export const noScramble = (event: string) => event === '333mbf';
 /** O import dinâmico mantém o cubing.js fora do pacote principal: o worker dele não pode carregar código que usa o DOM. */
-export async function generateScramble(event: string): Promise<string> {
+export async function generateScramble(event: string, /** cubos do relay personalizado (lib/relay.ts) */ relay?: string): Promise<string> {
   const def = eventDef(event);
   if (def?.train) return (await import('./trainScrambles')).trainScramble(def.train);
   const { randomScrambleForEvent } = await import('cubing/scramble');
   const one = async (e: string) => (await randomScrambleForEvent(e)).toString();
-  const gen = def?.gen ?? event;
-  if (Array.isArray(gen)) { const out: string[] = []; for (const g of gen) out.push(`${RELAY_LABEL[g] ?? g}: ${await one(g)}`); return out.join('\n'); }
+  const gen = event === 'relay' && relay ? relayLegs(relay) : def?.gen ?? event;
+  if (Array.isArray(gen)) { const out: string[] = []; for (const g of gen) out.push(`${RELAY_LABEL[g] ?? g}: ${(await one(eventDef(g)?.gen as string ?? g)).replace(/\s*\n\s*/g, ' ')}`); return out.join('\n'); }
   return one(gen);
 }
 /** Arruma um scramble digitado ou colado: devolve o texto limpo, ou null se a notação não for reconhecida. No relay, uma linha por cubo ("2x2: R U…"). */
 export async function readScramble(event: string, raw: string): Promise<string | null> {
-  const lines = raw.replace(/[\u2018\u2019\u2032`]/g, "'").split('\n').map((l) => l.trim().replace(/\s+/g, ' ')).filter(Boolean); if (!lines.length || raw.length > 4000) return null;
-  const relay = Array.isArray(eventDef(event)?.gen), { Alg } = await import('cubing/alg');
-  try { for (const l of lines) if (!Alg.fromString(relay ? l.replace(/^\d+x\d+:\s*/, '') : l).experimentalNumChildAlgNodes()) return null; } catch { return null; }
+  const lines = raw.replace(/[\u2018\u2019\u2032`]/g, "'").split('\n').map((l) => l.trim().replace(/\s+/g, ' ')).filter(Boolean); if (!lines.length || raw.length > 20000) return null;
+  const relay = isRelay(event), { Alg } = await import('cubing/alg');
+  try { for (const l of lines) if (!Alg.fromString(relay ? l.replace(/^[^:]+:\s*/, '') : l).experimentalNumChildAlgNodes()) return null; } catch { return null; }
   return lines.join(relay || event === 'minx' ? '\n' : ' ');
 }
 /** Giros que levam do estado alcançado por `history` (a partir do cubo resolvido) ao estado do `scramble`. Como o ONCUBE Timer: resolve "scramble desfeito, depois history". */

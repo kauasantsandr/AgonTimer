@@ -9,6 +9,8 @@ import { methodOf, sourceOf, type Method, type TimeSource } from '../timer/mode'
 import { usesSmartCube } from '../services/scrambles';
 import { sound, speak } from '../lib/sound';
 import { AvgPicker } from '../components/AvgPicker';
+import { FootPicker } from '../components/FootPicker';
+import { useNarrow } from '../hooks/useNarrow';
 import { Check, Num, Row } from './parts';
 /** Onde o ajuste vale e como mudar isso. A chave remonta o campo numérico quando o valor em uso troca junto. */
 function useScope() {
@@ -19,7 +21,7 @@ const Toggle = ({ on, label, onChange }: { on: boolean; label: string; onChange(
 export function TimerTab() {
   const a = useApp(), { session: s, eff, set } = a, at = useScope(), p = a.patchTimer, trainable = usesSmartCube(s.event);
   const method = methodOf(s, set, trainable), source = sourceOf(s, set), own = s.method != null, ownClock = s.clock != null;
-  const alert = eff.inspAlert ?? DEFAULTS.inspAlert, inspS = eff.inspS ?? DEFAULTS.inspS;
+  const small = useNarrow(), alert = eff.inspAlert ?? DEFAULTS.inspAlert, inspS = eff.inspS ?? DEFAULTS.inspS;
   return (<>
     <h3>{tl`Medição`}</h3>
     <Row label={tl`Método`} note={tl`Trocar o método na tela do Timer vale só para a sessão.`} scope={own ? 'session' : 'global'} onScope={(x) => a.setTiming({ method: x === 'session' ? method : undefined })}>
@@ -33,14 +35,17 @@ export function TimerTab() {
       <Row label={tl`Aviso aos 8 e 12 segundos`} {...at('inspAlert')}><select aria-label={tl`Aviso da inspeção`} value={alert} onChange={(e) => { const v = e.target.value as NonNullable<Settings['inspAlert']>; p({ inspAlert: v }); if (v === 'voice') speak(tl`8 segundos`); else if (v === 'beep') sound.alert(1); }}><option value="beep">{tl`Bipe`}</option><option value="off">{tl`Nenhum`}</option><option value="voice">{tl`Voz`}</option></select></Row></>}
     <h3>{tl`Médias`}</h3>
     <Row label={tl`Médias exibidas`} note={tl`Na tabela da sessão, nas estatísticas e nos widgets. O FMC e o Multi-Blind têm as próprias.`} {...at('avgs')}>{null}</Row><AvgPicker />
+    {small && <><h3>{tl`Resumo na tela do Timer`}</h3><p className="k">{tl`Até 5 linhas, no canto de baixo da tela do Timer. Solves conta a sessão atual; Total, todas as sessões.`}</p><FootPicker /></>}
     <h3>{tl`Sons e recordes`}</h3>
     <Row label={tl`Sons do timer`} note={tl`Ao iniciar, ao parar e ao bater recorde.`} {...at('sounds')}><Toggle label={tl`Sons do timer`} on={!!eff.sounds} onChange={(sounds) => { p({ sounds }); if (sounds) sound.start(); }} /></Row>
     <Row label={tl`Aviso de recorde pessoal`} note={tl`Single, Ao5 e Ao12, contando todas as sessões da modalidade.`} {...at('pb')}><Toggle label={tl`Aviso de recorde pessoal`} on={eff.pb !== false} onChange={(pb) => p({ pb })} /></Row>
   </>);
 }
 const ITEMS = [...PARTS, ...WIDGETS.map((w) => ({ id: 'w:' + w.id, label: `Widget ${w.title}` }))], IDS = ITEMS.map((x) => x.id);
+/** Na tela pequena, os widgets já ficam fechados durante a solve: só o desenho do scramble, que está no rodapé, segue a escolha. */
+const SMALL: Record<string, string> = { session: tl`Resumo no rodapé`, 'w:cube': tl`Desenho do scramble` };
 export function SolvingTab() {
-  const { eff, set, patchSettings, patchTimer: p } = useApp(), at = useScope(), now = presetOf(eff, IDS);
+  const { eff, set, patchSettings, patchTimer: p } = useApp(), at = useScope(), now = presetOf(eff, IDS), small = useNarrow(), items = small ? ITEMS.filter((x) => !x.id.startsWith('w:') || x.id in SMALL).map((x) => ({ ...x, label: SMALL[x.id] ?? x.label })) : ITEMS;
   const flip = (id: string, hide: boolean) => p({ hide: { ...Object.fromEntries(IDS.map((x) => [x, isHidden(eff, x)])), [id]: hide } });
   return (<>
     <h3>Smart Cube</h3>
@@ -50,7 +55,7 @@ export function SolvingTab() {
     <Row label={tl`Tempo correndo`} note={tl`O tempo gravado é sempre completo.`} {...at('upd')}><select aria-label={tl`Tempo correndo`} value={eff.upd ?? 'cs'} onChange={(e) => p({ upd: e.target.value as Settings['upd'] })}><option value="cs">{tl`Centésimos`}</option><option value="ds">{tl`Décimos`}</option><option value="s">{tl`Segundos`}</option><option value="off">{tl`Escondido`}</option></select></Row>
     <Row label={tl`O que esconder`} note={tl`Marque o que some da tela enquanto o tempo corre. Tudo volta quando ele para.`} {...at('hide')}>
       <div className="seg small" role="group" aria-label={tl`Escolhas prontas`}>{([['none', tl`Nada`], ['default', tl`Padrão`], ['focus', tl`Modo foco`]] as const).map(([id, l]) => <button key={id} className={now === id ? 'on' : ''} aria-pressed={now === id} onClick={() => p({ hide: preset(id, IDS) })}>{l}</button>)}</div></Row>
-    <ul className="cfg-hide">{ITEMS.map((x) => <li key={x.id}><label><input type="checkbox" checked={isHidden(eff, x.id)} onChange={(e) => flip(x.id, e.target.checked)} />{x.label}</label></li>)}</ul>
-    <p className="k">{tl`Giros e TPS em tempo real ficam no widget Solve ao vivo, no método Smart Cube.`}</p>
+    <ul className="cfg-hide">{items.map((x) => <li key={x.id}><label><input type="checkbox" checked={isHidden(eff, x.id)} onChange={(e) => flip(x.id, e.target.checked)} />{x.label}</label></li>)}</ul>
+    {!small && <p className="k">{tl`Giros e TPS em tempo real ficam no widget Solve ao vivo, no método Smart Cube.`}</p>}
   </>);
 }

@@ -3,7 +3,7 @@ import { generateScramble, noScramble } from '../services/scrambles';
 
 /** Scrambles da modalidade atual, com ou sem Smart Cube. O próximo é gerado com antecedência. */
 /** Sem scramble no Multi-Blind: devolve vazio e não gera nada. */
-export function useScramble(event: string) {
+export function useScramble(event: string, /** cubos do relay personalizado */ relay?: string) {
   const off = noScramble(event);
   const [hist, setHist] = useState<string[]>([]);
   const [i, setI] = useState(-1);
@@ -16,10 +16,10 @@ export function useScramble(event: string) {
   const fix = (s: string | null) => { F.current = s; setFixed(s); setTurn((t) => t + 1); };
 
   const prefetch = useCallback(() => {
-    const p = generateScramble(event);
+    const p = generateScramble(event, relay);
     p.catch(() => {}); // a falha é tratada por quem consumir a promessa
     next.current = p;
-  }, [event]);
+  }, [event, relay]);
 
   const advance = useCallback(async () => {
     if (F.current != null) return setTurn((t) => t + 1);
@@ -28,7 +28,7 @@ export function useScramble(event: string) {
     setFailed(false);
     try {
       if (off) { setHist(['']); setI(-2); return; }
-      const s = await (next.current ?? generateScramble(event));
+      const s = await (next.current ?? generateScramble(event, relay));
       if (generation.current !== token) return;
       setHist((h) => [...h.slice(-1), s]); // o atual e o anterior: voltar vai só um passo
       setI(-2);
@@ -39,7 +39,7 @@ export function useScramble(event: string) {
     } finally {
       if (generation.current === token) setLoading(false);
     }
-  }, [event, off, prefetch]);
+  }, [event, relay, off, prefetch]);
 
   useEffect(() => {
     generation.current++;

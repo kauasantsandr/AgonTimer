@@ -6,6 +6,7 @@ export interface Solve { id: string; t: number; pen: Penalty; scr: string; c: st
   /** Fewest Moves: o resultado é o número de movimentos (t é o tempo usado, se informado) */ fm?: number; /** Fewest Moves: a solução escrita */ sol?: string;
   /** Multi-Blind: [resolvidos, tentados]; t é o tempo total */ mb?: [number, number]; tags?: string[]; /** quando foi editado pela última vez (sincronização; sem edição, vale ts) */ m?: number }
 export interface Session { id: string; name: string; event: string; solves: Solve[];
+  /** relay personalizado: quantos cubos do 2x2 ao 7x7, ex.: "1,2,0,0,0,0" (lib/relay.ts) */ relay?: string;
   /** método de medição desta sessão (padrão: Settings.entry, depois o teclado) */ method?: 'keys' | 'type' | 'gan' | 'p2' | 'cube';
   /** fonte do tempo no método Smart Cube (padrão: o cubo) */ clock?: 'keys' | 'gan' | 'p2' | 'cube';
   /** ajustes do timer próprios desta sessão; os ausentes seguem os globais (lib/scope.ts) */ set?: SessionSettings; /** quando o nome ou a modalidade mudou (sincronização) */ m?: number }
@@ -17,6 +18,7 @@ export interface Settings { theme: 'dark' | 'light'; /** antigo, sem uso: ficava
   /** widgets na ordem de exibição; os ausentes usam o padrão do registro */ widgets?: WidgetState[];
   /** metas por modalidade: n = 0 é o single, senão a média de n (Ao5, Mo3…); target no valor da modalidade (ms ou movimentos) */ goals?: Record<string, Goal>;
   /** widget Solves por data: o tipo de período e, no personalizado, os dias (AAAA-MM-DD) */ count?: { by: import('./lib/insights').Span; from?: string; to?: string };
+  /** linhas do rodapé do Timer no celular (lib/foot.ts) */ foot?: string[];
   /** médias da tabela da sessão, pelo tamanho; 3 = Mo3 (padrão: 5, 12, 50 e 100; lib/averages.ts) */ avgs?: number[]; /** cor da cruz (face): treino e cruz ótima; 'any' = todas (padrão: U, branca) */ cross?: string; /** treino de algoritmos, por caso (cube/drill.ts) */ drill?: import('./cube/drill').DrillLog;
   /** personalização do visual (lib/look.ts) */ look?: import('./lib/look').Look; /** Smart Cube conectado: cubo 3D no centro do timer (padrão sim) */ cubeStage?: boolean; /** vira a face da cruz para baixo durante a solve (padrão sim) */ cubeHold?: boolean; /** solve com Smart Cube: só o cubo, o tempo e o TPS na tela (padrão sim) */ cubeFocus?: boolean;
   /** aparência: alto contraste, cor de destaque e cores do cubo no 3D */ contrast?: boolean; accent?: string; /** desenho do scramble em 3D (fora do 3x3) */ draw3d?: boolean;

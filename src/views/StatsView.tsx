@@ -1,4 +1,5 @@
 import { LOCALE, tl } from '../lib/i18n';
+import { goalKey, sameEvent } from '../lib/relay';
 import { useMemo, useState } from 'react';
 import { useApp } from '../store/AppStore';
 import { summary, type Value } from '../lib/stats';
@@ -33,7 +34,7 @@ export function StatsView({ onTrain }: { /** abre o treino de um caso */ onTrain
   const items: [string, string][] = [[tl`Último`, m.single(s.single)], [tl`Melhor`, m.single(s.best)], [tl`Pior`, m.single(s.worst)], ...(m.kind === 'mbf' ? [] : [[tl`Média`, m.avg(s.mean)] as [string, string]]), ...m.defs.flatMap((d): [string, string][] => [[d.label, m.avg(s.avg[d.n].now)], [tl`Melhor ${d.label}`, m.avg(s.avg[d.n].best)]])];
   return (<div className="stats-page"><div className="head"><div><h2>{tl`Estatísticas da sessão`}</h2><p className="sub">{tl`${s.count} solves, ${s.count - s.ok} DNF. ${RULE[m.kind]}`}</p></div><SessionPicker /></div>
     <div className="grid tiles">{items.map(([key, v]) => <div key={key}><div className="k">{key}</div><div className="v">{v}</div></div>)}</div>
-    {m.kind !== 'mbf' && <GoalCard key={session.event} m={m} session={session} />}
+    {m.kind !== 'mbf' && <GoalCard key={goalKey(session)} m={m} session={session} />}
     <section className="card"><div className="row between"><h3>{tl`Evolução`}</h3>
       <div className="seg" role="group" aria-label={tl`Agrupar`}>{([['solve', tl`Por solve`], ['day', tl`Por dia`], ['week', tl`Por semana`]] as const).map(([id, l]) => <button key={id} className={view === id ? 'on' : ''} aria-pressed={view === id} onClick={() => setView(id)}>{l}</button>)}</div></div>
       {view === 'solve' ? <EvolutionChart solves={list} event={session.event} /> : <PeriodChart points={points} moving={moving} k={k} fmt={plot.fmt} period={view} />}
@@ -49,12 +50,12 @@ export function StatsView({ onTrain }: { /** abre o treino de um caso */ onTrain
 }
 /** Meta pessoal da modalidade: um alvo para o single ou uma média, com o progresso do melhor resultado até ele. */
 function GoalCard({ m, session }: { m: Metric; session: Session }) {
-  const a = useApp(), goal = a.set.goals?.[session.event];
+  const a = useApp(), key = goalKey(session), goal = a.set.goals?.[key];
   const [n, setN] = useState(goal?.n ?? (m.defs[0]?.n ?? 0)), [text, setText] = useState(goal ? (m.kind === 'time' ? fmt(goal.target) : String(goal.target)) : '');
   const opts = m.kind === 'time' ? [0, ...cleanAvgs([5, 12, 50, 100, ...m.defs.map((d) => d.n), ...(goal?.n ? [goal.n] : [])])] : [0, ...m.defs.map((d) => d.n)];
   const parsed = m.kind === 'time' ? parseTime(text) : /^\d{1,2}(\.\d{1,2})?$/.test(text.trim()) ? Number(text) : null;
-  const save = (e: React.FormEvent) => { e.preventDefault(); if (parsed == null) return; a.patchSettings({ goals: { ...a.set.goals, [session.event]: { n, target: parsed } } }); };
-  const clear = () => { const { [session.event]: _, ...rest } = a.set.goals ?? {}; a.patchSettings({ goals: rest }); };
+  const save = (e: React.FormEvent) => { e.preventDefault(); if (parsed == null) return; a.patchSettings({ goals: { ...a.set.goals, [key]: { n, target: parsed } } }); };
+  const clear = () => { const { [key]: _, ...rest } = a.set.goals ?? {}; a.patchSettings({ goals: rest }); };
   return (<section className="card goal"><h3>{tl`Meta`}</h3>
     {goal && <GoalNow goal={goal} list={session.solves} m={m} />}
     <form className="row" onSubmit={save}>
@@ -66,7 +67,7 @@ function GoalCard({ m, session }: { m: Metric; session: Session }) {
 }
 /** Compara a sessão atual com outra da mesma modalidade, linha a linha. */
 function CompareCard({ m, session, sessions }: { m: Metric; session: Session; sessions: Session[] }) {
-  const others = sessions.filter((x) => x.event === session.event && x.id !== session.id), [id, setId] = useState(others[0]?.id ?? '');
+  const others = sessions.filter((x) => sameEvent(x, session) && x.id !== session.id), [id, setId] = useState(others[0]?.id ?? '');
   const other = others.find((x) => x.id === id) ?? others[0];
   const A = useMemo(() => summary(session.solves, m.value, m.defs), [session.solves, m]), B = useMemo(() => (other ? summary(other.solves, m.value, m.defs) : null), [other, m]);
   if (!others.length) return (<section className="card"><h3>{tl`Comparar sessões`}</h3><p className="k">{tl`Crie outra sessão desta modalidade para comparar.`}</p></section>);

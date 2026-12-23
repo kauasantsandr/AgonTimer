@@ -19,7 +19,7 @@ export function BattlesView({ r, cube, battle, onPlay, onSubmit }: { r: R; cube:
   if (!r.room) return (<><h2>Online Battle</h2><div className="row" style={{ marginBottom: 8 }}><span className="tag">{tl`Conectado${r.latency != null ? ` · ${r.latency} ms` : ''}`}</span><button className="btn" onClick={r.disconnect}>{tl`Desconectar`}</button></div>
     {r.error && <div className="note">{r.error}</div>}
     <h3>{tl`Criar sala`}</h3><div className="row"><input placeholder={tl`Nome da sala`} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
-      <select value={f.event} onChange={(e) => setF({ ...f, event: e.target.value })}><EventOptions /></select>
+      <select value={f.event} onChange={(e) => setF({ ...f, event: e.target.value })}><EventOptions skip={['guildford', 'miniguild', 'relay']} /></select>
       <select value={f.mode} onChange={(e) => setF({ ...f, mode: e.target.value })}>{[['single', 'Single'], ['bo3', tl`Melhor de 3`], ['bo5', tl`Melhor de 5`], ['ao5', 'Ao5'], ['ao12', 'Ao12'], ['free', tl`Livre`]].map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
       <select value={f.isPublic ? 'p' : 'v'} onChange={(e) => setF({ ...f, isPublic: e.target.value === 'p' })}><option value="p">{tl`Pública`}</option><option value="v">{tl`Privada`}</option></select>
       <button className="btn" onClick={() => r.create(f)}>{tl`Criar`}</button></div>

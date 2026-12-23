@@ -11,7 +11,7 @@ for (const f of files) {
     if (!n || typeof n !== 'object') return; if (Array.isArray(n)) return n.forEach((x) => walk(x, inTl));
     if (n.type === 'TaggedTemplateExpression' && n.tag.name === 'tl') { used.add(keyOf(n.quasi.quasis.map((q: any) => q.value.cooked))); return walk(n.quasi.expressions); }
     const s = n.type === 'JSXText' || (n.type === 'Literal' && typeof n.value === 'string') ? n.value : n.type === 'TemplateElement' ? n.value.cooked : '';
-    if (/[À-ú]/.test(s) && !INTERNAL.test(f)) loose.push(`${f}: ${s.trim()}`);
+    if (/[À-ÖØ-ú]/.test(s) && !INTERNAL.test(f)) loose.push(`${f}: ${s.trim()}`);
     for (const k in n) if (k !== 'parent' && k !== 'type') walk(n[k]);
   };
   walk(parseAst(readFileSync(f, 'utf8'), { lang: f.endsWith('x') ? 'tsx' : 'ts' }).body);
