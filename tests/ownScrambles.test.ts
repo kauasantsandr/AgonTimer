@@ -3,7 +3,8 @@ import { puzzles } from 'cubing/puzzles';
 import { IVY_FACES, IVY_SOLVED, applyIvy, ivyTable } from '../src/cube/ivy';
 import { applyN, solvedN } from '../src/cube/nxn';
 import { bigScramble, gigaAlg, gigaScramble } from '../src/services/ownScrambles';
-import { EVENTS, generateScramble, readScramble } from '../src/services/scrambles';
+import { EVENTS, generateScramble } from '../src/services/scrambles';
+import { readScramble } from '../src/services/readScramble';
 import { drawParts } from '../src/components/ScrambleDraw';
 describe('cubos grandes', () => {
   it('do 8x8 ao 13x13: tamanho certo, todas as camadas usadas e desenho possível', () => {
@@ -22,4 +23,4 @@ describe('Gigaminx', () => {
   it('no Megaminx, onde R++ existe, a conversão dá o mesmo estado', async () => { const kp = (await puzzles.megaminx.kpuzzle()).defaultPattern(); for (const m of ['R++', 'R--', 'D++', 'D--', "R++ D-- U' R-- D++ U"]) expect(kp.applyAlg(gigaAlg(m)).isIdentical(kp.applyAlg(m)), m).toBe(true); });
   it('o desenho aceita o scramble inteiro', async () => { const s = gigaScramble(), kp = (await puzzles.gigaminx.kpuzzle()).defaultPattern(); expect(s.split('\n')).toHaveLength(10); expect(kp.applyAlg(drawParts('gigaminx', s)[0].alg).isIdentical(kp)).toBe(false); expect(kp.applyAlg(gigaAlg('r++ r--')).isIdentical(kp)).toBe(true); });
 });
-it('todo scramble próprio tem desenho e é aceito ao fixar', async () => { for (const e of EVENTS.filter((x) => x.own)) { const s = await generateScramble(e.id); expect(await readScramble(e.id, s), e.id).toBe(s); expect(drawParts(e.id, s)[0].puzzle).toBe(e.size ? `${e.size}x${e.size}x${e.size}` : e.id); } });
+it('todo scramble próprio tem desenho e é aceito ao fixar', async () => { for (const e of EVENTS.filter((x) => x.own)) { const s = await generateScramble(e.id); expect(await readScramble(e.id, s), e.id).toEqual({ scr: s }); expect(drawParts(e.id, s)[0].puzzle).toBe(e.size ? `${e.size}x${e.size}x${e.size}` : e.id); } });

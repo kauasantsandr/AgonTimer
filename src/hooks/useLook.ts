@@ -10,9 +10,10 @@ function loadFont(name: string | undefined) {
   const l = document.createElement('link'); l.id = id; l.rel = 'stylesheet'; l.href = `https://fonts.googleapis.com/css2?family=${name.replace(/ /g, '+')}:wght@400;500;600&display=swap`; document.head.append(l);
 }
 /** Aplica tema, destaque e personalização no documento. */
-export function useLook(set: Settings) {
+export function useLook(set: Settings, /** tamanho do scramble na sessão atual, em % */ scrSize = 100) {
   const img = useSyncExternalStore(bgImage.subscribe, bgImage.get);
   useEffect(() => { if (set.look?.image) void bgImage.load(); }, [set.look?.image]);
+  useEffect(() => { const st = document.documentElement.style; if (scrSize === 100) st.removeProperty('--ss'); else st.setProperty('--ss', String(scrSize / 100)); }, [scrSize]);
   useEffect(() => {
     const el = document.documentElement, l = cleanLook(set.look), { ac, on } = accentVars(set.accent, set.theme);
     el.dataset.theme = set.theme; el.dataset.motion = l.motion ?? (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'off' : 'smooth'); el.dataset.cube = modelOf(set.cube); if (l.font) el.dataset.font = 'own'; else delete el.dataset.font; for (const [k, on] of [['sfont', l.statFont], ['wfont', l.widgetFont], ['border', l.bdW]] as const) if (on) el.dataset[k] = ''; else delete el.dataset[k]; if (set.contrast) el.dataset.contrast = 'more'; else delete el.dataset.contrast;

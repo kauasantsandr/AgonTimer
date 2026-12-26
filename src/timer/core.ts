@@ -24,6 +24,8 @@ export interface Core {
   verdict: Verdict | null; flag: Flag | null;
   /** Tempo do Cubo medido pela chegada dos giros no navegador, porque o cubo não mandou o horário do 1º ou do último: precisa de confirmação. */
   approx: boolean;
+  /** Multi-Phase: quantas fases a tentativa tem (capturado no início) e as marcas já feitas, em ms desde o início. */
+  phases: number; splits: number[];
   /** blocked: tentou iniciar com o início impedido (ver Config.blocked). */
   note: 'gan-lost' | 'cube-lost' | 'blocked' | null;
 }
@@ -33,9 +35,9 @@ export interface Config {
   source: 'keys' | 'gan' | 'cube';
   /** método Smart Cube: a penalidade vem do estado final do cubo */ judge: boolean;
   /** início impedido (no Smart Cube: cubo desconectado ou scramble não conferido) */ blocked: boolean;
-  scr: string; sid: string;
+  scr: string; sid: string; /** fases da tentativa (padrão: 1, sem marcas) */ phases?: number;
 }
-export interface Result { ms: number; pen: Penalty; clock: Clock; scr: string; sid: string }
+export interface Result { ms: number; pen: Penalty; clock: Clock; scr: string; sid: string; /** marcas das fases, acumuladas; só existe se houve alguma */ splits?: number[] }
 export type CoreEvent =
   | { type: 'press' | 'release' | 'abort' | 'cancel' | 'discard' | 'clear'; at: number }
   | { type: 'gan'; at: number; phase: GanPhase; /** tempo do dispositivo, presente uma única vez por solve */ ms?: number }
@@ -44,9 +46,11 @@ export type CoreEvent =
   | { type: 'resolve'; at: number; pen: Penalty }
   /** Fonte Cubo: o solve começou (1º giro) ou terminou; `ms` pelo relógio do cubo, null se o horário se perdeu. */
   | { type: 'cube'; at: number; run: boolean; ms?: number | null };
-export const INITIAL: Core = { phase: 'idle', clock: null, review: null, armed: false, inspAt: null, holdAt: 0, t0: 0, endAt: -Infinity, ms: null, pen: 0, scr: '', sid: '', judge: false, verdict: null, flag: null, note: null, approx: false };
+export const INITIAL: Core = { phase: 'idle', clock: null, review: null, armed: false, inspAt: null, holdAt: 0, t0: 0, endAt: -Infinity, ms: null, pen: 0, scr: '', sid: '', judge: false, verdict: null, flag: null, note: null, approx: false, phases: 1, splits: [] };
 /** Após parar, ignora novos toques por um instante: bater com a mão toda no teclado não inicia outra tentativa. */
 export const STOP_GUARD = 500;
+/** Com fases, um toque logo após o anterior é a mesma batida: não marca outra fase nem para o tempo. */
+export const SPLIT_GUARD = 150;
 /** WCA: acima do limite é +2; mais de 2 s acima é DNF. */
 export const inspectionPenalty = (elapsed: number, limit: number): Penalty => (elapsed > limit + 2000 ? 'DNF' : elapsed > limit ? 2 : 0);
 /** Estado final → penalidade: resolvido, a uma rotação de face (90° ou 180°) ou mais longe. */
@@ -58,14 +62,14 @@ type Step = { s: Core; record?: Result };
 export function step(s: Core, e: CoreEvent, c: Config): Step {
   const same: Step = { s }, to = (p: Partial<Core>): Step => ({ s: { ...s, ...p } });
   const fresh = { review: null, armed: false, note: null, verdict: null, flag: null, approx: false } as const;
-  const record = (x: Core): Step => ({ s: x, record: { ms: x.ms!, pen: x.pen, clock: x.clock!, scr: x.scr, sid: x.sid } });
-  const begin = (clock: Clock) => to({ ...fresh, phase: 'running', clock, t0: e.at, ms: null, pen: s.inspAt == null ? 0 : inspectionPenalty(e.at - s.inspAt, c.inspMs), inspAt: null, scr: c.scr, sid: c.sid, judge: c.judge });
+  const record = (x: Core): Step => ({ s: x, record: { ms: x.ms!, pen: x.pen, clock: x.clock!, scr: x.scr, sid: x.sid, ...(x.splits.length ? { splits: x.splits } : {}) } });
+  const begin = (clock: Clock) => to({ ...fresh, phase: 'running', clock, t0: e.at, ms: null, pen: s.inspAt == null ? 0 : inspectionPenalty(e.at - s.inspAt, c.inspMs), inspAt: null, scr: c.scr, sid: c.sid, judge: c.judge, phases: clock === 'cube' ? 1 : c.phases ?? 1, splits: [] });
   const finish = (clock: Clock, raw: number): Step => {
-    const run = s.phase === 'running' ? { pen: s.pen, scr: s.scr, sid: s.sid, judge: s.judge } : { pen: 0 as Penalty, scr: c.scr, sid: c.sid, judge: c.judge };
+    const run = s.phase === 'running' ? { pen: s.pen, scr: s.scr, sid: s.sid, judge: s.judge, splits: s.splits.filter((x) => x < raw) } : { pen: 0 as Penalty, scr: c.scr, sid: c.sid, judge: c.judge, splits: [] };
     const x: Core = { ...s, ...fresh, ...run, phase: 'done', clock, ms: Math.floor(raw), inspAt: null, endAt: e.at };
     return run.judge ? { s: { ...x, phase: 'review', review: 'checking' } } : record(x);
   };
-  const stop = (p: Partial<Core> = {}) => to({ ...fresh, phase: 'idle', clock: null, inspAt: null, ms: null, ...p });
+  const stop = (p: Partial<Core> = {}) => to({ ...fresh, phase: 'idle', clock: null, inspAt: null, ms: null, splits: [], ...p });
   /** Desiste da preparação: volta à inspeção em andamento ou ao último resultado. */
   const rest = (p: Partial<Core> = {}) => to({ ...(s.inspAt != null ? { phase: 'inspecting', clock: null } : { phase: s.ms != null ? 'done' : 'idle' }), armed: false, ...p });
   const free = s.phase === 'idle' || s.phase === 'done';
@@ -73,7 +77,13 @@ export function step(s: Core, e: CoreEvent, c: Config): Step {
   const manualHold = s.phase === 'holding' && s.clock === 'manual';
   switch (e.type) {
     case 'press':
-      if (s.phase === 'running') return s.clock === 'manual' ? finish('manual', e.at - s.t0) : same;
+      if (s.phase === 'running') {
+        // Com fases, cada toque marca uma, e o último para o tempo. Nos timers externos o toque só marca: quem para é o aparelho.
+        const ms = Math.floor(e.at - s.t0);
+        if (s.phases > 1 && ms - (s.splits.at(-1) ?? 0) < SPLIT_GUARD) return same;
+        if (s.splits.length < s.phases - 1) return to({ splits: [...s.splits, ms] });
+        return s.clock === 'manual' ? finish('manual', e.at - s.t0) : same;
+      }
       if ((!free && s.phase !== 'inspecting') || e.at - s.endAt < STOP_GUARD) return same;
       if (c.source === 'cube') return same;
       if (c.source === 'gan') return c.insp && s.phase !== 'inspecting' ? to({ ...fresh, phase: 'inspecting', clock: null, inspAt: e.at }) : same;

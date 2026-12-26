@@ -6,7 +6,7 @@ import type { Metric } from './result';
 export interface NewRecord { label: string; value: number; prev: number; single: boolean }
 const least = (xs: (number | null)[]) => xs.reduce<number>((b, x) => (x != null && x < b ? x : b), INF);
 /**
- * Recordes pessoais batidos por um solve: single e as duas primeiras médias (Ao5 e Ao12; no FMC, Mo3 e Ao5).
+ * Recordes pessoais batidos por um solve: single e as duas primeiras médias (Ao5 e Ao12; no FMC, no 6x6 e no 7x7, Mo3 e Ao5).
  * Compara com tudo o que veio antes na modalidade, em todas as sessões. O primeiro resultado de todos não é "recorde batido".
  */
 export function newRecords(sessions: Session[], id: string, metricOf: (event: string) => Metric): NewRecord[] {

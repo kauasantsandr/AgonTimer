@@ -12,7 +12,7 @@ Timer de speedcubing no navegador, feito para quem usa Smart Cube e bom para que
 
 ## Destaques
 
-**Ele entende a sua solve.** Com um Smart Cube, cada solve vira uma reconstrução CFOP: tempo, reconhecimento, giros e TPS de cada fase, os casos de OLL e PLL, e a cruz que você fez ao lado da melhor possível. Ele também reconhece **XCross, pseudo slotting, multi slotting e keyhole**. Dá para rever em replay e compartilhar em GIF.
+**Ele entende a sua solve.** Com um Smart Cube, cada solve vira uma reconstrução CFOP: tempo, reconhecimento, giros e TPS de cada fase (com e sem o reconhecimento) e os casos de OLL e PLL. Ele também reconhece **XCross, pseudo slotting, multi slotting e keyhole**. Dá para rever em replay e compartilhar em GIF, com as rotações do cubo nos modelos com giroscópio.
 
 **Errou o scramble? Ele conserta.** O cubo acompanha o embaralhamento giro a giro e mostra o que desfazer. Se você se perder, ele calcula outro caminho a partir de onde o cubo está, até o mesmo scramble.
 
@@ -30,12 +30,13 @@ Timer de speedcubing no navegador, feito para quem usa Smart Cube e bom para que
 
 ## E o que se espera de um bom timer
 
-- Scrambles oficiais (random-state) das modalidades da WCA, mais modalidades não oficiais (Gigaminx, Ivy Cube, Kilominx…), Big Cubes do 8x8 ao 13x13, Guildford, Mini Guildford, relays com os cubos que você escolher e treino de casos do 3x3. No Multi-Blind, só a tentativa é registrada.
+- Scrambles no padrão da WCA, gerados pelo cubing.js, para as modalidades oficiais, mais modalidades não oficiais (Gigaminx, Ivy Cube, Kilominx…), Big Cubes do 8x8 ao 13x13, Guildford, Mini Guildford, relays com os cubos que você escolher e treino de casos do 3x3. No Multi-Blind, só a tentativa é registrada.
 - Cinco formas de medir: cronômetro (teclado ou toque), tempo digitado, Smart Timer, timer com cabo P2 e Smart Cube.
 - Inspeção opcional, com aviso por voz ou bipe.
 - Médias de Mo3 a Ao10000, recordes, evolução, distribuição, calendário de prática, metas e comparação entre sessões.
+- Multi-Phase: divida a solve em até 10 fases e veja o tempo de cada uma.
 - Previsão da próxima média: o melhor caso, o pior e o tempo que bate o recorde.
-- Histórico com tags, comentários, filtros e exportação em texto ou CSV.
+- Histórico com duas médias à sua escolha, comentários, filtros, ordenação e exportação em texto ou CSV.
 - Temas, cores, fontes, imagem de fundo, modelos de cubo, posição dos painéis e widgets que você liga, desliga e reordena.
 - Funciona sem internet depois da primeira visita e pode ser instalado como aplicativo.
 

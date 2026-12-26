@@ -3,25 +3,18 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { eventDef } from '../services/scrambles';
 import { RELAY_LABEL, splitLeg } from '../lib/relay';
 import { gigaAlg } from '../services/ownScrambles';
+import { PUZZLE, puzzleOf } from '../services/readScramble';
 import { applyIvy } from '../cube/ivy';
 import { applyN } from '../cube/nxn';
 import { CubeView } from '../cube/CubeView';
 import { CubeNet } from './CubeNet';
-/** Evento do cubing.js (ou id da modalidade) → quebra-cabeça do TwistyPlayer. */
-const PUZZLE: Record<string, string> = {
-  '222': '2x2x2', '333': '3x3x3', '333bf': '3x3x3', '333fm': '3x3x3', '333oh': '3x3x3', '333mbf': '3x3x3', '444': '4x4x4', '444bf': '4x4x4',
-  '555': '5x5x5', '555bf': '5x5x5', '666': '6x6x6', '777': '7x7x7', clock: 'clock', minx: 'megaminx', pyram: 'pyraminx', skewb: 'skewb', sq1: 'square1',
-  fto: 'fto', kilominx: 'kilominx', master_tetraminx: 'master_tetraminx', redi_cube: 'redi_cube', baby_fto: 'baby_fto', gigaminx: 'gigaminx', ivy: 'ivy',
-};
 /** Nome da parte do relay → quebra-cabeça. */
 const RELAY = Object.fromEntries(Object.entries(RELAY_LABEL).map(([id, label]) => [label, PUZZLE[id]]));
 /** O que desenhar: um quebra-cabeça por parte do relay; no treino de casos, o 3x3. Scrambles em várias linhas (Megaminx) são um só. */
 export function drawParts(event: string, scramble: string): { puzzle: string; alg: string }[] {
   const def = eventDef(event), lines = scramble.split('\n').map((l) => l.trim()).filter(Boolean);
   if (Array.isArray(def?.gen)) return lines.map((l) => { const { name, alg } = splitLeg(l); return { puzzle: RELAY[name] ?? '3x3x3', alg }; });
-  const gen = def?.train ? '333' : typeof def?.gen === 'string' ? def.gen : event;
-  if (def?.size) return [{ puzzle: `${def.size}x${def.size}x${def.size}`, alg: lines.join(' ') }];
-  return [{ puzzle: PUZZLE[gen] ?? '3x3x3', alg: def?.own === 'giga' ? gigaAlg(scramble) : lines.join(' ') }];
+  return [{ puzzle: puzzleOf(event), alg: def?.own === 'giga' ? gigaAlg(scramble) : lines.join(' ') }];
 }
 /** Cubos NxN e o Ivy usam o desenho do app, igual ao do Smart Cube; os outros quebra-cabeças, o do cubing.js. */
 function Part(p: { puzzle: string; alg: string; height: number | string; onFail(): void; view: '2D' | '3D' }) {

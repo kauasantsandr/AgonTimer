@@ -5,15 +5,11 @@ import { ACCENTS, FACES, FACE_LABEL, MODELS, SCHEMES, accentVars, cubeColors, mo
 import { COLOR_LABEL, FONTS, LOOKS, RANGES, inColumn, lookNum, trayOf, type Look, type LookColor, type LookNum } from '../lib/look';
 import { bgImage } from '../lib/bgImage';
 import { useNarrow, usePhone } from '../hooks/useNarrow';
-import { Check } from './parts';
+import { Check, Slider } from './parts';
 /** Cores do tema, para o seletor começar da cor em uso. */
 const BASE: Record<'dark' | 'light', Record<'bg' | 'panel' | 'text' | 'border', string>> = { dark: { bg: '#0e1113', panel: '#161a1d', text: '#e8edef', border: '#94a1a8' }, light: { bg: '#e9edef', panel: '#fbfcfc', text: '#14191c', border: '#55636b' } };
-/** Controle deslizante: grava depois de uma breve pausa, para arrastar não reescrever os dados a cada pixel. */
-function Range({ label, k, unit }: { label: string; k: LookNum; unit: string }) {
-  const { set } = useApp(), save = useLookPatch(), [lo, hi, def] = RANGES[k], now = lookNum(set.look, k), [v, setV] = useState(now), t = useRef<ReturnType<typeof setTimeout>>(undefined), S = useRef(save); S.current = save;
-  useEffect(() => setV(now), [now]); useEffect(() => () => clearTimeout(t.current), []);
-  return (<label className="range"><span>{label}</span><input type="range" min={lo} max={hi} step={hi - lo > 150 ? 2 : 1} value={v} onDoubleClick={() => S.current({ [k]: def })} onChange={(e) => { const x = +e.target.value; setV(x); clearTimeout(t.current); t.current = setTimeout(() => S.current({ [k]: x }), 60); }} /><output>{v}{unit}</output></label>);
-}
+/** Um número do visual, com os limites e o padrão dele. */
+function Range({ label, k, unit }: { label: string; k: LookNum; unit: string }) { const { set } = useApp(), save = useLookPatch(), [min, max, def] = RANGES[k]; return <Slider label={label} value={lookNum(set.look, k)} min={min} max={max} step={max - min > 150 ? 2 : 1} def={def} unit={unit} onSave={(v) => save({ [k]: v })} />; }
 function useLookPatch() { const { set, patchSettings } = useApp(); return (p: Partial<Look>) => patchSettings({ look: { ...set.look, ...p } }); }
 const Seg = <T extends string>({ label, value, opts, onChange }: { label: string; value: T; opts: [T, string][]; onChange(v: T): void }) => <div className="look-row"><span>{label}</span><div className="seg small" role="group" aria-label={label}>{opts.map(([id, l]) => <button key={id} className={value === id ? 'on' : ''} aria-pressed={value === id} onClick={() => onChange(id)}>{l}</button>)}</div></div>;
 /** Fonte da lista, ou o nome de uma instalada no aparelho. */
@@ -29,7 +25,6 @@ export function LookTab() {
   const pick = async (f?: File) => { if (file.current) file.current.value = ''; if (!f) return; try { await bgImage.set(f); setBad(false); save({ image: true }); } catch { setBad(true); } };
   /** "Tudo" move as cinco opacidades juntas. */
   const all = Math.round((lookNum(look, 'opSide') + lookNum(look, 'opTray') + lookNum(look, 'opStage') + lookNum(look, 'opHist') + lookNum(look, 'opScr')) / 5);
-  const [mix, setMix] = useState(all), t = useRef<ReturnType<typeof setTimeout>>(undefined); useEffect(() => setMix(all), [all]);
   return (<>
     <h3>{tl`Visuais prontos`}</h3>
     <div className="row tight">{LOOKS.map((x) => <button key={x.id} className="tag" onClick={() => p({ look: { side: look.side, tray: look.tray, trayAt: look.trayAt, center: look.center, image: look.image, motion: look.motion, ...x.look }, ...(x.look.colors ? { theme: 'dark' as const } : {}) })}>{x.look.colors && <i className="chip" style={{ background: x.look.colors.accent }} />}{x.label}</button>)}</div>
@@ -48,7 +43,8 @@ export function LookTab() {
     <Seg label="Widgets" value={pos} opts={[['left', tl`Esquerda`], ['right', tl`Direita`], ['top', tl`Em cima`], ['bottom', tl`Embaixo`]]} onChange={(tray) => save({ tray })} />
     <Seg label={tl`Alinhar widgets`} value={look.trayAt ?? (col ? 'start' : 'center')} opts={[['start', col ? tl`No topo` : tl`À esquerda`], ['center', tl`No centro`], ['end', col ? tl`No rodapé` : tl`À direita`]]} onChange={(trayAt) => save({ trayAt })} />
     <Seg label={tl`Centro do tempo`} value={look.center ?? 'screen'} opts={[['screen', tl`Na tela`], ['free', tl`Entre os painéis`]]} onChange={(center) => save({ center })} /></>}
-    <Range label={tl`Tudo`} k="scale" unit="%" />{!phone && <Range label={tl`Tempo`} k="timeSize" unit="%" />}<Range label={tl`Scramble`} k="scrSize" unit="%" />{!phone && <Range label={tl`Cubo no centro`} k="cubeSize" unit="%" />}
+    <Range label={tl`Tudo`} k="scale" unit="%" />{!phone && <Range label={tl`Tempo`} k="timeSize" unit="%" />}{!phone && <Range label={tl`Cubo no centro`} k="cubeSize" unit="%" />}
+    <p className="k">{tl`O tamanho do scramble fica em Timer, com valor global e por sessão.`}</p>
     {!small && <Range label={tl`Largura da sessão`} k="sideW" unit=" px" />}{!small && (col ? <Range key="w" label={tl`Largura dos widgets`} k="trayW" unit=" px" /> : <Range key="h" label={tl`Altura dos widgets`} k="trayH" unit=" px" />)}
     <h3>{tl`Bordas`}</h3>
     <p className="k">{tl`Em painéis, janelas, botões e campos.`}</p>
@@ -61,7 +57,7 @@ export function LookTab() {
     {look.image && <><Range label={tl`Desfoque da imagem`} k="imgBlur" unit=" px" /><Range label={tl`Escurecer com a cor de fundo`} k="imgDim" unit="%" /></>}
     <p className="k">{tl`A imagem fica só neste aparelho: não vai no backup nem no Google Drive.`}</p>
     <h3>{tl`Opacidade dos fundos`}</h3>
-    <label className="range"><span>{tl`Todos juntos`}</span><input type="range" min={0} max={100} value={mix} onChange={(e) => { const v = +e.target.value; setMix(v); clearTimeout(t.current); t.current = setTimeout(() => save({ opSide: v, opTray: v, opStage: v, opHist: v, opScr: v }), 60); }} /><output>{mix}%</output></label>
+    <Slider label={tl`Todos juntos`} value={all} min={0} max={100} step={1} def={all} unit="%" onSave={(v) => save({ opSide: v, opTray: v, opStage: v, opHist: v, opScr: v })} />
     {!small && <Range label={tl`Painel da sessão`} k="opSide" unit="%" />}<Range label={tl`Lista de solves`} k="opHist" unit="%" /><Range label={tl`Scramble e textos do timer`} k="opScr" unit="%" /><Range label="Timer" k="opStage" unit="%" />{!small && <Range label="Widgets" k="opTray" unit="%" />}
     {(!small || look.image) && <Range label={tl`Desfoque atrás dos painéis`} k="glass" unit=" px" />}
     <h3>{tl`Cubo`}</h3>

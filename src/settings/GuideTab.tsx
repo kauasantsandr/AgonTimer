@@ -7,12 +7,13 @@ export function GuideTab() {
     <Part title={tl`Primeira solve`} open><ol>
       <li>{tl`Escolha a modalidade no painel da sessão. O segundo seletor, quando aparece, traz as variações: OH, Blind e treino de casos.`}</li>
       <li>{tl`Faça no cubo o scramble do topo da tela. Com o mouse em cima de um movimento, você vê o cubo até aquele ponto.`}</li>
+      <li>{tl`Os três pontos embaixo do scramble mostram Copiar, Próximo e Inserir, para usar um scramble seu na próxima solve.`}</li>
       <li>{tl`Segure a barra de espaço, ou o dedo na tela, até o tempo ficar verde. Solte para iniciar.`}</li>
       <li>{tl`Aperte qualquer tecla, ou toque na tela, para parar. O tempo é salvo sozinho.`}</li></ol></Part>
     <Part title={tl`Corrigir, penalizar e excluir`}><ul>
       <li>{tl`No computador, use os botões embaixo do tempo ou as teclas P (+2), D (DNF) e Delete.`}</li>
-      <li>{tl`No celular, deslize o dedo para baixo na tela do Timer.`}</li>
-      <li>{tl`Clique num solve da lista para ver o scramble, comentar e pôr tags.`}</li>
+      <li>{tl`No celular, use os botões embaixo do tempo ou deslize o dedo para baixo na tela do Timer. Em Atalhos e gestos, você escolhe um dos dois ou ambos.`}</li>
+      <li>{tl`Clique num solve da lista para ver o scramble, comentar ou corrigir o tempo. Clique numa média para ver as solves dela.`}</li>
       <li>{tl`Excluiu sem querer? O aviso embaixo da tela tem o botão Desfazer.`}</li></ul></Part>
     <Part title={tl`Teclas e gestos`}><ul>
       <li>{tl`Em Atalhos e gestos, você escolhe se o tempo inicia e para só com o espaço ou com qualquer tecla. Esc nunca inicia nem para.`}</li>
@@ -26,7 +27,8 @@ export function GuideTab() {
       <li>{tl`Na tela do Timer, troque o método para Smart Cube e clique em Conectar Smart Cube.`}</li>
       <li>{tl`Faça o scramble no cubo. Se errar, a tela mostra o que desfazer.`}</li>
       <li>{tl`Com o scramble pronto, o tempo começa no primeiro giro e para quando o cubo fica resolvido.`}</li></ol>
-      <p>{tl`O estado final decide a penalidade: a um giro de resolvido é +2, mais longe é DNF. Clique no solve para ver a reconstrução, com o tempo de cada fase.`}</p></Part>
+      <p>{tl`O estado final decide a penalidade: a um giro de resolvido é +2, mais longe é DNF. Clique no solve para ver a reconstrução, com o tempo de cada fase.`}</p>
+      <p>{tl`Se o cubo tem giroscópio, a reconstrução e o GIF repetem as rotações que você fez. Antes de começar, segure-o com o branco em cima e o verde na frente e clique em Calibrar.`}</p></Part>
     <Part title={tl`Smart Timer e timer com cabo`}><ul>
       <li>{tl`Smart Timer: troque o método, conecte por Bluetooth e use o aparelho normalmente. O tempo gravado é o dele.`}</li>
       <li>{tl`Timer com cabo (P2): ligue o cabo na entrada de microfone e libere o microfone quando o navegador pedir.`}</li></ul></Part>

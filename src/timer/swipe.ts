@@ -9,6 +9,13 @@ export const SWIPE_ACTIONS: { id: SwipeAction; label: string }[] = [
   { id: 'plus2', label: tl`+2 na última solve` }, { id: 'session', label: tl`Abrir a sessão` }, { id: 'widgets', label: tl`Abrir os widgets` }, { id: 'dnf', label: tl`DNF na última solve` }, { id: 'remove', label: tl`Excluir a última solve` },
   { id: 'pen', label: tl`Penalidade da última solve` }, { id: 'next', label: tl`Próximo scramble` }, { id: 'prev', label: tl`Scramble anterior` }, { id: 'ok', label: tl`Tirar a penalidade` }, { id: 'none', label: tl`Nada` }];
 export const DEFAULT_SWIPES: Record<SwipeDir, SwipeAction> = { right: 'prev', left: 'next', down: 'pen', up: 'widgets' };
+/** No celular, como dar penalidade e excluir a última solve. Os gestos de scramble e de painéis não dependem disto. */
+export type PenaltyBy = 'swipe' | 'both' | 'buttons';
+export const PENALTY_BY: { id: PenaltyBy; label: string }[] = [{ id: 'swipe', label: tl`Somente gestos` }, { id: 'both', label: tl`Gestos e botões` }, { id: 'buttons', label: tl`Somente botões` }];
+export const penaltyBy = (x: unknown): PenaltyBy => PENALTY_BY.find((o) => o.id === x)?.id ?? 'both';
+const ON_LAST: SwipeAction[] = ['pen', 'plus2', 'dnf', 'ok', 'remove'];
+/** O gesto que vale agora: com "Somente botões", os que mexem na última solve não fazem nada. */
+export const swipeFor = (id: SwipeAction, by: PenaltyBy): SwipeAction => (by === 'buttons' && ON_LAST.includes(id) ? 'none' : id);
 export type Swipes = Partial<Record<SwipeDir, SwipeAction>>;
 /** Gestos efetivos: os padrões com as trocas válidas da pessoa. */
 export function swipesOf(custom: Swipes | undefined): Record<SwipeDir, SwipeAction> {

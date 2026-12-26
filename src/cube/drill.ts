@@ -1,5 +1,5 @@
 import { SOLVED, applyMove } from './facelets';
-import { HOLD, OLL, PLL, f2lDone, invert, ollDone, run, solvedAfterAuf } from './cfop';
+import { HOLD, OLL, PLL, f2lDone, invert, merge, ollDone, run, solvedAfterAuf } from './cfop';
 /**
  * Treino de algoritmos com o Smart Cube. O caso existe num cubo virtual: os giros do cubo de verdade são aplicados nele, então
  * não é preciso montar o caso nem começar com o cubo resolvido.
@@ -19,9 +19,9 @@ export function drillStart(alg: string, down: string, auf = ''): string {
   const s = byCenter(run(caseState(alg), auf)), hold = HOLD[FACES.indexOf(down)], held = run(SOLVED, hold);
   return run([...s].map((c) => held[center(FACES.indexOf(c))]).join(''), invert(hold));
 }
-export interface DrillResult { recog: number; exec: number; moves: number }
+export interface DrillResult { recog: number; exec: number; /** giros, com R2 = 1 */ moves: number }
 export class Drill {
-  cur: string; private t0: number; private first = 0; count = 0; result: DrillResult | null = null;
+  cur: string; private t0: number; private first = 0; count = 0; private done: string[] = []; result: DrillResult | null = null;
   constructor(readonly kase: Case, readonly down: string, readonly start: string, now: number) { this.cur = start; this.t0 = now; }
   private get f() { return FACES.indexOf(this.down); }
   /** Como a pessoa vê o cubo: a cruz embaixo. */
@@ -31,12 +31,12 @@ export class Drill {
   /** Aplica um giro do cubo de verdade. `now`: quando ele chegou. */
   move(m: string, now: number): DrillResult | null {
     if (this.result) return null; const s = applyMove(this.cur, m); if (!s) return null;
-    if (!this.count) this.first = now; this.count++; this.cur = s;
-    if (s === this.start) { this.count = 0; return null; } // desfez tudo: o reconhecimento continua contando do início
+    if (!this.count) this.first = now; this.count++; this.cur = s; this.done.push(m);
+    if (s === this.start) { this.count = 0; this.done = []; return null; } // desfez tudo: o reconhecimento continua contando do início
     if (!ollDone(s, this.f) || (this.kase.set === 'pll' && !solvedAfterAuf(s))) return null;
-    return (this.result = { recog: Math.max(0, this.first - this.t0), exec: Math.max(0, now - this.first), moves: this.count });
+    return (this.result = { recog: Math.max(0, this.first - this.t0), exec: Math.max(0, now - this.first), moves: merge(this.done).length });
   }
-  retry(now: number) { this.cur = this.start; this.count = 0; this.t0 = now; this.result = null; }
+  retry(now: number) { this.cur = this.start; this.count = 0; this.done = []; this.t0 = now; this.result = null; }
 }
 /** Histórico de um caso: [vezes, soma do reconhecimento, soma da execução, melhor total], em ms. */
 export type DrillLog = Record<string, [number, number, number, number]>;

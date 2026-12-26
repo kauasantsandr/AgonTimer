@@ -56,9 +56,10 @@ export function summary(solves: Solve[], value: Value = val, defs: AvgDef[] = AV
     avg: Object.fromEntries(defs.map(({ n, mean }) => { const s = aoSeries(solves, n, value, mean); return [n, { now: s.at(-1) ?? null, best: lowest(s) }]; })),
   };
 }
-/** Os N solves de uma média: a atual (os últimos N) ou a melhor da sessão (a primeira, em caso de empate). Antes de haver N solves, null. */
-export function aoWindow(solves: Solve[], n: number, which: 'now' | 'best', value: Value = val, mean = false): { from: number; value: number } | null {
-  const s = aoSeries(solves, n, value, mean); let end = s.length - 1;
+export type Which = 'now' | 'best' | number;
+/** Os N solves de uma média: a atual (os últimos N), a melhor da sessão (a primeira, em caso de empate) ou a que termina no solve de posição `which`. Antes de haver N solves, null. */
+export function aoWindow(solves: Solve[], n: number, which: Which, value: Value = val, mean = false): { from: number; value: number } | null {
+  const s = aoSeries(solves, n, value, mean); let end = typeof which === 'number' ? which : s.length - 1;
   if (which === 'best') { end = -1; s.forEach((v, i) => { if (v != null && (end < 0 || v < s[end]!)) end = i; }); }
   return end < 0 || s[end] == null ? null : { from: end - n + 1, value: s[end]! };
 }
@@ -66,4 +67,18 @@ export function aoWindow(solves: Solve[], n: number, which: 'now' | 'best', valu
 export function trimmed(win: Solve[], value: Value = val, mean = false): Set<number> {
   const n = win.length, k = cut(n, mean), order = win.map((s, i) => [value(s), i] as const).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   return new Set([...order.slice(0, k), ...order.slice(n - k)].map(([, i]) => i));
+}
+export interface AvgFacts { best: number | null; /** DNF conta como o pior */ worst: number | null; /** média simples de todos os válidos, inclusive os descartados */ mean: number | null; /** desvio padrão dos que entram na média; null com DNF entre eles */ sd: number | null; out: Set<number>; values: number[] }
+/** Números da janela de uma média. */
+export function avgFacts(win: Solve[], value: Value = val, simple = false): AvgFacts {
+  const values = win.map(value), out = trimmed(win, value, simple), ok = values.filter((x) => x !== INF), kept = values.filter((_, i) => !out.has(i)), avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+  const mid = kept.length && !kept.includes(INF) ? avg(kept) : null;
+  return { best: lowest(ok), worst: values.reduce<number | null>((b, x) => (b == null || x > b ? x : b), null), mean: ok.length ? avg(ok) : null, sd: mid == null ? null : Math.sqrt(kept.reduce((a, x) => a + (x - mid) ** 2, 0) / kept.length), out, values };
+}
+export interface AvgRun { /** posição do primeiro solve na janela */ at: number; len: number; kind: 'best' | 'in' | 'dnf'; out: boolean }
+/** Barra da média: um pedaço por solve, na ordem em que foram feitos. Acima de 200 solves, vizinhos do mesmo tipo viram um pedaço só, senão não caberiam na tela. */
+export function avgRuns({ values, best, out }: AvgFacts): AvgRun[] {
+  const runs: AvgRun[] = [];
+  values.forEach((v, at) => { const kind = v === INF ? 'dnf' : v === best ? 'best' : 'in', o = out.has(at), last = runs.at(-1); if (values.length > 200 && last?.kind === kind && last.out === o) last.len++; else runs.push({ at, len: 1, kind, out: o }); });
+  return runs;
 }

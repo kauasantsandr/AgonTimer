@@ -36,11 +36,13 @@ export interface Metric {
   /** resultado de um solve, como aparece na lista */ solve(s: Solve): string;
   /** um valor isolado (melhor, pior, último) */ single(v: number | null): string;
   /** uma média */ avg(v: number | null): string;
-  /** médias da tabela: FMC tem Mo3 (a média oficial), Multi-Blind não tem média */ defs: AvgDef[];
+  /** médias da tabela, a principal primeiro: FMC, 6x6 e 7x7 têm Mo3 (a média oficial), Multi-Blind não tem média */ defs: AvgDef[];
   /** número para o gráfico, ou null (DNF) */ chart(s: Solve): number | null;
   unit: string;
 }
 const TIME: Metric = { kind: 'time', value: val, solve: fmtSolve, single: fmt, avg: fmtAvg, defs: AVG_DEFS, chart: (s) => { const v = val(s); return v === INF ? null : v / 1000; }, unit: 's' };
+/** 6x6 e 7x7: a média oficial é a Mo3; as outras continuam na tabela. */
+const BIG: Metric = { ...TIME, defs: [{ n: 3, label: 'Mo3', mean: true }, ...AVG_DEFS] };
 const fmNum = (v: number | null) => (v == null ? '–' : v === INF ? 'DNF' : Number.isInteger(v) ? String(v) : v.toFixed(2));
 const fmValue: Value = (s) => (s.pen === 'DNF' || s.fm == null ? INF : s.fm);
 const FM: Metric = {
@@ -52,4 +54,4 @@ const MBF: Metric = {
   single: (v) => { if (v == null) return '–'; if (v === INF) return 'DNF'; const d = mbfDecode(v); return mbfText(d.ok, d.tried, d.t); },
   avg: () => '–', defs: [], chart: (s) => (mbfValue(s) === INF ? null : mbfPoints(...s.mb!)), unit: 'pts',
 };
-export const metric = (event: string): Metric => ({ time: TIME, fm: FM, mbf: MBF })[kindOf(event)];
+export const metric = (event: string): Metric => (event === '666' || event === '777' ? BIG : { time: TIME, fm: FM, mbf: MBF }[kindOf(event)]);

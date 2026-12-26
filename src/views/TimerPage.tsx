@@ -29,7 +29,7 @@ export function TimerPage({ ctx, bar, records }: { ctx: WidgetCtx; bar: ReactNod
   const flip = (s: Side, label: string, icon: 'left' | 'tray') => <button className={`btn flat flip-${s}`} aria-label={label} aria-controls={`side-${s}`} aria-expanded={open(s)} title={`${open(s) ? tl`Esconder` : tl`Mostrar`} ${label.toLowerCase()}`} onClick={() => toggle(s)}><Icon name={icon} /><span className="lg">{label}</span></button>;
   const solo = soloSolve(a.set, ctx.at, ctx.cube.status === 'connected'), wide = !solo && wideSolve(a.eff, ctx.at, a.session.event, ctx.cube.status === 'connected'), small = useNarrow(), at = small ? 'left' : set.look?.side ?? 'left', pos = trayOf(set.look), right = at === 'right', flat = at === 'top' || at === 'bottom';
   const align = set.look?.trayAt ?? (pos === 'left' || pos === 'right' ? 'start' : 'center');
-  const session = side('left', flat ? `side flat at-${at}` : right ? 'side on-right' : 'side', tl`Sessão`, <SessionPanel onStats={ctx.openStats} compact={flat} />), tray = side('right', `tray at-${pos} al-${align}`, 'Widgets', <WidgetTray ctx={ctx} />);
+  const session = side('left', flat ? `side flat at-${at}` : right ? 'side on-right' : 'side', tl`Sessão`, <SessionPanel compact={flat} />), tray = side('right', `tray at-${pos} al-${align}`, 'Widgets', <WidgetTray ctx={ctx} />);
   /** Faixa de cima ou de baixo: com a sessão e os widgets no mesmo lugar, eles dividem a linha. */
   const band = (p: 'top' | 'bottom') => { const s = at === p, t = pos === p; return s && t ? <div className={`dock at-${p}`}>{session}{tray}</div> : s ? session : t ? tray : null; };
   return (<div data-center={set.look?.center ?? 'screen'} className="page" data-hide={hide || undefined} data-solo={solo || undefined} data-wide={wide || undefined}>

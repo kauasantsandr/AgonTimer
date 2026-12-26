@@ -21,7 +21,7 @@ export function useSmartCube(onEvent?: (e: CubeUpdate) => void) {
   const requestSync = useCallback(() => { const now = Date.now(); if (now - lastSync.current < 500) return; lastSync.current = now; link.current?.sync().catch((e) => setError(String(e?.message ?? e))); }, []);
   const handle = useCallback((e: CubeEvent) => {
     const t = tr.current;
-    if (e.type === 'gyro') { if (!hasGyro.current) { hasGyro.current = true; setGyroOn(true); } gyro.push(e.q); return; } // fora do React: chega a todo instante
+    if (e.type === 'gyro') { if (!hasGyro.current) { hasGyro.current = true; setGyroOn(true); } gyro.push(e.q, e.at); return; } // fora do React: chega a todo instante
     if (e.type === 'facelets') {
       const r = t.facelets(e.facelets, e.serial); setStats({ ...t.stats }); if (r.kind === 'stale') return;
       setFacelets(r.state); setSync(r.diverged ? 'diverged' : 'synced'); cb.current?.({ ...e, facelets: r.state });

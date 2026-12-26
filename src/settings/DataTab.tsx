@@ -8,11 +8,13 @@ import type { DriveSync } from '../hooks/useDriveSync';
 import { syncLabel } from '../components/SyncButton';
 import { ImportDialog, many } from './ImportDialog';
 import { DangerZone } from './DangerZone';
+import { ExportDialog } from '../panels/ExportDialog';
 import { Ask, type Question } from '../components/Dialog';
 /** Backup e importação, em arquivo ou no Google Drive. O que chega é conferido numa janela antes de entrar; importar acrescenta ou, se a pessoa escolher, substitui. */
 export function DataTab({ sync, onClose }: { sync: DriveSync; onClose(): void }) {
   const a = useApp(), input = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<ImportFile | null>(null), [msg, setMsg] = useState<{ bad?: boolean; text: string } | null>(null);
+  const [exp, setExp] = useState(false);
   const [busy, setBusy] = useState(''), [saved, setSaved] = useState<DriveFile[] | null>(null), [ask, setAsk] = useState<Question | null>(null);
   const total = a.sessions.reduce((n, s) => n + s.solves.length, 0), text = () => backupText({ sessions: a.sessions, cur: a.cur, set: a.set });
   useEffect(() => { if (drive.enabled) drive.prepare().catch(() => { /* o erro aparece ao clicar */ }); }, []);
@@ -30,7 +32,8 @@ export function DataTab({ sync, onClose }: { sync: DriveSync; onClose(): void })
     <p className="k">{tl`Você tem ${many(a.sessions.length, tl`sessão`, tl`sessões`)} e ${many(total, 'solve', 'solves')}, ${sync.on ? tl`guardados neste navegador e sincronizados com o seu Google Drive` : tl`guardados só neste navegador: limpar os dados do site apaga tudo`}. O backup leva as sessões e os ajustes.`}</p>
     <h3>{tl`Arquivo`}</h3>
     <input ref={input} type="file" accept=".json,.txt,application/json,text/plain" hidden onChange={(e) => pick(e.target.files?.[0])} />
-    <div className="row"><button className="btn primary" onClick={save}>{tl`Baixar backup`}</button><button className="btn" disabled={!!busy} onClick={() => input.current?.click()}>{tl`Importar arquivo`}</button></div>
+    <div className="row"><button className="btn primary" onClick={save}>{tl`Baixar backup`}</button><button className="btn" disabled={!!busy} onClick={() => input.current?.click()}>{tl`Importar arquivo`}</button><button className="btn" disabled={!a.session.solves.length} onClick={() => setExp(true)}>{tl`Exportar sessão`}</button></div>
+    {exp && <ExportDialog onClose={() => setExp(false)} />}
     <p className="k">{tl`Importa o backup do AgonTimer, do csTimer (Export, Export to file), do UkraTimer (Export) e do CubeDesk (Export data). Antes de entrar, você escolhe entre adicionar às sessões atuais ou substituir tudo.`}</p>
     {drive.enabled && <><h3>{tl`Sincronizar aparelhos`}</h3>
       <div className="row">{sync.on ? <><button className={sync.status.phase === 'login' ? 'btn primary' : 'btn'} disabled={!!busy || sync.status.phase === 'syncing'} onClick={() => void run('sync', sync.start)}>{sync.status.phase === 'login' ? tl`Entrar de novo` : tl`Sincronizar agora`}</button><button className="btn" onClick={sync.stop}>{tl`Desligar`}</button><span className="k" role="status">{syncLabel(sync.status)}</span></>

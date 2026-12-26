@@ -3,15 +3,17 @@ import { useMemo, useState } from 'react';
 import type { Solve } from '../types';
 import { GROUP_LABEL, caseStats, groupStats, pausedMs, pauses, smartSolves, type CaseStat, type GroupStat, type SmartSolve } from '../lib/smartStats';
 import { CASES, drillStart } from '../cube/drill';
-import { HOLD, run } from '../cube/cfop';
+import { HOLD, rate, run } from '../cube/cfop';
 import { useApp } from '../store/AppStore';
 import { CaseIcon } from './CubeNet';
+/** Os dois ritmos, com a conta de cada um ao passar o mouse. Fórmulas em docs/smart-cube.md. */
+export const Tps = () => <abbr title={tl`Giros por segundo no tempo todo: giros ÷ tempo`}>TPS</abbr>, Etps = () => <abbr title={tl`TPS de execução, sem o reconhecimento: giros ÷ tempo girando`}>ETPS</abbr>;
 const s2 = (ms: number) => (ms / 1000).toFixed(2);
 const BAR = { cross: 'rb-cross', f2l: 'rb-p2', oll: 'rb-oll', pll: 'rb-pll' } as const;
 /** Faixa com a parte de cada fase no tempo total. */
 export const ShareBar = ({ g }: { g: GroupStat[] }) => <div className="recon-bar" role="img" aria-label={g.map((x) => `${GROUP_LABEL[x.group]} ${Math.round(x.share * 100)}%`).join(', ')}>{g.map((x) => <span key={x.group} className={BAR[x.group]} style={{ flexGrow: x.share }} title={`${GROUP_LABEL[x.group]}: ${Math.round(x.share * 100)}%`} />)}</div>;
 export function GroupTable({ g, full }: { g: GroupStat[]; full?: boolean }) {
-  return (<table className="recon-t"><thead><tr><th>{tl`Fase`}</th><th>{tl`Tempo`}</th>{full && <><th>{tl`Reconh.`}</th><th>{tl`Execução`}</th></>}<th>{tl`Giros`}</th><th>TPS</th></tr></thead><tbody>{g.map((x) => <tr key={x.group}><td><span className={'dot ' + BAR[x.group]} />{GROUP_LABEL[x.group]}</td><td>{s2(x.ms)}</td>{full && <><td>{s2(x.recog)}</td><td>{s2(x.exec)}</td></>}<td>{x.moves.toFixed(1)}</td><td>{x.tps.toFixed(2)}</td></tr>)}</tbody></table>);
+  return (<table className="recon-t"><thead><tr><th>{tl`Fase`}</th><th>{tl`Tempo`}</th>{full && <><th>{tl`Reconh.`}</th><th>{tl`Execução`}</th></>}<th>{tl`Giros`}</th><th><Tps /></th>{full && <th><Etps /></th>}</tr></thead><tbody>{g.map((x) => <tr key={x.group}><td><span className={'dot ' + BAR[x.group]} />{GROUP_LABEL[x.group]}</td><td>{s2(x.ms)}</td>{full && <><td>{x.group === 'cross' ? '–' : s2(x.recog)}</td><td>{s2(x.exec)}</td></>}<td>{x.moves.toFixed(1)}</td><td>{rate(x.tps)}</td>{full && <td>{rate(x.etps)}</td>}</tr>)}</tbody></table>);
 }
 const lookOf = new Map<string, string>();
 /** Desenho de um caso, pelo id ("oll:21"), nas cores de quem faz a cruz escolhida. */

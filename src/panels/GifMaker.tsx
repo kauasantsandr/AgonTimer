@@ -5,7 +5,7 @@ import { Icon } from '../components/Icon';
 const css = (k: string, el = document.documentElement) => getComputedStyle(el).getPropertyValue(k).trim();
 const hex = (k: string, or: string) => { const v = css(k); return /^#[0-9a-f]{3,8}$/i.test(v) ? v : or; };
 /** Gera o GIF animado da solve, para baixar ou compartilhar. Tudo acontece neste aparelho. */
-export function GifMaker({ job, name }: { job: Pick<GifJob, 'states' | 'times' | 'names' | 'stages' | 'result'>; name: string }) {
+export function GifMaker({ job, name }: { job: Pick<GifJob, 'states' | 'times' | 'names' | 'stages' | 'result' | 'pose' | 'note' | 'total'>; name: string }) {
   const [speed, setSpeed] = useState(1), [width, setWidth] = useState(400), [part, setPart] = useState<number | null>(null), [out, setOut] = useState<{ url: string; file: File } | null>(null), [bad, setBad] = useState(false), stop = useRef<AbortController | null>(null);
   useEffect(() => () => stop.current?.abort(), []); useEffect(() => () => { if (out) URL.revokeObjectURL(out.url); }, [out]);
   const make = async () => {

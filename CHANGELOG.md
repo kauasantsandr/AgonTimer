@@ -6,6 +6,25 @@ Novas versões entram no topo. Não reescreva entradas de versões já publicada
 
 ## [Não lançado]
 
+### Major changes
+- Histórico em três colunas: o tempo e duas médias à sua escolha (Ajustes, Timer). Clicar numa média abre os detalhes dela, com uma barra que mostra o melhor, os contados e os descartados, desvio padrão e botão de copiar.
+- Ordenação do histórico por data, tempo ou média, separada dos filtros e podendo ser usada junto com eles.
+- Multi-Phase: a solve pode ser dividida em até 10 fases, para todas as sessões ou só para uma. Cada toque marca uma fase, e os tempos aparecem no timer, no histórico e no detalhe da solve.
+- Inserir scramble: cole ou digite um scramble para a próxima solve. O app confere se ele existe na modalidade.
+- Reconstrução e GIF com as rotações de verdade, nos cubos com giroscópio. A orientação fica gravada na solve e vai no backup.
+- Previsão experimental de rotação, para cubos sem giroscópio (Ajustes, Durante a solve). Vem desligada e só muda o que aparece na reconstrução.
+
+### Minor changes
+- Exportar a sessão em texto ou CSV saiu do histórico e foi para Ajustes, Dados.
+- Nas barras de Aparência e do tamanho do scramble, clique no valor para digitá-lo.
+- No celular, +2, DNF e Excluir também têm botões embaixo do tempo. Em Ajustes, Atalhos e gestos, escolha entre somente gestos, gestos e botões ou somente botões.
+- No celular deitado, o menu vira uma coluna na lateral e o scramble e o tempo usam a altura toda.
+- Copiar e Próximo ficam recolhidos nos três pontos embaixo do scramble. Os atalhos e gestos continuam iguais.
+- O tamanho do scramble saiu de Aparência e foi para Timer, voltou ao celular e pode ser diferente em cada sessão.
+- No 6x6 e no 7x7, a média principal é a Mo3.
+- Smart Cube: meio giro (R2) conta como um giro em todo lugar, e a solve mostra TPS e ETPS, que é o TPS sem o reconhecimento.
+- Saíram as tags das solves e as dicas automáticas de cruz. As tags antigas continuam guardadas nos seus dados, no backup e no CSV.
+
 ## [1.2.0] - 2026-12-23
 
 ### Major changes

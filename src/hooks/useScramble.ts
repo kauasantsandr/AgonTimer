@@ -51,13 +51,20 @@ export function useScramble(event: string, /** cubos do relay personalizado */ r
     return () => { generation.current++; };
   }, [advance]);
 
+  /** Coloca um scramble digitado ou colado no lugar do atual: vale para a próxima tentativa, e "Anterior" volta ao que estava. */
+  const insert = (s: string) => {
+    generation.current++; F.current = null; setFixed(null); // uma geração em andamento não passa por cima; o scramble dela fica para a tentativa seguinte
+    setHist((h) => [...h.slice(-1), s]); setI(-2); setLoading(false); setFailed(false); setTurn((t) => t + 1);
+    if (!next.current && !off) prefetch();
+  };
+
   const idx = i === -2 ? hist.length - 1 : i;
   return {
     /** Vazio enquanto carrega ou se a geração falhou: nunca devolve o scramble já usado. */
     scramble: fixed ?? (loading || failed ? '' : (hist[idx] ?? '')),
     loading: loading && fixed == null,
     failed: failed && fixed == null,
-    fixed, fix, turn,
+    fixed, fix, insert, turn,
     hasPrev: idx > 0 && fixed == null,
     prev: () => setI(Math.max(0, idx - 1)),
     next: () => { if (!failed && idx < hist.length - 1) setI(idx + 1); else void advance(); },

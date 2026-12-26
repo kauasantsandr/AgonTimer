@@ -9,10 +9,11 @@ import type { Solve } from '../types';
 import { ao } from '../lib/stats';
 import { parseTime } from '../lib/parseTime';
 import { decodeMoves } from '../lib/moves';
-import { reconShareText, solveText } from '../lib/share';
+import { phaseRows } from '../lib/phases';
+import { turnCount } from '../cube/cfop';
+import { SOURCE_LABEL, reconShareText, solveText } from '../lib/share';
 import { ScrambleDraw } from '../components/ScrambleDraw';
 import { CopyButton } from '../components/CopyButton';
-import { TAGS, TAG_MAX, addTag, usedTags } from '../lib/filter';
 /** Corrige o resultado: tempo; no FMC, os movimentos; no Multi-Blind, resolvidos, tentados e tempo. */
 function ResultEdit({ s, m }: { s: Solve; m: Metric }) {
   const a = useApp(); const [text, setText] = useState(fmt(s.t)); const [fm, setFm] = useState(String(s.fm ?? '')); const [ok, setOk] = useState(String(s.mb?.[0] ?? '')); const [tried, setTried] = useState(String(s.mb?.[1] ?? ''));
@@ -39,24 +40,20 @@ function ResultEdit({ s, m }: { s: Solve; m: Metric }) {
     <div className="row"><input id="solve-time" inputMode="decimal" autoComplete="off" value={text} onChange={(e) => setText(e.target.value)} /><button className="btn" disabled={parsed == null || !changed}>{tl`Salvar tempo`}</button></div>
   </form>);
 }
-/** Tags do solve: as escolhidas, para tirar com um clique, e as sugestões. */
-function TagEdit({ s, list }: { s: Solve; list: Solve[] }) {
-  const a = useApp(), [text, setText] = useState(''), now = s.tags ?? [], more = [...new Set([...usedTags(list), ...TAGS])].filter((t) => !now.includes(t)).slice(0, 8);
-  const save = (tags: string[]) => a.patchSolve(s.id, { tags: tags.length ? tags : undefined });
-  return (<form className="field" onSubmit={(e) => { e.preventDefault(); save(addTag(now, text)); setText(''); }}>
-    <label htmlFor="solve-tag">{tl`Tags`}</label>
-    {now.length > 0 && <div className="row tight">{now.map((t) => <button type="button" key={t} className="tag on" aria-label={tl`Tirar a tag ${t}`} onClick={() => save(now.filter((x) => x !== t))}>{t} ✕</button>)}</div>}
-    <div className="row tight">{more.map((t) => <button type="button" key={t} className="tag" aria-label={tl`Marcar com ${t}`} onClick={() => save(addTag(now, t))}>+ {t}</button>)}</div>
-    <div className="row"><input id="solve-tag" maxLength={TAG_MAX} placeholder={tl`Criar uma tag`} autoComplete="off" value={text} onChange={(e) => setText(e.target.value)} /><button className="btn" disabled={!text.trim()}>{tl`Adicionar`}</button></div>
-  </form>);
+/** Fases marcadas na solve: a duração de cada uma e o tempo acumulado. */
+function PhaseTable({ s }: { s: Solve }) {
+  const rows = phaseRows(s);
+  return (<div className="field"><span>{tl`Fases`}</span>
+    <table className="ph-table"><thead><tr><th>{tl`Fase`}</th><th>{tl`Tempo`}</th><th>{tl`Acumulado`}</th><th>%</th></tr></thead>
+      <tbody>{rows.map((r, i) => <tr key={i}><th>{i + 1}</th><td>{r.ms == null ? '–' : fmt(r.ms)}</td><td>{fmt(r.at)}</td><td>{r.ms == null || !s.t ? '–' : Math.round((r.ms / s.t) * 100)}</td></tr>)}</tbody></table>
+    {rows.at(-1)!.ms == null ? <p className="k">{tl`O tempo foi corrigido para menos que a última marca, então a última fase não tem duração.`}</p> : s.pen !== 0 && <p className="k">{tl`As fases somam o tempo sem penalidade.`}</p>}</div>);
 }
-const SRC = { timer: tl`Cronômetro`, manual: tl`Tempo digitado`, 'gan-timer': 'Smart Timer', 'smart-cube': 'Smart Cube', 'cable-timer': tl`Timer com cabo` };
 /** Detalhes e edição de um solve da sessão atual. */
 export function SolveDialog({ id, onClose }: { id: string; onClose(): void }) {
   const a = useApp(), list = a.session.solves, i = list.findIndex((s) => s.id === id), s = list[i];
   const [note, setNote] = useState(s?.c ?? ''), [del, setDel] = useState(false); const m = metric(a.session.event);
   const moves = useMemo(() => decodeMoves(s?.mv), [s?.mv]);
-  const recon = useMemo(() => (s && moves.length ? reconText(s, moves) : null), [s, moves]);
+  const recon = useMemo(() => (s && moves.length ? reconText(s, moves, !!a.set.guessRot) : null), [s, moves, a.set.guessRot]);
   if (!s) return null;
   const upTo = list.slice(Math.max(0, i - 99), i + 1);
   const close = () => { if (note !== s.c) a.patchSolve(id, { c: note }); onClose(); };
@@ -71,7 +68,6 @@ export function SolveDialog({ id, onClose }: { id: string; onClose(): void }) {
     </div>
     <ResultEdit key={s.id} s={s} m={m} />
     <div className="field"><label htmlFor="solve-note">{tl`Comentário`}</label><input id="solve-note" className="full" maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} onBlur={() => { if (note !== s.c) a.patchSolve(id, { c: note }); }} /></div>
-    <TagEdit s={s} list={list} />
     <div className="field"><span>{tl`Scramble`}</span><div className="mono wrap lines">{s.scr || tl`Não registrado`}</div>
       {s.sol && <><span>{tl`Solução`}</span><div className="mono wrap">{s.sol}</div></>}
       {!smart && s.scr && <ScrambleDraw event={a.session.event} scramble={s.scr} height={200} />}</div>
@@ -79,9 +75,10 @@ export function SolveDialog({ id, onClose }: { id: string; onClose(): void }) {
       {m.defs.slice(0, 2).map((d) => <div key={d.n}><dt>{d.label}</dt><dd>{m.avg(ao(upTo, d.n, m.value, d.mean))}</dd></div>)}
       {m.kind === 'mbf' && s.mb && <div><dt>{tl`Pontos`}</dt><dd>{mbfPoints(...s.mb)}</dd></div>}
       {m.kind === 'fm' && s.t > 0 && <div><dt>{tl`Tempo usado`}</dt><dd>{fmt(s.t)}</dd></div>}
-      <div><dt>{tl`Medido por`}</dt><dd>{SRC[s.src ?? 'timer']}</dd></div><div><dt>{tl`Data`}</dt><dd>{new Date(s.ts).toLocaleString(LOCALE)}</dd></div>
-      {smart && <div><dt>{tl`Movimentos`}</dt><dd>{moves.length}{s.t > 0 ? tl` · ${(moves.length / (s.t / 1000)).toFixed(2)} por segundo` : ''}</dd></div>}
+      <div><dt>{tl`Medido por`}</dt><dd>{SOURCE_LABEL[s.src ?? 'timer']}</dd></div><div><dt>{tl`Data`}</dt><dd>{new Date(s.ts).toLocaleString(LOCALE)}</dd></div>
+      {smart && recon == null && <div><dt>{tl`Giros`}</dt><dd>{turnCount(moves)}</dd></div>}
     </dl>
+    {s.ph && <PhaseTable s={s} />}
     {smart && <Reconstruction solve={s} moves={moves} />}
   </Dialog>);
 }

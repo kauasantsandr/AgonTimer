@@ -31,7 +31,7 @@ export function useTraining(p: P) {
   };
   useEffect(() => () => clearTimeout(routeT.current), []);
   const tr = m.current.tracker;
-  return { phase: m.current.phase, tokens: tr?.tokens ?? [], progress: tr?.progress ?? 0, half: !!tr?.half, status: tr?.status ?? 'ok', /** mostrando um caminho novo no lugar do scramble */ rerouted: !!tr?.route, /** calculando o caminho novo */ routing, undo: tr?.undo ?? [], solveMoves: m.current.length,
+  return { phase: m.current.phase, tokens: tr?.tokens ?? [], progress: tr?.progress ?? 0, half: !!tr?.half, status: tr?.status ?? 'ok', /** mostrando um caminho novo no lugar do scramble */ rerouted: !!tr?.route, /** calculando o caminho novo */ routing, undo: tr?.undo ?? [], solveMoves: m.current.turns,
     machine: m, onCube,
     /** O timer iniciou: os próximos giros são do solve. */ start: () => { if (m.current.start()) tick(); },
     /** A largada foi desfeita: volta a esperar, ou recomeça o scramble se o cubo já foi girado. */ unstart: () => { if (m.current.unstart()) tick(); else load(P_.current.facelets); },

@@ -83,6 +83,14 @@ Opcional e desligada por padrão (`Settings.inspOn`; o campo antigo `insp` estav
 
 `src/timer/hide.ts`: uma escolha por parte da tela e por widget. Sem escolha salva, somem o painel, os botões, o scramble e os widgets, menos o Solve ao vivo; quem tinha desligado "esconder os painéis" continua vendo tudo. As partes ficam transparentes, sem sair do lugar.
 
+## Fases (Multi-Phase)
+
+`Settings.phases` (global ou por sessão, 1 a 10) vai para `Config.phases` e é capturado no início da tentativa. Com fases, `press` marca em `Core.splits` até faltar uma; o último para o tempo. `SPLIT_GUARD` (150 ms) ignora a mesma batida em várias teclas. Nos timers externos, o toque só marca (relógio do navegador) e quem para é o aparelho; marca além do tempo dele é descartada. Com o Smart Cube medindo, não há fases: as dele saem da reconstrução. O solve guarda só as marcas do meio (`Solve.ph`); a última fase vai até `t`, então corrigir o tempo não mexe nas outras. O +2 vale para a solve, não para uma fase. Leitura em `src/lib/phases.ts`.
+
+## Scramble inserido
+
+`useScramble().insert(texto)` põe o texto como o scramble atual, uma vez só; "Anterior" volta ao que estava. Inserir e fixar passam pela mesma conferência (`src/services/readScramble.ts`), que aplica o texto no quebra-cabeça da modalidade.
+
 ## Scramble fixo
 
 `useScramble().fix(texto)` repete o scramble até soltar ou trocar de modalidade; numa rodada de Battle, vale o da sala. Como o texto não muda, `turn` avisa o acompanhamento do cubo de que ele deve ser refeito. O solve é gravado com `repeat`, para dois tempos iguais no mesmo scramble não parecerem evento duplicado do aparelho.
@@ -127,7 +135,7 @@ Código: `src/lib/relay.ts` (cubos, nomes, comparação) e `src/hooks/useLegs.ts
 
 ## Gestos (celular)
 
-Código: `src/timer/swipe.ts` (ações e direção) e `src/timer/useSwipe.ts`. Só no toque e com o timer parado.
+Código: `src/timer/swipe.ts` (ações e direção) e `src/timer/useSwipe.ts`. Só no toque e com o timer parado. `Settings.penBy` escolhe se penalidade e exclusão vão por gestos, botões ou os dois; com "Somente botões", `swipeFor` anula só os gestos que mexem na última solve.
 
 - O mesmo toque prepara o início. Se o dedo sair do lugar nos primeiros 350 ms, vira gesto e a preparação é desfeita, então deslizar nunca inicia. Depois disso, mexer o dedo não cancela.
 - No Smart Cube, "Penalidade" vira exclusão: a penalidade vem do estado final do cubo.

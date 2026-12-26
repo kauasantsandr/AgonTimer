@@ -3,12 +3,15 @@ import type { useApp } from '../store/AppStore';
 import type { GanPhase } from '../services/gan/timerState';
 import type { Penalty, Source } from '../types';
 import { kindOf } from '../lib/result';
+import { cleanPhases } from '../lib/phases';
 import type { CubeUpdate, SyncState } from './useSmartCube';
 import type { useScramble } from './useScramble';
 import type { useLegs } from './useLegs';
 import { useTraining } from './useTraining';
 import { encodeMoves } from '../lib/moves';
 import { finalState } from '../cube/judge';
+import { gyro } from '../cube/gyro';
+import { encodeTrack, trackOf } from '../cube/gyroTrack';
 import { startState } from '../cube/cfop';
 import { inspects, methodOf, sourceOf } from '../timer/mode';
 import { INITIAL, step, type Core, type CoreEvent, type Flag, type Result } from '../timer/core';
@@ -56,7 +59,7 @@ export function useAttempt(p: P) {
   const apply = (e: CoreEvent) => {
     const { app, scr } = P_.current, st = app.eff, before = ref.current;
     // FMC e Multi-Blind: o resultado é digitado, nada é cronometrado.
-    const r = step(before, e, { insp: inspects(st, app.session.event, M.current.source), inspMs: (st.inspS ?? 15) * 1000, hold: st.hold, source: M.current.source === 'p2' ? 'gan' : M.current.source, judge: M.current.cubeMode, blocked: block() != null || kindOf(app.session.event) !== 'time', scr: scr.scramble, sid: app.session.id });
+    const r = step(before, e, { insp: inspects(st, app.session.event, M.current.source), inspMs: (st.inspS ?? 15) * 1000, hold: st.hold, source: M.current.source === 'p2' ? 'gan' : M.current.source, judge: M.current.cubeMode, blocked: block() != null || kindOf(app.session.event) !== 'time', scr: scr.scramble, sid: app.session.id, phases: cleanPhases(st.phases) });
     if (r.s === before) return undefined;
     ref.current = r.s; setCore(r.s); follow(before, r.s); return r.record;
   };
@@ -71,8 +74,9 @@ export function useAttempt(p: P) {
   };
   const save = (r: Result) => {
     const m = T.current.machine.current, timed = ref.current.judge && m.length ? m.moves : null, moves = timed ? encodeMoves(timed) : undefined;
+    const gy = timed ? encodeTrack(trackOf(gyro.samples(), m.ties, timed.at(-1)!.t)) : undefined; // só com giroscópio
     const f0 = timed && final.current ? startState(final.current, timed) : undefined; final.current = null;
-    const added = P_.current.app.addSolve(r.ms, r.pen, r.scr, { src: r.clock === 'gan' && M.current.device === 'p2' ? 'cable-timer' : SRC[r.clock], sid: r.sid, mv: moves, f0, repeat: !!P_.current.scr.fixed && P_.current.scr.fixed === r.scr });
+    const added = P_.current.app.addSolve(r.ms, r.pen, r.scr, { src: r.clock === 'gan' && M.current.device === 'p2' ? 'cable-timer' : SRC[r.clock], sid: r.sid, mv: moves, f0, gy, ph: r.splits, repeat: !!P_.current.scr.fixed && P_.current.scr.fixed === r.scr });
     if (added) setLastId(added);
     void P_.current.scr.advance();
   };

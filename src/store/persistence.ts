@@ -1,4 +1,5 @@
 import type { Session, Settings, Solve } from '../types';
+import { liftScrSize } from '../lib/scope';
 export const KEY = 'cubing.v2';
 /** Cópia do conteúdo original quando ele não pôde ser lido, para nunca apagar um histórico. */
 export const BACKUP_KEY = 'cubing.v2.ilegivel';
@@ -35,7 +36,7 @@ export function openStore(storage: Storage_, def: Data, now: () => number = Date
     try {
       const d = { ...def, ...JSON.parse(raw) } as Data;
       if (!Array.isArray(d.sessions) || !d.sessions.length || !d.sessions.every((s) => s && Array.isArray(s.solves))) throw new Error('formato');
-      return withCur(d, d.cur);
+      const set = d.set && liftScrSize(d.set); return withCur(set === d.set ? d : { ...d, set }, d.cur);
     } catch { try { if (!storage.getItem(BACKUP_KEY)) storage.setItem(BACKUP_KEY, raw); } catch { /* cota */ } return null; }
   };
   const write = (d: Data) => { if (closed) return; try { storage.setItem(KEY, JSON.stringify(d)); unsaved = false; } catch { unsaved = true; } };

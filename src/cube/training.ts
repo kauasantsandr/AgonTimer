@@ -1,5 +1,7 @@
 import { applyMove, isSolved } from './facelets';
 import { ScrambleTracker } from './scrambleTracker';
+import { merge } from './cfop';
+import type { Tie } from './gyroTrack';
 import { moveTimes, type Stamp } from '../lib/moveTimes';
 export type Phase = 'idle' | 'scrambling' | 'ready' | 'solving' | 'solved';
 export interface TimedMove { m: string; t: number }
@@ -23,7 +25,8 @@ export class TrainingMachine {
   phase: Phase = 'idle'; tracker: ScrambleTracker | null = null; result: SolveResult | null = null; private raw: (Stamp & { m: string })[] = [];
   /** Giros desde a última vez que o cubo esteve resolvido; null quando não se sabe (base do caminho novo do scramble). */
   hist: string[] | null = null; private cur: string | null = null;
-  get length() { return this.raw.length; }
+  /** quartos de volta recebidos */ get length() { return this.raw.length; }
+  /** giros, com R2 = 1 */ get turns() { return merge(this.raw.map((x) => x.m)).length; }
   /** Estado conhecido do cubo, sem giro associado (1º estado da conexão ou ressincronização). Retorna os giros recuperados. */
   observe(f: string): string[] | null {
     const prev = this.cur; this.cur = f;
@@ -36,6 +39,8 @@ export class TrainingMachine {
   /** Cubo desconectado: o histórico deixa de valer. */
   forget() { this.reset(); this.hist = null; this.cur = null; }
   get moves(): TimedMove[] { const { at } = moveTimes(this.raw); return this.raw.map((x, i) => ({ m: x.m, t: at[i] })); }
+  /** Giros com horário nos dois relógios, para pôr a orientação no tempo dos giros. */
+  get ties(): Tie[] { const { at } = moveTimes(this.raw); return this.raw.flatMap((x, i) => (x.local == null ? [] : [{ local: x.local, t: at[i] }])); }
   reset() { this.phase = 'idle'; this.tracker = null; this.raw = []; this.result = null; }
   /** Carrega o scramble; o estado atual do cubo é o ponto de partida. */
   load(scramble: string, base: string | null) {

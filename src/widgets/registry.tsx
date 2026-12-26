@@ -1,6 +1,6 @@
 import { LOCALE, tl } from '../lib/i18n';
 import { useMemo, useState, type ReactNode } from 'react';
-import { HOLD, STAGE_LABEL } from '../cube/cfop';
+import { HOLD, STAGE_LABEL, etpsOf, perSecond, rate } from '../cube/cfop';
 import { bestCross } from '../cube/cross';
 import { COLOR, caseName } from '../panels/Reconstruction';
 import { useApp } from '../store/AppStore';
@@ -68,7 +68,7 @@ function LiveBody({ ctx: { at } }: { ctx: WidgetCtx }) {
   if (running) return <LiveTps at={at} className="facts live" />;
   if (c.review === 'checking') return <p className="sub">{tl`Conferindo o estado final do cubo…`}</p>;
   if (!last || !a) return <p className="sub">{tl`Faça uma solve para ver giros e TPS ao vivo.`}</p>;
-  return (<><Facts xs={[[tl`Tempo`, fmtSolve(last)], [tl`Giros`, a.moves], ['TPS', last.t > 0 ? (a.moves / (last.t / 1000)).toFixed(2) : '–']]} />
+  return (<><Facts xs={[[tl`Tempo`, fmtSolve(last)], [tl`Giros`, a.moves], ['TPS', rate(perSecond(a.moves, last.t))], ['ETPS', rate(etpsOf(a.moves, a.exec))]]} />
     <ul className="phases">{a.stages.map((s) => <li key={s.key}><span className={'dot rb-' + s.key} />{STAGE_LABEL[s.key]}{s.key === 'oll' || s.key === 'pll' ? ` ${caseName(s.case)}` : ''}<b>{((s.to - s.from) / 1000).toFixed(2)}</b></li>)}</ul></>);
 }
 function InfoBody({ ctx, big }: { ctx: WidgetCtx; big: boolean }) {
@@ -111,15 +111,13 @@ function CountBody() {
     {c.events.length > 0 && <ul>{c.events.map(([e, n]) => <li key={e}>{eventLabel(e)}<b>{n.toLocaleString(LOCALE)}</b></li>)}</ul>}</div>);
 }
 export const CrossColor = ({ any }: { any?: boolean }) => { const { set, patchSettings } = useApp(), v = set.cross ?? 'U'; return <select aria-label={tl`Cor da cruz`} value={!any && v === 'any' ? 'U' : v} onChange={(e) => { e.currentTarget.blur(); patchSettings({ cross: e.target.value }); }}>{[...'UDFBRL'].map((f) => <option key={f} value={f}>{tl`Cruz ${COLOR[f]}`}</option>)}{any && <option value="any">{tl`Qualquer cor`}</option>}</select>; };
-/** Menor cruz possível do scramble atual. A solução fica escondida até a pessoa pedir; depois da solve com Smart Cube, compara. */
+/** Menor cruz possível do scramble atual. A solução fica escondida até a pessoa pedir. */
 function CrossBody({ ctx: { at } }: { ctx: WidgetCtx }) {
-  const { session, set } = useApp(), color = set.cross ?? 'U', scr = at.scramble, [open, setOpen] = useState('');
+  const { set } = useApp(), color = set.cross ?? 'U', scr = at.scramble, [open, setOpen] = useState('');
   const best = useMemo(() => { const s = scr && applyAlg(SOLVED, scr); return s ? bestCross(s, color === 'any' ? undefined : color)[0] : null; }, [scr, color]);
-  const last = session.solves.at(-1), done = useMemo(() => { const x = last && smartSolve(last); return x ? { mine: x.a.stages[0]?.moves.length ?? 0, best: bestCross(startOf(x.solve, x.moves), x.a.cross)[0]?.length } : null; }, [last]);
   return (<><CrossColor any />
     {!best ? <p className="sub">{tl`Aguardando o scramble.`}</p> : <><p><b className="big-n">{best.length}</b> {tl`${best.length === 1 ? tl`giro` : tl`giros`} na cruz ${COLOR[best.color]} ótima`}</p>
-      {open === scr ? <p className="mono wrap">{[best.hold, ...best.moves].filter(Boolean).join(' ') || tl`já está pronta`}</p> : <button className="btn" onClick={() => setOpen(scr)}>{tl`Mostrar solução`}</button>}</>}
-    {done?.best != null && <p className="k">{tl`Na última solve você fez a cruz em ${done.mine}; a ótima tinha ${done.best}.`}</p>}</>);
+      {open === scr ? <p className="mono wrap">{[best.hold, ...best.moves].filter(Boolean).join(' ') || tl`já está pronta`}</p> : <button className="btn" onClick={() => setOpen(scr)}>{tl`Mostrar solução`}</button>}</>}</>);
 }
 function StagesBody() {
   const { session } = useApp(), xs = useMemo(() => smartSolves(session.solves, 100), [session.solves]), g = useMemo(() => groupStats(xs), [xs]);

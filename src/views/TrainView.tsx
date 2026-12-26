@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { useApp } from '../store/AppStore';
 import type { CubeUpdate, useSmartCube } from '../hooks/useSmartCube';
 import { CASES, Drill, drillMean, drillStart, logDrill, pickCase, type Case, type DrillSet } from '../cube/drill';
-import { run } from '../cube/cfop';
+import { etpsOf, perSecond, rate, run } from '../cube/cfop';
 import { SOLVED } from '../cube/facelets';
 import { CubeView } from '../cube/CubeView';
 import { COLOR } from '../panels/Reconstruction';
@@ -45,7 +45,7 @@ export function TrainView({ cube, input, ready, first }: { cube: ReturnType<type
       <div className="drill-in">
         <h3>{hint || r ? nameOf(d.kase) : set === 'oll' ? tl`Qual é esta OLL?` : tl`Qual é esta PLL?`}</h3>
         <p className="drill-say" role="status">{say}</p>
-        {r && <p className="k">{tl`Reconhecimento ${s2(r.recog)} · execução ${s2(r.exec)} · ${r.moves} giros · ${(r.moves / Math.max(0.001, r.exec / 1000)).toFixed(1)} TPS`}</p>}
+        {r && <p className="k">{tl`Reconhecimento ${s2(r.recog)} · execução ${s2(r.exec)} · ${r.moves} giros · TPS ${rate(perSecond(r.moves, r.recog + r.exec))} · ETPS ${rate(etpsOf(r.moves, r.exec))}`}</p>}
         {hint && <p className="mono alg">{UNDO[auf]}{d.kase.alg}</p>}
         <div className="row">{!on && !!navigator.bluetooth && <button className="btn primary" disabled={cube.status === 'connecting'} onClick={cube.connect}>{cube.status === 'connecting' ? tl`Conectando…` : tl`Conectar Smart Cube`}</button>}
           <button className="btn" aria-pressed={hint} onClick={() => setHint(!hint)}>{hint ? tl`Esconder algoritmo` : tl`Mostrar algoritmo`}</button>

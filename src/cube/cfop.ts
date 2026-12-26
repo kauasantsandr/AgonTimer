@@ -187,19 +187,34 @@ function techs(states: string[], moves: TimedMove[], f: number, end: number): { 
 export type StageKey = 'cross' | 'p1' | 'p2' | 'p3' | 'p4' | 'oll' | 'pll';
 export const STAGE_LABEL: Record<StageKey, string> = { cross: tl`Cruz`, p1: 'F2L 1', p2: 'F2L 2', p3: 'F2L 3', p4: 'F2L 4', oll: 'OLL', pll: 'PLL' };
 export interface Stage {
-  key: StageKey; /** giros juntados (R R = R2), com os nomes vistos com a cruz embaixo */ moves: string[];
+  key: StageKey; /** posições, na solve, do primeiro giro e do fim da fase */ first: number; end: number; /** giros juntados (R R = R2), com os nomes vistos com a cruz embaixo */ moves: string[];
   /** ms desde o 1º giro: fim da fase anterior e fim desta */ from: number; to: number;
-  /** parado antes do 1º giro da fase */ recog: number; exec: number; tps: number; case?: string | null; /** técnicas de F2L usadas nesta fase */ tech?: Tech[];
+  /** parado antes do 1º giro da fase; null na cruz e em fase pulada, onde não há como medir */ recog: number | null; /** do 1º ao último giro da fase */ exec: number; /** giros ÷ tempo da fase */ tps: number | null; /** giros ÷ execução */ etps: number | null; case?: string | null; /** técnicas de F2L usadas nesta fase */ tech?: Tech[];
 }
-export interface Analysis { cross: string; hold: string; stages: Stage[]; moves: number; /** a solve chegou ao fim (cubo resolvido) */ complete: boolean }
-/** Junta giros seguidos da mesma face: R R → R2, R R' some. */
-export function merge(ms: string[]): string[] {
-  const out: { f: string; n: number }[] = [];
-  for (const m of ms) {
+export interface Analysis { cross: string; hold: string; stages: Stage[]; /** todos os giros da solve, com R2 = 1 */ moves: number; /** soma das execuções: o tempo sem os reconhecimentos medidos */ exec: number; /** a solve chegou ao fim (cubo resolvido) */ complete: boolean }
+/**
+ * Contagem de giros do app inteiro. O cubo informa quartos de volta: R2 chega como R R. Aqui giros seguidos da mesma face viram um
+ * só (R R = R2 = 1 giro, R R' some), com o horário do último quarto. Os giros gravados na solve não mudam: isto é só leitura.
+ */
+export function mergeTimed(ms: TimedMove[]): TimedMove[] {
+  const out: { f: string; n: number; t: number }[] = [];
+  for (const { m, t } of ms) {
     const f = m.replace(/[2']/g, ''), n = m.endsWith('2') ? 2 : m.endsWith("'") ? 3 : 1, last = out.at(-1);
-    if (last && last.f === f) { last.n = (last.n + n) % 4; if (!last.n) out.pop(); } else out.push({ f, n });
+    if (last && last.f === f) { last.n = (last.n + n) % 4; last.t = t; if (!last.n) out.pop(); } else out.push({ f, n, t });
   }
-  return out.map((o) => o.f + ['', '', '2', "'"][o.n]);
+  return out.map((o) => ({ m: o.f + ['', '', '2', "'"][o.n], t: o.t }));
+}
+/** Junta giros seguidos da mesma face, sem horário. */
+export const merge = (ms: string[]): string[] => mergeTimed(ms.map((m) => ({ m, t: 0 }))).map((x) => x.m);
+export const turnCount = (ms: TimedMove[]): number => mergeTimed(ms).length;
+/** Giros por segundo; null sem tempo ou sem giros. */
+export const perSecond = (turns: number, ms: number): number | null => (ms > 0 && turns > 0 ? turns / (ms / 1000) : null);
+/** TPS sem o reconhecimento. Com um giro só não há execução medida entre giros, então não há valor. */
+export const etpsOf = (turns: number, exec: number): number | null => (turns > 1 ? perSecond(turns, exec) : null);
+export const rate = (x: number | null) => (x == null ? '–' : x.toFixed(2));
+/** Nome de cada passo do replay: o segundo quarto de um meio giro aparece como R2, não como outro R. */
+export function stepNames(names: string[]): string[] {
+  let from = 0; return names.map((m, i) => { if (i && names[i - 1][0] !== m[0]) from = i; const x = merge(names.slice(from, i + 1))[0]; return x?.endsWith('2') ? x : m; });
 }
 /** Nomes dos giros vistos depois da rotação `hold`. */
 export function renamer(hold: string): (m: string) => string {
@@ -227,14 +242,16 @@ export function analyze(start: string, moves: TimedMove[]): Analysis | null {
   const used = techs(states, moves, f, ends.slice(0, 5).filter((x) => x !== Infinity).at(-1) ?? 0), stages: Stage[] = []; let prev = 0;
   for (let i = 0; i < keys.length && ends[i] !== Infinity; i++) {
     const end = ends[i], ms = merge(moves.slice(prev, end).map((m) => name(m.m))), from = at(prev), to = at(end);
-    const recog = end > prev && prev > 0 ? moves[prev].t - from : 0, dur = to - from;
-    const st: Stage = { key: keys[i], moves: ms, from, to, recog, exec: dur - recog, tps: dur > 0 ? ms.length / (dur / 1000) : 0 };
+    const recog = end > prev && prev > 0 ? moves[prev].t - from : null, dur = to - from, exec = dur - (recog ?? 0);
+    const st: Stage = { key: keys[i], first: prev, end, moves: ms, from, to, recog, exec, tps: perSecond(ms.length, dur), etps: etpsOf(ms.length, exec) };
     if (keys[i] === 'oll') st.case = ollCase(run(states[prev], hold));
     if (keys[i] === 'pll') st.case = pllCase(run(states[prev], hold));
     const tech = [...new Set(used.filter((x) => x.at > prev && x.at <= end).map((x) => x.tech))]; if (keys[i] === 'cross') { const n = pairsDone(states[end], f); if (n) tech.unshift(`x${n}` as Tech); } if (tech.length) st.tech = tech;
     stages.push(st); prev = end;
   }
-  return { cross: FACES[f], hold, stages, moves: stages.reduce((n, s) => n + s.moves.length, 0), complete: stages.length === 7 };
+  // Giros depois da última fase concluída (solve que não terminou): contam, sem a parada antes deles.
+  const rest = prev < N ? at(N) - moves[prev].t : 0;
+  return { cross: FACES[f], hold, stages, moves: turnCount(moves), exec: stages.reduce((n, s) => n + s.exec, rest), complete: stages.length === 7 };
 }
 /** Estado antes do solve: desfaz os giros a partir do estado final. */
 export const startState = (final: string, moves: TimedMove[]) => run(final, invert(moves.map((m) => m.m).join(' ')));

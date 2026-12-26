@@ -5,9 +5,10 @@ import type { Attempt } from '../hooks/useAttempt';
 export function LiveTps({ at, className }: { at: Attempt; className: string }) {
   const movesEl = useRef<HTMLElement>(null), tpsEl = useRef<HTMLElement>(null), M = useRef(at); M.current = at;
   useEffect(() => {
-    let raf = 0;
+    let raf = 0, seen = -1, n = 0;
     const draw = () => {
-      const a = M.current, n = a.training.machine.current.length, s = (performance.now() - a.core.t0) / 1000;
+      const a = M.current, mc = a.training.machine.current; if (mc.length !== seen) { seen = mc.length; n = mc.turns; }
+      const s = (performance.now() - a.core.t0) / 1000;
       if (movesEl.current) movesEl.current.textContent = String(n);
       if (tpsEl.current) tpsEl.current.textContent = s > 0.3 ? (n / s).toFixed(2) : '0.00';
       raf = requestAnimationFrame(draw);

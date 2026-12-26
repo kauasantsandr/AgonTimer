@@ -78,3 +78,16 @@ Faça 10 solves com os dois e compare cada tempo com o visor. Esperado: 10 regis
 
 ## 13. Timer da MoYu com cabo
 Repita o roteiro do timer com cabo. Observe também se o tempo para na hora certa no app: esse timer não informa que parou, só repete o tempo.
+
+## 14. Giroscópio na reconstrução
+Precisa de um cubo com giroscópio (GAN356 i4, por exemplo).
+1. Conecte, segure com o branco em cima e o verde na frente e clique em Calibrar giroscópio.
+2. Faça uma solve com rotações que você lembre (um `y` no F2L, um `x` na PLL). Abra o detalhe. Esperado: "Rotações medidas pelo giroscópio do cubo", e o replay vira no mesmo instante em que você virou.
+3. Confira os nomes: um `R U R'` feito depois de um `y` deve aparecer como `R U R'`, não como `B U B'`.
+4. Crie o GIF. Esperado: as mesmas rotações, sem saltos.
+5. Recarregue a página, exporte um backup e restaure em outro navegador. Esperado: o replay continua igual.
+6. Faça uma solve longa (mais de 2 minutos). Observe se a orientação escorrega aos poucos: o giroscópio pode acumular erro no eixo vertical.
+7. Num cubo sem giroscópio, ligue a Previsão experimental de rotação e anote em que partes ela erra.
+
+## 15. TPS e ETPS
+Faça uma solve com R2 e U2. Esperado: cada um conta um giro no contador ao vivo, no widget, no detalhe e no GIF, com o mesmo total.

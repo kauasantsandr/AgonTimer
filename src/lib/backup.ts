@@ -3,9 +3,11 @@ import { cleanLook } from './look';
 import type { Penalty, Session, SessionSettings, Settings, Solve, Source } from '../types';
 import type { Data } from '../store/persistence';
 import { EVENTS } from '../services/scrambles';
-import { SCOPED } from './scope';
+import { SCOPED, SCR_SIZE, liftScrSize } from './scope';
 import { relayOf, sameEvent } from './relay';
-import { TAG_MAX } from './filter';
+import { cleanHist } from './averages';
+import { isTrack } from '../cube/gyroTrack';
+import { MAX_PHASES } from './phases';
 import type { SyncDoc } from './sync';
 import { clearSolves } from '../store/wipe';
 /** Uma sessão lida de um arquivo. `event` null: a modalidade não foi reconhecida (`hint` diz o que o arquivo traz) e a pessoa escolhe. */
@@ -27,12 +29,16 @@ const when = (x: unknown) => (num(x) && x < 4e12 ? Math.round(x) : 0);
 /** Impressão curta e estável de um texto: a mesma linha do arquivo gera sempre o mesmo id, então importar de novo não duplica. */
 export function hash(s: string): string { let a = 0x811c9dc5, b = 0x1000193; for (let i = 0; i < s.length; i++) { a = Math.imul(a ^ s.charCodeAt(i), 0x01000193); b = Math.imul(b + s.charCodeAt(i), 0x5bd1e995) ^ (b >>> 13); } return (a >>> 0).toString(36) + (b >>> 0).toString(36); }
 
+/** Tags de versões antigas: não aparecem mais, mas não se perdem ao restaurar. */
+const TAG_MAX = 24;
+/** Marcas de fases: crescentes, dentro do limite. Podem passar do tempo, se ele foi corrigido depois. */
+const phases = (x: unknown): x is number[] => Array.isArray(x) && x.length > 0 && x.length < MAX_PHASES && x.every((v, i) => num(v) && v > (i ? x[i - 1] : 0));
 function cleanSolve(x: unknown): Solve | null {
   const o = obj(x); if (!o || !num(o.t) || typeof o.id !== 'string' || !o.id) return null;
   const mb = Array.isArray(o.mb) && o.mb.length === 2 && o.mb.every(int) ? (o.mb as [number, number]) : null, tags = Array.isArray(o.tags) ? o.tags.filter((t): t is string => typeof t === 'string' && !!t).slice(0, 8).map((t) => t.slice(0, TAG_MAX)) : [];
   return { id: o.id.slice(0, 40), t: o.t, pen: oneOf<unknown>(2, 'DNF')(o.pen) ? (o.pen as Penalty) : 0, scr: text(o.scr, 20000), c: text(o.c, 300), ts: when(o.ts),
     ...(oneOf<unknown>('timer', 'manual', 'gan-timer', 'smart-cube', 'cable-timer')(o.src) ? { src: o.src as Source } : {}), ...(typeof o.mv === 'string' ? { mv: o.mv.slice(0, 40000) } : {}),
-    ...(typeof o.f0 === 'string' && /^[URFDLB]{54}$/.test(o.f0) ? { f0: o.f0 } : {}), ...(int(o.fm) ? { fm: o.fm } : {}), ...(typeof o.sol === 'string' ? { sol: o.sol.slice(0, 2000) } : {}), ...(mb ? { mb } : {}), ...(tags.length ? { tags } : {}), ...(num(o.m) ? { m: o.m } : {}) };
+    ...(typeof o.f0 === 'string' && /^[URFDLB]{54}$/.test(o.f0) ? { f0: o.f0 } : {}), ...(isTrack(o.gy) ? { gy: o.gy } : {}), ...(int(o.fm) ? { fm: o.fm } : {}), ...(typeof o.sol === 'string' ? { sol: o.sol.slice(0, 2000) } : {}), ...(mb ? { mb } : {}), ...(phases(o.ph) ? { ph: o.ph } : {}), ...(tags.length ? { tags } : {}), ...(num(o.m) ? { m: o.m } : {}) };
 }
 const bool = (x: unknown) => typeof x === 'boolean', flags = (x: unknown) => !!obj(x) && Object.values(obj(x)!).every(bool), strings = (x: unknown) => !!obj(x) && Object.values(obj(x)!).every((v) => typeof v === 'string');
 const between = (lo: number, hi: number) => (x: unknown) => num(x) && x >= lo && x <= hi;
@@ -40,11 +46,11 @@ const METHOD = oneOf<unknown>('keys', 'type', 'gan', 'p2', 'cube'), CLOCK = oneO
 /** Ajustes aceitos de um backup. O endereço do servidor fica de fora: um arquivo de outra pessoa não deve mudar para onde o app conecta. */
 const VALID: Partial<Record<keyof Settings, (x: unknown) => boolean>> = {
   theme: oneOf<unknown>('dark', 'light'), hold: between(0, 1500), name: (x) => typeof x === 'string' && x.length <= 40, entry: METHOD, clock: CLOCK, inspOn: bool, inspS: between(3, 60), inspAlert: oneOf<unknown>('off', 'voice', 'beep'),
-  upd: oneOf<unknown>('cs', 'ds', 's', 'off'), hide: flags, sounds: bool, pb: bool, focus: bool, left: bool, right: bool, contrast: bool, draw3d: bool, accent: (x) => typeof x === 'string', keys: strings, swipes: strings, count: (x) => oneOf<unknown>('day', 'week', 'month', 'custom')(obj(x)?.by) && [obj(x)!.from, obj(x)!.to].every((v) => v === undefined || v === '' || (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v))), startKey: oneOf<unknown>('space', 'any'), stopKey: oneOf<unknown>('space', 'any'),
-  look: (x) => !!obj(x), cubeStage: bool, cubeFocus: bool, cubeHold: bool, widgets: Array.isArray, avgs: (x) => Array.isArray(x) && x.every(int), foot: (x) => Array.isArray(x) && x.every((v) => typeof v === 'string'), cross: (x) => typeof x === 'string' && /^([URFDLB]|any)$/.test(x), drill: (x) => !!obj(x) && Object.values(obj(x)!).every((y) => Array.isArray(y) && y.length === 4 && y.every(num)), goals: (x) => !!obj(x) && Object.values(obj(x)!).every((g) => int(obj(g)?.n) && num(obj(g)?.target)),
+  upd: oneOf<unknown>('cs', 'ds', 's', 'off'), hide: flags, sounds: bool, pb: bool, scrSize: between(SCR_SIZE.min, SCR_SIZE.max), phases: (x) => int(x) && between(1, MAX_PHASES)(x), focus: bool, left: bool, right: bool, contrast: bool, draw3d: bool, accent: (x) => typeof x === 'string', keys: strings, swipes: strings, count: (x) => oneOf<unknown>('day', 'week', 'month', 'custom')(obj(x)?.by) && [obj(x)!.from, obj(x)!.to].every((v) => v === undefined || v === '' || (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v))), startKey: oneOf<unknown>('space', 'any'), stopKey: oneOf<unknown>('space', 'any'),
+  look: (x) => !!obj(x), cubeStage: bool, cubeFocus: bool, cubeHold: bool, guessRot: bool, penBy: oneOf<unknown>('swipe', 'both', 'buttons'), widgets: Array.isArray, avgs: (x) => Array.isArray(x) && x.every(int), histAvgs: (x) => Array.isArray(x) && x.length === 2 && cleanHist(x)[0] === x[0] && cleanHist(x)[1] === x[1], foot: (x) => Array.isArray(x) && x.every((v) => typeof v === 'string'), cross: (x) => typeof x === 'string' && /^([URFDLB]|any)$/.test(x), drill: (x) => !!obj(x) && Object.values(obj(x)!).every((y) => Array.isArray(y) && y.length === 4 && y.every(num)), goals: (x) => !!obj(x) && Object.values(obj(x)!).every((g) => int(obj(g)?.n) && num(obj(g)?.target)),
   cube: (x) => !!obj(x) && (obj(x)!.model === undefined || oneOf<unknown>('black', 'white', 'stickerless', 'clear')(obj(x)!.model)) && (obj(x)!.scheme === undefined || oneOf<unknown>('western', 'japanese')(obj(x)!.scheme)) && (obj(x)!.custom === undefined || strings(obj(x)!.custom)),
 };
-const cleanSettings = (x: unknown, only?: readonly string[]) => Object.fromEntries(Object.entries(obj(x) ?? {}).filter(([k, v]) => (!only || only.includes(k)) && VALID[k as keyof Settings]?.(v)).map(([k, v]) => [k, k === 'look' ? { ...cleanLook(v), image: undefined } : v])) as Partial<Settings>; // a imagem de fundo não vai no arquivo
+const cleanSettings = (x: unknown, only?: readonly string[]) => Object.fromEntries(Object.entries(liftScrSize(obj(x) ?? {})).filter(([k, v]) => (!only || only.includes(k)) && VALID[k as keyof Settings]?.(v)).map(([k, v]) => [k, k === 'look' ? { ...cleanLook(v), image: undefined } : v])) as Partial<Settings>; // a imagem de fundo não vai no arquivo
 
 function readCubing(d: Obj): ImportFile {
   let skipped = 0;

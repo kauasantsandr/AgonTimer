@@ -18,7 +18,7 @@ export type Trash = { solve: Solve; sid: string } | { session: Session } | { /**
 interface Ctx extends Data {
   session: Session; /** ajustes que valem na sessão atual: os globais com as trocas dela */ eff: Settings; /** última exclusão, que pode ser desfeita */ trash: Trash | null;
   /** Retorna o id gravado, ou null se for duplicado (evento repetido do dispositivo) ou se o tempo for inválido. `sid`: sessão de destino (padrão: a atual). */
-  addSolve(t: number, pen: Penalty, scr: string, extra?: { src?: Source; mv?: string; f0?: string; sid?: string; fm?: number; sol?: string; mb?: [number, number]; /** scramble fixo: repetir o scramble não indica evento duplicado */ repeat?: boolean }): string | null;
+  addSolve(t: number, pen: Penalty, scr: string, extra?: { src?: Source; mv?: string; f0?: string; gy?: string; sid?: string; fm?: number; sol?: string; mb?: [number, number]; ph?: number[]; /** scramble fixo: repetir o scramble não indica evento duplicado */ repeat?: boolean }): string | null;
   patchSolve(id: string, p: Partial<Solve>): void; removeSolve(id: string): void; restore(): void; dropTrash(): void;
   /** Esvazia todas as sessões; `restore` desfaz. */ removeAllSolves(): void; /** Apaga tudo deste navegador e recarrega a página. Não tem volta. */ resetAll(): Promise<void>;
   /** Método e fonte do tempo da sessão atual. */ setTiming(p: Pick<Session, 'method' | 'clock'>): void;
@@ -36,7 +36,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [store] = useState(() => openStore(localStorage, DEF));
   const [d, setD] = useState<Data>(store.get); const [trash, setTrash] = useState<Trash | null>(null);
   const commit = (f: (p: Data) => Data) => setD(store.commit(f));
-  useLook(d.set);
   useEffect(() => { cubePalette.set(d.set.cube); }, [d.set.cube]);
   useEffect(() => { // padrão antigo do servidor, salvo antes de VITE_SERVER_URL existir
     const url = migrateServerUrl(store.get().set.serverUrl, DEF.set.serverUrl, window.location.hostname);
@@ -52,6 +51,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const recent = useRef<Solve[]>([]);
   const current = (p: Data) => p.sessions.find((s) => s.id === p.cur) ?? p.sessions[0];
   const session = current(d), eff = useMemo(() => effective(d.set, session.set), [d.set, session.set]);
+  useLook(d.set, eff.scrSize);
   const patchSession = (f: (s: Session) => Session, sid?: string) => commit((p) => ({ ...p, sessions: p.sessions.map((s) => (s.id === (sid ?? p.cur) ? f(s) : s)) }));
   const addSession = (p: Data, name: string, event: string, relay?: string): Data => { const id = 's' + uid(); return { ...p, sessions: [...p.sessions, { id, name, event, solves: [], ...(relay ? { relay } : {}) }], cur: id }; };
   const api = useMemo<Ctx>(() => ({
@@ -62,7 +62,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const to = p.sessions.find((s) => s.id === extra?.sid) ?? current(p);
       // O núcleo do timer já garante um registro por tentativa manual; a trava existe para eventos repetidos de dispositivos.
       if (src !== 'timer' && isDuplicate([...to.solves, ...recent.current], { t, scr, src, repeat: extra?.repeat }, now)) return null;
-      const solve: Solve = { id: uid(), t, pen, scr, c: '', ts: now, src, ...(extra?.mv ? { mv: extra.mv } : {}), ...(extra?.f0 ? { f0: extra.f0 } : {}), ...(extra?.fm != null ? { fm: extra.fm } : {}), ...(extra?.sol ? { sol: extra.sol } : {}), ...(extra?.mb ? { mb: extra.mb } : {}) };
+      const solve: Solve = { id: uid(), t, pen, scr, c: '', ts: now, src, ...(extra?.mv ? { mv: extra.mv } : {}), ...(extra?.f0 ? { f0: extra.f0 } : {}), ...(extra?.gy ? { gy: extra.gy } : {}), ...(extra?.fm != null ? { fm: extra.fm } : {}), ...(extra?.sol ? { sol: extra.sol } : {}), ...(extra?.mb ? { mb: extra.mb } : {}), ...(extra?.ph?.length ? { ph: extra.ph } : {}) };
       recent.current.push(solve); store.own(solve.id); patchSession((s) => ({ ...s, solves: [...s.solves, solve] }), to.id); return solve.id;
     },
     patchSolve: (id, p) => commit((x) => ({ ...x, sessions: x.sessions.map((s) => (s.solves.some((y) => y.id === id) ? { ...s, solves: s.solves.map((y) => (y.id === id ? { ...y, ...p, m: Date.now() } : y)) } : s)) })),

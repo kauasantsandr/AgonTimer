@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { GUILDFORD, MINI_GUILDFORD, cleanRelay, goalKey, relayLegs, relayName, relayOf, sameEvent, splitLeg } from '../src/lib/relay';
-import { generateScramble, readScramble, sessionLabel } from '../src/services/scrambles';
+import { generateScramble, sessionLabel } from '../src/services/scrambles';
+import { readScramble } from '../src/services/readScramble';
 import { drawParts } from '../src/components/ScrambleDraw';
 import { scramblePieces } from '../src/cube/scramblePieces';
 import { backupText, mergeImport, readImport, readSync, type Incoming } from '../src/lib/backup';
@@ -24,7 +25,7 @@ describe('scramble do relay', () => {
   it('uma linha por cubo, na ordem, com as repetições', async () => { expect((await generateScramble('relay', '1,2,0,0,0,0')).split('\n').map((l) => splitLeg(l).name)).toEqual(['2x2', '3x3', '3x3']); }, 60000);
   it('Mini Guildford: cada cubo numa linha só, com o desenho certo e a notação aceita', async () => {
     const s = await generateScramble('miniguild'), parts = drawParts('miniguild', s);
-    expect(parts.map((p) => p.puzzle)).toEqual(['2x2x2', '3x3x3', '4x4x4', '5x5x5', '3x3x3', 'clock', 'megaminx', 'pyraminx', 'skewb', 'square1']); expect(parts.every((p) => p.alg.length > 5)).toBe(true); expect(await readScramble('miniguild', s)).toBe(s);
+    expect(parts.map((p) => p.puzzle)).toEqual(['2x2x2', '3x3x3', '4x4x4', '5x5x5', '3x3x3', 'clock', 'megaminx', 'pyraminx', 'skewb', 'square1']); expect(parts.every((p) => p.alg.length > 5)).toBe(true); expect(await readScramble('miniguild', s)).toEqual({ scr: s });
   }, 120000);
   it('nome com espaço não vira movimento', () => { expect(scramblePieces('miniguild', '3x3 OH: R U')).toEqual([{ text: '3x3 OH: ' }, { text: 'R', upTo: '3x3 OH: R' }, { text: ' ' }, { text: 'U', upTo: '3x3 OH: R U' }]); });
 });
