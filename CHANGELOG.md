@@ -6,6 +6,8 @@ Novas versões entram no topo. Não reescreva entradas de versões já publicada
 
 ## [Não lançado]
 
+## [1.3.0] - 2026-12-26
+
 ### Major changes
 - Histórico em três colunas: o tempo e duas médias à sua escolha (Ajustes, Médias). Clicar numa média abre os detalhes dela, com uma barra que mostra o melhor, os contados e os descartados, desvio padrão e botão de copiar.
 - Ordenação do histórico por data, tempo ou média, separada dos filtros e podendo ser usada junto com eles.
@@ -27,6 +29,10 @@ Novas versões entram no topo. Não reescreva entradas de versões já publicada
 - No 6x6 e no 7x7, a média principal é a Mo3.
 - Smart Cube: meio giro (R2) conta como um giro em todo lugar, e a solve mostra TPS e ETPS, que é o TPS sem o reconhecimento.
 - Saíram as tags das solves e as dicas automáticas de cruz. As tags antigas continuam guardadas nos seus dados, no backup e no CSV.
+
+### Known Issues
+- A gravação do giroscópio na solve ainda não foi validada com um cubo real; pode haver desvio em solves longas.
+- Multi-Phase com Smart Timer ou timer de cabo ainda não foi testado com o aparelho.
 
 ## [1.2.0] - 2026-12-23
 
@@ -285,7 +291,8 @@ Primeira versão numerada, que abre a geração 1.0 do AgonTimer. Ela registra o
 - Não implementado: contas e banco de dados, reentrada automática na sala após queda, 3D próprio (ao vivo) para quebra-cabeças além do 3x3.
 - O servidor multiplayer aceita qualquer origem quando `ALLOWED_ORIGINS` está vazio, e o limite de mensagens é por conexão, não por IP.
 
-[Não lançado]: https://github.com/kauasantsandr/AgonTimer/compare/v1.2.0...HEAD
+[Não lançado]: https://github.com/kauasantsandr/AgonTimer/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/kauasantsandr/AgonTimer/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/kauasantsandr/AgonTimer/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/kauasantsandr/AgonTimer/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/kauasantsandr/AgonTimer/compare/v1.0.0...v1.0.1
