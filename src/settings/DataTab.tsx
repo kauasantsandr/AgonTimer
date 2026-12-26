@@ -2,6 +2,7 @@ import { LOCALE, tl } from '../lib/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { useApp } from '../store/AppStore';
 import { backupText, readImport, type ImportFile } from '../lib/backup';
+import { csTimerFile, csTimerText } from '../lib/cstimer';
 import { download, fileDate } from '../lib/download';
 import { drive, type DriveFile } from '../lib/drive';
 import type { DriveSync } from '../hooks/useDriveSync';
@@ -32,9 +33,10 @@ export function DataTab({ sync, onClose }: { sync: DriveSync; onClose(): void })
     <p className="k">{tl`Você tem ${many(a.sessions.length, tl`sessão`, tl`sessões`)} e ${many(total, 'solve', 'solves')}, ${sync.on ? tl`guardados neste navegador e sincronizados com o seu Google Drive` : tl`guardados só neste navegador: limpar os dados do site apaga tudo`}. O backup leva as sessões e os ajustes.`}</p>
     <h3>{tl`Arquivo`}</h3>
     <input ref={input} type="file" accept=".json,.txt,application/json,text/plain" hidden onChange={(e) => pick(e.target.files?.[0])} />
-    <div className="row"><button className="btn primary" onClick={save}>{tl`Baixar backup`}</button><button className="btn" disabled={!!busy} onClick={() => input.current?.click()}>{tl`Importar arquivo`}</button><button className="btn" disabled={!a.session.solves.length} onClick={() => setExp(true)}>{tl`Exportar sessão`}</button></div>
+    <div className="row"><button className="btn primary" onClick={save}>{tl`Baixar backup`}</button><button className="btn" disabled={!!busy} onClick={() => input.current?.click()}>{tl`Importar arquivo`}</button><button className="btn" disabled={!a.session.solves.length} onClick={() => setExp(true)}>{tl`Exportar sessão`}</button><button className="btn" disabled={!total} onClick={() => download(csTimerFile(), csTimerText(a.sessions), 'text/plain;charset=utf-8')}>{tl`Exportar para o csTimer`}</button></div>
     {exp && <ExportDialog onClose={() => setExp(false)} />}
     <p className="k">{tl`Importa o backup do AgonTimer, do csTimer (Export, Export to file), do UkraTimer (Export) e do CubeDesk (Export data). Antes de entrar, você escolhe entre adicionar às sessões atuais ou substituir tudo.`}</p>
+    <p className="k">{tl`O arquivo para o csTimer leva todas as sessões e também serve em outros timers que leem esse formato. Ao importar no csTimer, ele substitui tudo o que está lá: exporte de lá antes. Para restaurar aqui, use o backup, que guarda mais dados.`}</p>
     {drive.enabled && <><h3>{tl`Sincronizar aparelhos`}</h3>
       <div className="row">{sync.on ? <><button className={sync.status.phase === 'login' ? 'btn primary' : 'btn'} disabled={!!busy || sync.status.phase === 'syncing'} onClick={() => void run('sync', sync.start)}>{sync.status.phase === 'login' ? tl`Entrar de novo` : tl`Sincronizar agora`}</button><button className="btn" onClick={sync.stop}>{tl`Desligar`}</button><span className="k" role="status">{syncLabel(sync.status)}</span></>
         : <button className="btn primary" disabled={!!busy} onClick={() => void run('sync', sync.start)}>{busy === 'sync' ? tl`Ligando…` : tl`Sincronizar pelo Google Drive`}</button>}</div>

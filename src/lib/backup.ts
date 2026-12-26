@@ -68,6 +68,7 @@ const CSTIMER: Record<string, string> = {
   '333': '333', '333o': '333', '333noob': '333', '222so': '222', '222o': '222', '2223': '222', '444wca': '444', '444m': '444', '444': '444', '444yj': '444', '555wca': '555', '555': '555',
   '666wca': '666', '666si': '666', '666p': '666', '666s': '666', '777wca': '777', '777si': '777', '777p': '777', '777s': '777', '333ni': '333bf', '333fm': '333fm', '333oh': '333oh', '444bld': '444bf', '555bld': '555bf',
   clkwca: 'clock', mgmp: 'minx', pyrso: 'pyram', skbso: 'skewb', sqrs: 'sq1', ftoso: 'fto', pll: 'tr_pll', oll: 'tr_oll', zbll: 'tr_zbll', ll: 'tr_ll',
+  klmso: 'kilominx', klmp: 'kilominx', giga: 'gigaminx', mpyrso: 'mtetram', mpyr: 'mtetram', ivyso: 'ivy', ivyo: 'ivy', ivy: 'ivy', rediso: 'redi', redim: 'redi', redi: 'redi', r234w: 'relay234', r234: 'relay234', rmngf: 'miniguild', '888': '888', '999': '999', '101010': '101010', '111111': '111111',
 };
 const parsed = (x: unknown): unknown => { if (typeof x !== 'string') return x; try { return JSON.parse(x); } catch { return null; } };
 /** Ids estáveis para solves sem id no arquivo; linhas idênticas recebem ids diferentes. */

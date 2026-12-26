@@ -12,6 +12,7 @@ Novas versões entram no topo. Não reescreva entradas de versões já publicada
 - Multi-Phase: a solve pode ser dividida em até 10 fases, para todas as sessões ou só para uma. Cada toque marca uma fase, e os tempos aparecem no timer, no histórico e no detalhe da solve.
 - Inserir scramble: cole ou digite um scramble para a próxima solve. O app confere se ele existe na modalidade.
 - Reconstrução e GIF com as rotações de verdade, nos cubos com giroscópio. A orientação fica gravada na solve e vai no backup.
+- Exportar para o csTimer: todas as sessões, ou só uma, no mesmo formato de arquivo dele, que outros timers também leem.
 - Previsão experimental de rotação, para cubos sem giroscópio (Ajustes, Durante a solve). Vem desligada e só muda o que aparece na reconstrução.
 
 ### Minor changes

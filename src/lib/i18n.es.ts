@@ -1090,4 +1090,7 @@ export const es: Record<string, string> = {
   '{0}: {1}. Clique para digitar': '{0}: {1}. Haz clic para escribir',
   'Clique para digitar': 'Haz clic para escribir',
   'Exportar sessão': 'Exportar sesión',
+  'Exportar para o csTimer': 'Exportar para csTimer',
+  'O botão csTimer baixa só esta sessão, no formato dele. Ao importar no csTimer, o arquivo substitui tudo o que está lá.': 'El botón csTimer descarga solo esta sesión, en su formato. Al importarlo en csTimer, el archivo reemplaza todo lo que hay allí.',
+  'O arquivo para o csTimer leva todas as sessões e também serve em outros timers que leem esse formato. Ao importar no csTimer, ele substitui tudo o que está lá: exporte de lá antes. Para restaurar aqui, use o backup, que guarda mais dados.': 'El archivo para csTimer incluye todas las sesiones y también sirve en otros timers que leen ese formato. Al importarlo en csTimer, reemplaza todo lo que hay allí: exporta desde allí antes. Para restaurar aquí, usa la copia de seguridad, que guarda más datos.',
 };
