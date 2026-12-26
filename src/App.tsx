@@ -54,7 +54,7 @@ function Shell() {
   attempt.current = at;
   useWakeLock(view === 'timer' || view === 'train'); // com cubo ou Smart Timer ninguém toca na tela, e ela apagaria no meio da solve
   const resting = at.core.phase === 'idle' || at.core.phase === 'done'; useEffect(() => { if (view !== 'train') setDrilling(false); else if (resting) setDrilling(true); }, [view, resting]);
-  const records = useMemo(() => (at.lastId && a.eff.pb !== false ? newRecords(a.sessions, at.lastId, metric) : []), [a.sessions, at.lastId, a.eff.pb]);
+  const records = useMemo(() => (at.lastId && a.eff.pb !== false ? newRecords(a.sessions, at.lastId, metric, a.eff.pbOf) : []), [a.sessions, at.lastId, a.eff.pb, a.eff.pbOf]);
   const sync = useDriveSync(a, at.core.phase !== 'idle' && at.core.phase !== 'done');
   useFeedback(at.core, a.eff, records.length ? at.lastId : null);
   const playRound = () => { if (battle) { a.goToEvent(battle.event); setView('timer'); } };

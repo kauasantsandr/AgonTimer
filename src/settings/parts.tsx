@@ -1,6 +1,7 @@
 import { tl } from '../lib/i18n';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import type { Scope } from '../lib/scope';
+import { scopeOf, type Scope, type ScopedKey } from '../lib/scope';
+import { useApp } from '../store/AppStore';
 /** Campo numérico: só grava valores válidos, sem brigar com a digitação. */
 export function Num({ value, min, max, step, onSave, label }: { value: number; min: number; max: number; step: number; label: string; onSave(v: number): void }) {
   const [t, setT] = useState(String(value));
@@ -28,3 +29,9 @@ export function Row({ label, note, scope, onScope, children }: { label: string; 
     <div className="cfg-ctl">{children}</div>
     <div className="seg small" role="group" aria-label={tl`Onde vale: ${label}`}>{([['global', tl`Global`], ['session', tl`Sessão`]] as const).map(([s, l]) => <button key={s} className={scope === s ? 'on' : ''} aria-pressed={scope === s} onClick={() => onScope(s)}>{l}</button>)}</div></div>);
 }
+/** Onde o ajuste vale e como mudar isso. A chave remonta o campo numérico quando o valor em uso troca junto. */
+export function useScope() {
+  const a = useApp();
+  return (key: ScopedKey) => ({ scope: scopeOf(a.session, key), onScope: (s: 'global' | 'session') => a.setScope(key, s) });
+}
+export const Toggle = ({ on, label, onChange }: { on: boolean; label: string; onChange(v: boolean): void }) => <input type="checkbox" role="switch" aria-label={label} checked={on} onChange={(e) => onChange(e.target.checked)} />;

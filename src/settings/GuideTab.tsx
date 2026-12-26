@@ -21,7 +21,8 @@ export function GuideTab() {
     <Part title={tl`Sessões e médias`}><ul>
       <li>{tl`Cada sessão guarda uma modalidade só. Trocar a modalidade leva para a sessão dela.`}</li>
       <li>{tl`Ao5 é a média de 5 solves sem o melhor e o pior. Mo3 é a média simples de 3.`}</li>
-      <li>{tl`Em Timer, os botões Global e Sessão dizem se um ajuste vale para todas as sessões ou só para a atual.`}</li></ul></Part>
+      <li>{tl`Nos ajustes, os botões Global e Sessão dizem se um ajuste vale para todas as sessões ou só para a atual.`}</li>
+      <li>{tl`Em Notificações, você escolhe quais recordes avisam, com animação e som se quiser.`}</li></ul></Part>
     <Part title="Smart Cube"><ol>
       <li>{tl`Abra o AgonTimer no Chrome ou no Edge, no computador ou no Android, e gire o cubo para acordá-lo.`}</li>
       <li>{tl`Na tela do Timer, troque o método para Smart Cube e clique em Conectar Smart Cube.`}</li>

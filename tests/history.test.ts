@@ -29,6 +29,11 @@ describe('recorde pessoal', () => {
   it('o primeiro solve não é recorde; bater o anterior é; empate não', () => { const s = ses('a', [solve(10000), solve(9000), solve(9000, { id: 'e' })]); expect(rec([s], 'i10000')).toEqual([]); expect(rec([s], 'i9000')).toEqual([['Single', 9000, 10000]]); expect(rec([s], 'e')).toEqual([]); });
   it('conta as outras sessões da modalidade, e só dela', () => { const s = ses('a', [solve(10000), solve(9000)]); expect(rec([s, ses('b', [solve(8000)])], 'i9000')).toEqual([]); expect(rec([s, ses('b', [solve(8000)], '222')], 'i9000').length).toBe(1); });
   it('Ao5', () => expect(rec([ses('a', [1, 2, 3, 4, 5, 6].map((i) => solve(20000 - i * 1000)))], 'i14000')).toEqual([['Single', 14000, 15000], ['Ao5', 16000, 17000]]));
+  it('só avisam os recordes escolhidos', () => {
+    const s = ses('a', [1, 2, 3, 4, 5, 6].map((i) => solve(20000 - i * 1000))), of = (xs: number[], x = s) => newRecords([x], 'i14000', metric, xs).map((r) => r.label);
+    expect(of([5, 100])).toEqual(['Ao5']); expect(of([1])).toEqual(['Single']); expect(of([1, 3, 5])).toEqual(['Single', 'Mo3', 'Ao5']); expect(of([100])).toEqual([]); expect(of([])).toEqual([]);
+    expect(newRecords([ses('a', s.solves, '666')], 'i14000', metric).map((r) => r.label)).toEqual(['Single', 'Mo3', 'Ao5']); // sem escolha, as principais da modalidade
+  });
   it('DNF não é recorde, e um +2 conta com a penalidade', () => { expect(rec([ses('a', [solve(10000), solve(5000, { pen: 'DNF' })])], 'i5000')).toEqual([]); expect(rec([ses('a', [solve(10000), solve(9000, { pen: 2 })])], 'i9000')).toEqual([]); });
 });
 describe('exportar a sessão', () => {

@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import type { Session, Settings } from '../src/types';
 import { effective, liftScrSize, scopeOf, splitPatch, withScope } from '../src/lib/scope';
+import { pbSoundOf } from '../src/lib/records';
+import { COLORS, FX_MS, bits } from '../src/lib/celebrate';
 import { backupText, readImport } from '../src/lib/backup';
 import { PARTS, isHidden, preset, presetOf } from '../src/timer/hide';
 import { inspects, methodOf, sourceOf } from '../src/timer/mode';
@@ -37,4 +39,13 @@ describe('tamanho do scramble', () => {
   it('vai e volta no backup, global e da sessão; fora do limite é ignorado', () => {
     const back = (g: number, s: number) => readImport(backupText({ sessions: [{ ...ses, set: { scrSize: s } }], cur: 's1', set: { ...set, scrSize: g } } as never)); expect(back(120, 150)).toMatchObject({ set: { scrSize: 120 }, sessions: [{ extra: { set: { scrSize: 150 } } }] }); expect(back(999, 10).set).not.toHaveProperty('scrSize'); expect(back(999, 10).sessions[0].extra).not.toHaveProperty('set');
   });
+});
+describe('notificações de recorde', () => {
+  it('som: quem já usava os sons do timer continua ouvindo; a escolha própria manda', () => { expect([{}, { sounds: true }, { sounds: true, pbSound: 'off' as const }, { pbSound: 'arcade' as const }].map(pbSoundOf)).toEqual(['off', 'classic', 'off', 'arcade']); });
+  it('passar para a sessão começa pelo que está valendo', () => { expect(withScope(ses, { ...set, sounds: true }, 'pbSound', 'session').set).toEqual({ pbSound: 'classic' }); expect(withScope(ses, set, 'pbOf', 'session').set).toEqual({ pbOf: [1, 5, 12] }); expect(withScope({ ...ses, event: '777' }, set, 'pbOf', 'session').set).toEqual({ pbOf: [1, 3, 5] }); });
+  it('backup: aceita as escolhas válidas e ignora o resto', () => {
+    const back = (x: object) => readImport(backupText({ sessions: [ses], cur: 's1', set: { ...set, ...x } } as never)).set!; expect(back({ pbOf: [5, 100], pbFx: 'rain', pbSound: 'fanfare' })).toMatchObject({ pbOf: [5, 100], pbFx: 'rain', pbSound: 'fanfare' });
+    const bad = back({ pbOf: [2, 'x'], pbFx: 'bomba', pbSound: 3 }); for (const k of ['pbOf', 'pbFx', 'pbSound']) expect(bad).not.toHaveProperty(k);
+  });
+  it('animações: partículas dentro do esperado, e nenhuma quando desligada', () => { expect(bits('off', 400, 800)).toEqual([]); for (const k of ['confetti', 'rain', 'fireworks'] as const) { const xs = bits(k, 400, 800); expect(xs.length).toBeGreaterThan(100); expect(xs.length).toBeLessThan(260); expect(xs.every((b) => [b.x, b.y, b.vx, b.vy].every(Number.isFinite) && b.wait < FX_MS && b.color < COLORS.length)).toBe(true); } });
 });

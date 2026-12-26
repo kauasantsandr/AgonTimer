@@ -1,21 +1,26 @@
 import { tl } from '../lib/i18n';
-import { useRef, useState, type ReactNode } from 'react';
+import { Fragment, useRef, useState, type ReactNode } from 'react';
 import { BATTLES } from '../lib/features';
 import type { DriveSync } from '../hooks/useDriveSync';
 import { useApp } from '../store/AppStore';
 import { Dialog } from '../components/Dialog';
 import { VERSION } from '../version';
 import { sessionLabel } from '../services/scrambles';
-import { TimerTab, SolvingTab } from './TimerTabs';
+import { AvgsTab, SolvingTab, TimerTab } from './TimerTabs';
+import { AlertsTab } from './AlertsTab';
+import { LayoutTab } from './LayoutTab';
+import { CubeTab } from './CubeTab';
 import { LookTab } from './LookTab';
 import { KeysTab } from './KeysTab';
 import { DataTab } from './DataTab';
 import { AppTab } from './AppTab';
 import { GuideTab } from './GuideTab';
-const TABS: { id: string; label: string; scoped?: boolean; body: ReactNode | ((sync: DriveSync, close: () => void) => ReactNode) }[] = [
-  { id: 'timer', label: 'Timer', scoped: true, body: <TimerTab /> }, { id: 'solving', label: tl`Durante a solve`, scoped: true, body: <SolvingTab /> }, { id: 'look', label: tl`Aparência`, body: <LookTab /> },
-  { id: 'keys', label: tl`Atalhos e gestos`, body: <KeysTab /> }, { id: 'data', label: tl`Dados`, body: (sync, close) => <DataTab sync={sync} onClose={close} /> }, ...(BATTLES ? [{ id: 'battle', label: tl`Perfil e salas`, body: <BattleTab /> }] : []), { id: 'app', label: tl`Idioma e app`, body: <AppTab /> }, { id: 'guide', label: tl`Guia de uso`, body: <GuideTab /> },
-];
+type Tab = { id: string; label: string; /** tem ajustes que podem valer só para a sessão */ scoped?: boolean; body: ReactNode | ((sync: DriveSync, close: () => void) => ReactNode) };
+const GROUPS: { label: string; tabs: Tab[] }[] = [
+  { label: 'Timer', tabs: [{ id: 'timer', label: tl`Tempo e inspeção`, scoped: true, body: <TimerTab /> }, { id: 'solving', label: tl`Durante a solve`, scoped: true, body: <SolvingTab /> }, { id: 'avgs', label: tl`Médias`, scoped: true, body: <AvgsTab /> }, { id: 'alerts', label: tl`Notificações`, scoped: true, body: <AlertsTab /> }] },
+  { label: tl`Visual`, tabs: [{ id: 'look', label: tl`Aparência`, body: <LookTab /> }, { id: 'layout', label: tl`Layout e tamanhos`, scoped: true, body: <LayoutTab /> }, { id: 'cube', label: tl`Cubo`, body: <CubeTab /> }] },
+  { label: 'App', tabs: [{ id: 'keys', label: tl`Atalhos e gestos`, body: <KeysTab /> }, { id: 'data', label: tl`Dados`, body: (sync, close) => <DataTab sync={sync} onClose={close} /> }, ...(BATTLES ? [{ id: 'battle', label: tl`Perfil e salas`, body: <BattleTab /> }] : []), { id: 'app', label: tl`Idioma e app`, body: <AppTab /> }, { id: 'guide', label: tl`Guia de uso`, body: <GuideTab /> }] },
+], TABS = GROUPS.flatMap((g) => g.tabs), PEEK = ['look', 'layout', 'cube'];
 /** Ajustes em janela, por seções. Fica por cima da página, então nada do timer se perde ao abrir. */
 export function SettingsDialog({ sync, first = 'timer', onClose }: { sync: DriveSync; /** seção aberta de início */ first?: string; onClose(): void }) {
   const { session } = useApp(), [id, setId] = useState(first), tab = TABS.find((t) => t.id === id)!, list = useRef<HTMLDivElement>(null);
@@ -23,9 +28,11 @@ export function SettingsDialog({ sync, first = 'timer', onClose }: { sync: Drive
     const d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key]; if (!d) return;
     e.preventDefault(); const i = (TABS.findIndex((t) => t.id === id) + d + TABS.length) % TABS.length; setId(TABS[i].id); list.current?.querySelectorAll('button')[i].focus();
   };
-  return (<Dialog title={tl`Ajustes`} className={id === 'look' ? 'cfg peek' : 'cfg'} onClose={onClose} footer={<><span className="k">{tl`Salvo na hora, neste navegador · AgonTimer v${VERSION}`}</span><button className="btn primary" onClick={onClose}>{tl`Pronto`}</button></>}>
+  return (<Dialog title={tl`Ajustes`} className={PEEK.includes(id) ? 'cfg peek' : 'cfg'} onClose={onClose} footer={<><span className="k">{tl`Salvo na hora, neste navegador · AgonTimer v${VERSION}`}</span><button className="btn primary" onClick={onClose}>{tl`Pronto`}</button></>}>
     <div className="cfg-in">
-      <div className="cfg-tabs" role="tablist" aria-label={tl`Seções`} ref={list} onKeyDown={arrow}>{TABS.map((t) => <button key={t.id} id={`cfg-t-${t.id}`} role="tab" aria-selected={t.id === id} aria-controls="cfg-panel" tabIndex={t.id === id ? 0 : -1} onClick={() => setId(t.id)}>{t.label}</button>)}</div>
+      {/* no celular, um seletor no lugar da lista: todas as seções à vista de uma vez */}
+      <label className="cfg-pick"><span className="k">{tl`Seção`}</span><select value={id} onChange={(e) => setId(e.target.value)}>{GROUPS.map((g) => <optgroup key={g.label} label={g.label}>{g.tabs.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}</optgroup>)}</select></label>
+      <div className="cfg-tabs" role="tablist" aria-label={tl`Seções`} ref={list} onKeyDown={arrow}>{GROUPS.map((g) => <Fragment key={g.label}><small role="presentation">{g.label}</small>{g.tabs.map((t) => <button key={t.id} id={`cfg-t-${t.id}`} role="tab" aria-selected={t.id === id} aria-controls="cfg-panel" tabIndex={t.id === id ? 0 : -1} onClick={() => setId(t.id)}>{t.label}</button>)}</Fragment>)}</div>
       <div className="cfg-body" id="cfg-panel" role="tabpanel" aria-labelledby={`cfg-t-${id}`} key={id}>
         {tab.scoped && <p className="cfg-note"><b>{tl`Global`}</b> {tl`vale para todas as sessões.`} <b>{tl`Sessão`}</b> {tl`vale só para ${session.name} (${sessionLabel(session)}).`}</p>}
         {typeof tab.body === 'function' ? tab.body(sync, onClose) : tab.body}

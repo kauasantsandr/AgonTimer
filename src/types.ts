@@ -14,7 +14,7 @@ export interface Session { id: string; name: string; event: string; solves: Solv
   /** ajustes do timer próprios desta sessão; os ausentes seguem os globais (lib/scope.ts) */ set?: SessionSettings; /** quando o nome ou a modalidade mudou (sincronização) */ m?: number }
 export interface Settings { theme: 'dark' | 'light'; /** antigo, sem uso: ficava ligado em todos com a inspeção desativada (ver inspOn) */ insp: boolean; hold: number; name: string; serverUrl: string; cubeAuto?: boolean; /** método das sessões sem método próprio (padrão: teclado) */ entry?: Session['method']; /** idem, a fonte do tempo no Smart Cube */ clock?: Session['clock'];
   /** inspeção antes do solve (padrão não) */ inspOn?: boolean; /** duração da inspeção em s (padrão 15) */ inspS?: number; /** avisos aos 8 e 12 s (padrão voz) */ inspAlert?: 'off' | 'voice' | 'beep';
-  /** como o tempo corre na tela: centésimos (padrão), décimos, segundos ou escondido */ upd?: 'cs' | 'ds' | 's' | 'off'; /** sons ao iniciar, parar e bater recorde (padrão não) */ sounds?: boolean; /** aviso de recorde pessoal (padrão sim) */ pb?: boolean;
+  /** como o tempo corre na tela: centésimos (padrão), décimos, segundos ou escondido */ upd?: 'cs' | 'ds' | 's' | 'off'; /** sons ao iniciar e parar (padrão não) */ sounds?: boolean; /** aviso de recorde pessoal (padrão sim) */ pb?: boolean; /** recordes que avisam: 1 = single, n = média de n; ausente: single e as duas médias principais da modalidade */ pbOf?: number[]; /** animação do recorde (padrão nenhuma) */ pbFx?: import('./lib/celebrate').PbFx; /** som do recorde; ausente: o clássico, se os sons do timer estiverem ligados */ pbSound?: import('./lib/sound').PbSound;
   /** o que some durante a solve, por parte da tela (timer/hide.ts) */ hide?: Record<string, boolean>; /** antigo: false = não esconder nada, enquanto `hide` não existir */ focus?: boolean;
   /** painéis laterais abertos no desktop (padrão sim) */ left?: boolean; right?: boolean;
   /** widgets na ordem de exibição; os ausentes usam o padrão do registro */ widgets?: WidgetState[];
@@ -31,6 +31,6 @@ export interface Settings { theme: 'dark' | 'light'; /** antigo, sem uso: ficava
   /** celular: penalidade e exclusão por gestos, botões ou os dois (padrão: os dois) */ penBy?: import('./timer/swipe').PenaltyBy;
   /** gestos no Timer pelo celular (timer/swipe.ts); os ausentes usam o padrão */ swipes?: import('./timer/swipe').Swipes;
   /** atalhos de uma tecla no Timer (KeyboardEvent.key em minúsculas); os ausentes usam o padrão */ keys?: Partial<Record<import('./timer/keymap').KeyAction, string>>; cube?: import('./lib/appearance').CubeLook }
-export type SessionSettings = Partial<Pick<Settings, 'hold' | 'inspOn' | 'inspS' | 'inspAlert' | 'upd' | 'hide' | 'sounds' | 'pb' | 'avgs' | 'scrSize' | 'phases'>>;
+export type SessionSettings = Partial<Pick<Settings, 'hold' | 'inspOn' | 'inspS' | 'inspAlert' | 'upd' | 'hide' | 'sounds' | 'pb' | 'avgs' | 'scrSize' | 'phases' | 'pbOf' | 'pbFx' | 'pbSound'>>;
 export interface Goal { n: number; target: number }
 export interface WidgetState { id: string; on: boolean; open: boolean }

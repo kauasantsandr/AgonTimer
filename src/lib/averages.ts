@@ -6,8 +6,8 @@ export const AVG_DEFAULT = [5, 12, 50, 100], AVG_MIN = 3, AVG_MAX = 10000;
 export const avgLabel = (n: number) => (n === 3 ? 'Mo3' : `Ao${n}`);
 export const cleanAvgs = (xs: unknown): number[] => [...new Set((Array.isArray(xs) ? xs : AVG_DEFAULT).filter((n): n is number => Number.isInteger(n) && n >= AVG_MIN && n <= AVG_MAX))].sort((a, b) => a - b);
 /** Médias da tabela: as escolhidas, nas modalidades por tempo; o FMC e o Multi-Blind têm as próprias. */
-export const avgDefs = (m: Metric, avgs: number[] | undefined): AvgDef[] => { if (m.kind !== 'time') return m.defs; const xs = cleanAvgs(avgs); return xs.length && mo3Main(m) && !xs.includes(3) ? [3, ...xs].map(def) : xs.map(def); };
-const def = (n: number): AvgDef => ({ n, label: avgLabel(n), ...(n === 3 ? { mean: true } : {}) });
+export const avgDefs = (m: Metric, avgs: number[] | undefined): AvgDef[] => { if (m.kind !== 'time') return m.defs; const xs = cleanAvgs(avgs); return xs.length && mo3Main(m) && !xs.includes(3) ? [3, ...xs].map(avgDef) : xs.map(avgDef); };
+export const avgDef = (n: number): AvgDef => ({ n, label: avgLabel(n), ...(n === 3 ? { mean: true } : {}) });
 /** 6x6 e 7x7: a média principal é a Mo3, como na WCA. Ela entra na frente mesmo que a pessoa não a tenha escolhido. */
 const mo3Main = (m: Metric) => m.kind === 'time' && !!m.defs[0]?.mean;
 export const HIST_DEFAULT: [number, number] = [5, 12];
@@ -16,5 +16,5 @@ export const cleanHist = (x: unknown): [number, number] => (Array.isArray(x) && 
 /** Colunas de média do histórico. No 6x6 e no 7x7, a Mo3 toma o lugar da primeira se não estiver entre elas; o FMC usa as próprias, e o Multi-Blind não tem média. */
 export function histDefs(m: Metric, pair: unknown): AvgDef[] {
   if (m.kind !== 'time') return m.defs.slice(0, 2);
-  const xs = cleanHist(pair); return (mo3Main(m) && !xs.includes(3) ? [3, xs[0]] : xs).map(def);
+  const xs = cleanHist(pair); return (mo3Main(m) && !xs.includes(3) ? [3, xs[0]] : xs).map(avgDef);
 }

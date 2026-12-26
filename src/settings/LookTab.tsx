@@ -1,17 +1,14 @@
 import { tl } from '../lib/i18n';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useApp } from '../store/AppStore';
-import { ACCENTS, FACES, FACE_LABEL, MODELS, SCHEMES, accentVars, cubeColors, modelOf, type CubeModel } from '../lib/appearance';
-import { COLOR_LABEL, FONTS, LOOKS, RANGES, inColumn, lookNum, trayOf, type Look, type LookColor, type LookNum } from '../lib/look';
+import { ACCENTS, accentVars } from '../lib/appearance';
+import { COLOR_LABEL, FONTS, LOOKS, lookNum, type LookColor } from '../lib/look';
 import { bgImage } from '../lib/bgImage';
-import { useNarrow, usePhone } from '../hooks/useNarrow';
+import { useNarrow } from '../hooks/useNarrow';
 import { Check, Slider } from './parts';
+import { Color, Range, Seg, useLookPatch } from './lookParts';
 /** Cores do tema, para o seletor começar da cor em uso. */
 const BASE: Record<'dark' | 'light', Record<'bg' | 'panel' | 'text' | 'border', string>> = { dark: { bg: '#0e1113', panel: '#161a1d', text: '#e8edef', border: '#94a1a8' }, light: { bg: '#e9edef', panel: '#fbfcfc', text: '#14191c', border: '#55636b' } };
-/** Um número do visual, com os limites e o padrão dele. */
-function Range({ label, k, unit }: { label: string; k: LookNum; unit: string }) { const { set } = useApp(), save = useLookPatch(), [min, max, def] = RANGES[k]; return <Slider label={label} value={lookNum(set.look, k)} min={min} max={max} step={max - min > 150 ? 2 : 1} def={def} unit={unit} onSave={(v) => save({ [k]: v })} />; }
-function useLookPatch() { const { set, patchSettings } = useApp(); return (p: Partial<Look>) => patchSettings({ look: { ...set.look, ...p } }); }
-const Seg = <T extends string>({ label, value, opts, onChange }: { label: string; value: T; opts: [T, string][]; onChange(v: T): void }) => <div className="look-row"><span>{label}</span><div className="seg small" role="group" aria-label={label}>{opts.map(([id, l]) => <button key={id} className={value === id ? 'on' : ''} aria-pressed={value === id} onClick={() => onChange(id)}>{l}</button>)}</div></div>;
 /** Fonte da lista, ou o nome de uma instalada no aparelho. */
 function FontPick({ label, value, none, onChange }: { label: string; value?: string; none: string; onChange(v: string | undefined): void }) {
   const own = value != null && !FONTS.includes(value), [other, setOther] = useState(own), [text, setText] = useState(own ? value : '');
@@ -19,7 +16,7 @@ function FontPick({ label, value, none, onChange }: { label: string; value?: str
     {other && <input aria-label={tl`${label}: nome da fonte instalada`} placeholder={tl`Nome da fonte`} maxLength={60} value={text} onChange={(e) => setText(e.target.value)} onBlur={() => onChange(text.trim() || undefined)} onKeyDown={(e) => { if (e.key === 'Enter') onChange(text.trim() || undefined); }} />}</div></div>);
 }
 export function LookTab() {
-  const { set, patchSettings: p } = useApp(), look = set.look ?? {}, save = useLookPatch(), pos = trayOf(look), col = inColumn(pos), file = useRef<HTMLInputElement>(null), [bad, setBad] = useState(false), small = useNarrow(), phone = usePhone(); // na tela pequena a sessão é gaveta e os widgets, uma folha embaixo: posição, medidas e opacidade deles não têm efeito
+  const { set, patchSettings: p } = useApp(), look = set.look ?? {}, save = useLookPatch(), file = useRef<HTMLInputElement>(null), [bad, setBad] = useState(false), small = useNarrow(); // na tela pequena a sessão é gaveta e os widgets, uma folha embaixo: a opacidade deles não tem efeito
   const auto = { ...BASE[set.theme], accent: accentVars(set.accent, set.theme).ac }, shown = (k: LookColor) => look.colors?.[k] ?? (k === 'time' || k === 'scr' ? look.colors?.text ?? auto.text : auto[k]);
   const color = (k: LookColor, v?: string) => { const { [k]: _, ...rest } = look.colors ?? {}; save({ colors: v ? { ...rest, [k]: v } : rest }); };
   const pick = async (f?: File) => { if (file.current) file.current.value = ''; if (!f) return; try { await bgImage.set(f); setBad(false); save({ image: true }); } catch { setBad(true); } };
@@ -38,14 +35,6 @@ export function LookTab() {
     <Seg label={tl`Movimento da tela e do cubo`} value={look.motion ?? (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'off' : 'smooth')} opts={[['smooth', tl`Suaves`], ['fast', tl`Rápidas`], ['off', tl`Desligadas`]]} onChange={(motion) => save({ motion })} />
     <h3>{tl`Fontes`}</h3>
     <FontPick label={tl`Todo o site`} none={tl`Padrão (Rubik)`} value={look.font} onChange={(font) => save({ font })} /><FontPick label={tl`Tempo`} none={tl`A mesma do site`} value={look.timeFont} onChange={(timeFont) => save({ timeFont })} /><FontPick label={tl`Estatísticas`} none={tl`A mesma do site`} value={look.statFont} onChange={(statFont) => save({ statFont })} /><FontPick label="Widgets" none={tl`A mesma do site`} value={look.widgetFont} onChange={(widgetFont) => save({ widgetFont })} />
-    <h3>{small ? tl`Tamanho` : tl`Posição e tamanho`}</h3>
-    {!small && <><Seg label={tl`Painel da sessão`} value={look.side ?? 'left'} opts={[['left', tl`Esquerda`], ['right', tl`Direita`], ['top', tl`Em cima`], ['bottom', tl`Embaixo`]]} onChange={(side) => save({ side })} />
-    <Seg label="Widgets" value={pos} opts={[['left', tl`Esquerda`], ['right', tl`Direita`], ['top', tl`Em cima`], ['bottom', tl`Embaixo`]]} onChange={(tray) => save({ tray })} />
-    <Seg label={tl`Alinhar widgets`} value={look.trayAt ?? (col ? 'start' : 'center')} opts={[['start', col ? tl`No topo` : tl`À esquerda`], ['center', tl`No centro`], ['end', col ? tl`No rodapé` : tl`À direita`]]} onChange={(trayAt) => save({ trayAt })} />
-    <Seg label={tl`Centro do tempo`} value={look.center ?? 'screen'} opts={[['screen', tl`Na tela`], ['free', tl`Entre os painéis`]]} onChange={(center) => save({ center })} /></>}
-    <Range label={tl`Tudo`} k="scale" unit="%" />{!phone && <Range label={tl`Tempo`} k="timeSize" unit="%" />}{!phone && <Range label={tl`Cubo no centro`} k="cubeSize" unit="%" />}
-    <p className="k">{tl`O tamanho do scramble fica em Timer, com valor global e por sessão.`}</p>
-    {!small && <Range label={tl`Largura da sessão`} k="sideW" unit=" px" />}{!small && (col ? <Range key="w" label={tl`Largura dos widgets`} k="trayW" unit=" px" /> : <Range key="h" label={tl`Altura dos widgets`} k="trayH" unit=" px" />)}
     <h3>{tl`Bordas`}</h3>
     <p className="k">{tl`Em painéis, janelas, botões e campos.`}</p>
     <Range label={tl`Cantos arredondados`} k="radius" unit=" px" /><Range label={tl`Espessura`} k="bdW" unit=" px" />
@@ -60,23 +49,6 @@ export function LookTab() {
     <Slider label={tl`Todos juntos`} value={all} min={0} max={100} step={1} def={all} unit="%" onSave={(v) => save({ opSide: v, opTray: v, opStage: v, opHist: v, opScr: v })} />
     {!small && <Range label={tl`Painel da sessão`} k="opSide" unit="%" />}<Range label={tl`Lista de solves`} k="opHist" unit="%" /><Range label={tl`Scramble e textos do timer`} k="opScr" unit="%" /><Range label="Timer" k="opStage" unit="%" />{!small && <Range label="Widgets" k="opTray" unit="%" />}
     {(!small || look.image) && <Range label={tl`Desfoque atrás dos painéis`} k="glass" unit=" px" />}
-    <h3>{tl`Cubo`}</h3>
-    <ModelPick />
-    <Check label={tl`Virar a cruz para baixo durante a solve`} note={tl`No Smart Cube sem giroscópio. Com giroscópio, o cubo na tela já segue a sua mão.`} on={set.cubeHold !== false} onChange={(cubeHold) => p({ cubeHold })} />
-    <div className="look-row"><span>{tl`Cores do cubo`}</span><select aria-label={tl`Cores do cubo`} value={set.cube?.scheme ?? 'western'} onChange={(e) => p({ cube: { ...set.cube, scheme: e.target.value as 'western' | 'japanese' } })}>{Object.entries(SCHEMES).map(([id, x]) => <option key={id} value={id}>{x.label}</option>)}</select></div>
-    <div className="swatches" role="group" aria-label={tl`Cor de cada face`}>{FACES.map((f) => <label key={f}><Color value={cubeColors(set.cube)[f]} label={tl`Cor da face ${FACE_LABEL[f]}`} onChange={(v) => p({ cube: { ...set.cube, custom: { ...set.cube?.custom, [f]: v } } })} />{FACE_LABEL[f]}</label>)}</div>
-    <p className="k">{tl`Valem em 2D e 3D, do 2x2 ao 7x7, no Smart Cube e no treino. Os outros quebra-cabeças seguem as cores oficiais.`} {set.cube?.custom && <button className="link" onClick={() => p({ cube: { model: set.cube?.model, scheme: set.cube?.scheme } })}>{tl`Restaurar as cores do esquema`}</button>}</p>
     <div className="row end"><button className="btn" onClick={() => { p({ look: undefined, accent: undefined }); void bgImage.clear().catch(() => {}); }}>{tl`Restaurar todo o visual`}</button></div>
   </>);
-}
-/** Modelos do cubo, com a miniatura de cada um nas cores escolhidas. */
-function ModelPick() {
-  const { set, patchSettings } = useApp(), [pics, setPics] = useState<Partial<Record<CubeModel, string>>>({}), colors = JSON.stringify(cubeColors(set.cube));
-  useEffect(() => { let on = true; const t = setTimeout(() => void import('../cube/thumb').then((x) => { if (on) setPics(x.cubeThumbs()); }).catch(() => { /* sem WebGL: ficam só os nomes */ }), 60); return () => { on = false; clearTimeout(t); }; }, [colors]);
-  return (<div className="models" role="group" aria-label={tl`Modelo do cubo`}>{(Object.keys(MODELS) as CubeModel[]).map((m) => <button key={m} aria-pressed={modelOf(set.cube) === m} onClick={() => patchSettings({ cube: { ...set.cube, model: m } })}>{pics[m] ? <img src={pics[m]} alt="" width={80} height={80} /> : <i />}{MODELS[m]}</button>)}</div>);
-}
-/** Seletor de cor: o do sistema dispara a cada movimento, então grava depois de uma breve pausa. */
-function Color({ value, label, onChange }: { value: string; label: string; onChange(v: string): void }) {
-  const [v, setV] = useState(value), t = useRef<ReturnType<typeof setTimeout>>(undefined), F = useRef(onChange); F.current = onChange; useEffect(() => setV(value), [value]); useEffect(() => () => clearTimeout(t.current), []);
-  return <input type="color" aria-label={label} value={v} onChange={(e) => { const x = e.target.value; setV(x); clearTimeout(t.current); t.current = setTimeout(() => F.current(x), 80); }} />;
 }
