@@ -19,7 +19,7 @@ export interface EventDef {
  */
 export const EVENTS: EventDef[] = [
   { id: '333', label: '3x3', cube: true, group: 'wca' }, { id: '222', label: '2x2', cube: false, group: 'wca' }, { id: '444', label: '4x4', cube: false, group: 'wca' },
-  { id: '555', label: '5x5', cube: false, group: 'wca' }, { id: '666', label: '6x6', cube: false, group: 'wca' }, { id: '777', label: '7x7', cube: false, group: 'wca' },
+  { id: '555', label: '5x5', cube: false, group: 'wca' }, /* o cubing.js mistura 3Dw, 3Lw e 3Bw, que no 6x6 não se usam */ { id: '666', label: '6x6', cube: false, group: 'wca', own: 'big', size: 6 }, { id: '777', label: '7x7', cube: false, group: 'wca' },
   { id: '333bf', label: '3x3 Blind', cube: true, group: 'wca' }, { id: '333fm', label: '3x3 Fewest Moves', cube: false, group: 'wca' }, { id: '333oh', label: '3x3 OH', cube: true, group: 'wca' },
   { id: 'clock', label: 'Clock', cube: false, group: 'wca' }, { id: 'minx', label: 'Megaminx', cube: false, group: 'wca' }, { id: 'pyram', label: 'Pyraminx', cube: false, group: 'wca' },
   { id: 'skewb', label: 'Skewb', cube: false, group: 'wca' }, { id: 'sq1', label: 'Square-1', cube: false, group: 'wca' }, { id: '444bf', label: '4x4 Blind', cube: false, group: 'wca' },
@@ -55,7 +55,7 @@ export async function generateScramble(event: string, /** cubos do relay persona
   if (def?.train) return (await import('./trainScrambles')).trainScramble(def.train);
   if (def?.own) return ownScramble(def.own, def.size);
   const { randomScrambleForEvent } = await import('cubing/scramble');
-  const one = async (e: string) => (await randomScrambleForEvent(e)).toString();
+  const one = async (e: string) => { const d = eventDef(e); return d?.own ? ownScramble(d.own, d.size) : (await randomScrambleForEvent(e)).toString(); };
   const gen = event === 'relay' && relay ? relayLegs(relay) : def?.gen ?? event;
   if (Array.isArray(gen)) { const out: string[] = []; for (const g of gen) out.push(`${RELAY_LABEL[g] ?? g}: ${(await one(eventDef(g)?.gen as string ?? g)).replace(/\s*\n\s*/g, ' ')}`); return out.join('\n'); }
   return one(gen);

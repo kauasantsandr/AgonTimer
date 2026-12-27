@@ -6,6 +6,9 @@ Novas versões entram no topo. Não reescreva entradas de versões já publicada
 
 ## [Não lançado]
 
+### Minor changes
+- Scrambles do 6x6 no padrão da WCA: giros de três camadas só por U, R e F. Antes apareciam também 3Dw, 3Lw e 3Bw, que são do 7x7. Vale também para o 6x6 nos relays.
+
 ## [1.3.0] - 2026-12-26
 
 ### Major changes

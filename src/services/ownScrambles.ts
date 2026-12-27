@@ -1,5 +1,5 @@
 import { ivyScramble } from '../cube/ivy';
-/** Modalidades que o cubing.js não embaralha. Os cubos grandes e o Gigaminx usam giros sorteados, como o 5x5 ao 7x7 e o Megaminx da WCA; o Ivy, estado sorteado. */
+/** Modalidades que o cubing.js não embaralha, e o 6x6, que ele embaralha com giros do 7x7. Os cubos grandes e o Gigaminx usam giros sorteados, como o 5x5 ao 7x7 e o Megaminx da WCA; o Ivy, estado sorteado. */
 export type OwnScramble = 'big' | 'giga' | 'ivy';
 /** Inteiro uniforme de 0 a n − 1. */
 const rnd = (n: number) => { const x = new Uint32Array(1), top = 2 ** 32 - (2 ** 32 % n); do crypto.getRandomValues(x); while (x[0] >= top); return x[0] % n; };
