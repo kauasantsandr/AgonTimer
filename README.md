@@ -36,7 +36,7 @@ Timer de speedcubing no navegador, feito para quem usa Smart Cube e bom para que
 - Médias de Mo3 a Ao10000, recordes, evolução, distribuição, calendário de prática, metas e comparação entre sessões.
 - Multi-Phase: divida a solve em até 10 fases e veja o tempo de cada uma.
 - Previsão da próxima média: o melhor caso, o pior e o tempo que bate o recorde.
-- Histórico com duas médias à sua escolha, comentários, filtros, ordenação e exportação em texto, CSV ou no formato do csTimer.
+- Histórico com duas médias à sua escolha, comentários, ordenação, solves por dia ou período e exportação em texto, CSV ou no formato do csTimer.
 - Temas, cores, fontes, imagem de fundo, modelos de cubo, posição dos painéis e widgets que você liga, desliga e reordena.
 - Funciona sem internet depois da primeira visita e pode ser instalado como aplicativo.
 

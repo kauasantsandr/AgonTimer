@@ -5,7 +5,6 @@ import { AVG_CHOICES, avgDefs, cleanAvgs } from './averages';
 import { aoSeries, type AvgDef } from './stats';
 export interface Filter { /** texto no comentário, no scramble ou no resultado */ q: string; pen: 'all' | 'ok' | '2' | 'DNF'; /** datas locais AAAA-MM-DD, inclusivas */ from: string; to: string }
 export const NO_FILTER: Filter = { q: '', pen: 'all', from: '', to: '' };
-export const isFiltering = (f: Filter) => !!f.q.trim() || f.pen !== 'all' || !!f.from || !!f.to;
 const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 /** Início do dia local, `add` dias depois. */
 const day = (s: string, add = 0) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d + add).getTime(); };

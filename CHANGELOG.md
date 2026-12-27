@@ -6,6 +6,9 @@ Novas versões entram no topo. Não reescreva entradas de versões já publicada
 
 ## [Não lançado]
 
+### Minor changes
+- Painel da sessão: o seletor de período ocupa a largura toda. Saiu o filtro do histórico e, no celular, o atalho para o resumo do Timer, que continua em Ajustes.
+
 ## [1.3.1] - 2026-12-26
 
 ### Major changes

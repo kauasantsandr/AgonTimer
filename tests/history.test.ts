@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { Session, Solve } from '../src/types';
-import { NO_FILTER, filterSolves, isFiltering, sortDefs, sortSolves, type SortBy } from '../src/lib/filter';
+import { NO_FILTER, filterSolves, sortDefs, sortSolves, type SortBy } from '../src/lib/filter';
 import { newRecords } from '../src/lib/records';
 import { metric } from '../src/lib/result';
 import { ao } from '../src/lib/stats';
@@ -13,7 +13,7 @@ describe('filtro do histórico', () => {
   const list = [solve(10000, { c: 'Travou na cruz', ts: at(1, 0) }), solve(11000, { pen: 2, c: 'lockup', ts: at(2, 23) }), solve(12000, { pen: 'DNF', scr: "R U R'", ts: at(3) })], f = (p: object) => filterSolves(list, { ...NO_FILTER, ...p }, m);
   it('texto sem acento nem maiúscula, no comentário, no scramble e no tempo', () => { expect(f({ q: 'TRAVÓU' })).toEqual([0]); expect(f({ q: 'lock' })).toEqual([1]); expect(f({ q: "u r'" })).toEqual([2]); expect(f({ q: '13.00' })).toEqual([1]); });
   it('penalidade e datas inclusivas', () => { expect(f({ pen: 'ok' })).toEqual([0]); expect(f({ pen: 'DNF' })).toEqual([2]); expect(f({ from: '2026-12-01', to: '2026-12-02' })).toEqual([0, 1]); expect(f({ from: '2026-12-03' })).toEqual([2]); });
-  it('vazio não filtra', () => { expect(isFiltering(NO_FILTER)).toBe(false); expect(isFiltering({ ...NO_FILTER, q: ' ' })).toBe(false); expect(f({})).toEqual([0, 1, 2]); });
+  it('vazio não filtra', () => { expect(f({})).toEqual([0, 1, 2]); });
 });
 describe('ordem do histórico', () => {
   const xs = [solve(12000), solve(9000), solve(1000, { pen: 'DNF' }), solve(9500, { pen: 2 }), solve(15000), solve(8000), solve(8000, { id: 'z' })], all = xs.map((_, i) => i), defs = sortDefs(xs, m), o = (by: SortBy, n = 5, rows = all) => sortSolves(rows, xs, m, { by, n }, defs);
