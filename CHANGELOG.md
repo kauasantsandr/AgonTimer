@@ -6,8 +6,18 @@ Novas versões entram no topo. Não reescreva entradas de versões já publicada
 
 ## [Não lançado]
 
+## [1.3.1] - 2026-12-26
+
+### Major changes
+- Solves por dia, semana, mês ou período no painel da sessão: a lista, a tabela e as médias passam a ser só dos solves daquele tempo, com setas para ver os anteriores.
+- Giroscópio estabilizado na reconstrução e no GIF: o cubo aparece reto mesmo se foi calibrado torto, sem o tremor da mão, e um balanço rápido não vira rotação. Vale também para as solves já gravadas e pode ser desligado em Ajustes, Cubo.
+
 ### Minor changes
+- GIF da solve: opção de seguir ou não o giroscópio. Sem ele, o cubo fica parado, com a cruz embaixo.
 - Scrambles do 6x6 no padrão da WCA: giros de três camadas só por U, R e F. Antes apareciam também 3Dw, 3Lw e 3Bw, que são do 7x7. Vale também para o 6x6 nos relays.
+
+### Known Issues
+- A estabilização do giroscópio foi ajustada com movimento simulado; falta conferir com solves reais. Se o cubo foi calibrado virado para outro lado (outra face na frente), as rotações continuam certas, mas a cor da frente pode não ser a que você via.
 
 ## [1.3.0] - 2026-12-26
 
@@ -294,7 +304,8 @@ Primeira versão numerada, que abre a geração 1.0 do AgonTimer. Ela registra o
 - Não implementado: contas e banco de dados, reentrada automática na sala após queda, 3D próprio (ao vivo) para quebra-cabeças além do 3x3.
 - O servidor multiplayer aceita qualquer origem quando `ALLOWED_ORIGINS` está vazio, e o limite de mensagens é por conexão, não por IP.
 
-[Não lançado]: https://github.com/kauasantsandr/AgonTimer/compare/v1.3.0...HEAD
+[Não lançado]: https://github.com/kauasantsandr/AgonTimer/compare/v1.3.1...HEAD
+[1.3.1]: https://github.com/kauasantsandr/AgonTimer/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/kauasantsandr/AgonTimer/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/kauasantsandr/AgonTimer/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/kauasantsandr/AgonTimer/compare/v1.0.1...v1.1.0

@@ -6,6 +6,7 @@ import type { Quat } from './gyro';
 import { angle, decodeTrack, poseAt, slerp } from './gyroTrack';
 import { ROTS, SEEN, nearest, rotation } from './rots';
 import { guessRots } from './guess';
+import { steady } from './steady';
 /**
  * Como o cubo estava virado durante a solve, só para mostrar (replay, GIF e texto). Os giros gravados não mudam.
  * Ordem: giroscópio, se a solve tem; senão, a previsão experimental, se ligada e com confiança; senão, a convencional (cruz embaixo).
@@ -21,10 +22,13 @@ function stepwise(rots: number[], moves: TimedMove[]): (t: number) => Quat {
   const cuts = rots.flatMap((r, i) => { if (!i || r === rots[i - 1]) return []; const a = moves[i - 1].t, b = moves[i].t, to = b - Math.min(TURN, (b - a) / 2); return [{ from: Math.max(a, to - ROTATE), to, a: ROTS[rots[i - 1]].q, b: ROTS[r].q }]; });
   return (t) => { let q = ROTS[rots[0] ?? 0].q; for (const c of cuts) { if (t <= c.from) break; if (t < c.to) { const k = (t - c.from) / (c.to - c.from); return slerp(c.a, c.b, k * k * (3 - 2 * k)); } q = c.b; } return q; };
 }
-export function orientationOf(solve: Pick<Solve, 'gy'>, moves: TimedMove[], a: Analysis, guess: boolean): Orientation {
-  const track = decodeTrack(solve.gy); if (track.length) return { kind: 'gyro', rots: snap(moves.map((m) => poseAt(track, m.t))), at: (t) => poseAt(track, t) };
-  const hold = holdQuat(a.cross), rots = guess ? guessRots(moves, a) : null; if (rots) return { kind: 'guess', rots, at: stepwise(rots, moves) };
-  const r = nearest(hold); return { kind: 'fixed', rots: moves.map(() => r), at: () => hold };
+/** A convencional: a cruz embaixo, parada. */
+export function fixedOrientation(moves: TimedMove[], a: Analysis): Orientation { const hold = holdQuat(a.cross), r = nearest(hold); return { kind: 'fixed', rots: moves.map(() => r), at: () => hold }; }
+/** `smooth`: giroscópio nivelado e sem o tremor da mão (steady.ts); senão, como foi medido. */
+export function orientationOf(solve: Pick<Solve, 'gy'>, moves: TimedMove[], a: Analysis, guess: boolean, smooth = true): Orientation {
+  const track = decodeTrack(solve.gy); if (track.length && smooth) return { kind: 'gyro', ...steady(track, moves, a) }; if (track.length) return { kind: 'gyro', rots: snap(moves.map((m) => poseAt(track, m.t))), at: (t) => poseAt(track, t) };
+  const rots = guess ? guessRots(moves, a) : null; if (rots) return { kind: 'guess', rots, at: stepwise(rots, moves) };
+  return fixedOrientation(moves, a);
 }
 /** Nome de cada giro como a pessoa o viu. */
 export const seenMoves = (moves: TimedMove[], rots: number[]): string[] => moves.map((m, i) => SEEN[rots[i]][FACES.indexOf(m.m[0])] + m.m.slice(1));

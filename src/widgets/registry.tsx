@@ -15,13 +15,14 @@ import { CubeNet } from '../components/CubeNet';
 import { SOLVED, applyAlg } from '../cube/facelets';
 import { INF, fmt, fmtSolve } from '../lib/format';
 import { nextAverage, summary } from '../lib/stats';
-import { countSolves, dayKey, dayTime, histogram, practiceDays, spanOf, streaks, type Span } from '../lib/insights';
+import { countSolves, dayKey, histogram, practiceDays, streaks, type Span } from '../lib/insights';
 import { groupStats, smartSolve, smartSolves, startOf } from '../lib/smartStats';
 import { eventLabel, usesSmartCube } from '../services/scrambles';
 import { goalKey } from '../lib/relay';
 import { ScrambleDraw } from '../components/ScrambleDraw';
 import { EvolutionChart } from '../components/Chart';
 import { HistogramChart } from '../components/StatsCharts';
+import { SpanNav, spanDays } from '../components/SpanNav';
 import { GoalNow } from '../components/GoalNow';
 import { LiveTps } from '../timer/LiveTps';
 import { GroupTable, ShareBar } from '../components/SmartStats';
@@ -100,13 +101,10 @@ function TodayBody() {
 const SPANS: [Span, string][] = [['day', tl`Dia`], ['week', tl`Semana`], ['month', tl`Mês`], ['custom', tl`Período`]];
 /** Quantos solves em um dia, semana, mês ou período escolhido, somando todas as sessões. As setas andam para trás e para frente. */
 function CountBody() {
-  const a = useApp(), pref = a.set.count ?? { by: 'day' as Span }, now = Date.now(), today = dayKey(now), [back, setBack] = useState(0), save = (p: Partial<typeof pref>) => a.patchSettings({ count: { ...pref, ...p } });
-  const custom = pref.by === 'custom', from0 = pref.from ?? '', to0 = pref.to ?? '', { from, to } = pref.by === 'custom' ? { from: from0, to: to0 } : spanOf(pref.by, now, back);
-  const c = useMemo(() => countSolves(a.sessions, from, to), [a.sessions, from, to]), date = (k: string, o: Intl.DateTimeFormatOptions) => new Date(dayTime(k)).toLocaleDateString(LOCALE, o), short = { day: '2-digit', month: 'short' } as const;
-  const label = pref.by === 'day' ? (back === 0 ? tl`Hoje` : back === 1 ? tl`Ontem` : date(from, { weekday: 'short', ...short, year: 'numeric' })) : pref.by === 'week' ? `${date(from, short)} a ${date(to, short)}` : pref.by === 'month' ? date(from, { month: 'long', year: 'numeric' }) : '';
+  const a = useApp(), pref = a.set.count ?? { by: 'day' as Span }, [back, setBack] = useState(0), save = (p: Partial<typeof pref>) => a.patchSettings({ count: { ...pref, ...p } });
+  const { from, to } = spanDays(pref, back), c = useMemo(() => countSolves(a.sessions, from, to), [a.sessions, from, to]);
   return (<div className="count"><div className="seg small" role="group" aria-label={tl`Contar por`}>{SPANS.map(([id, l]) => <button key={id} className={pref.by === id ? 'on' : ''} aria-pressed={pref.by === id} onClick={() => { setBack(0); save({ by: id }); }}>{l}</button>)}</div>
-    {custom ? <div className="count-dates"><label>{tl`De`}<input type="date" value={from0} max={to0 || today} onChange={(e) => save({ from: e.target.value })} /></label><label>{tl`Até`}<input type="date" value={to0} min={from0 || undefined} max={today} onChange={(e) => save({ to: e.target.value })} /></label></div>
-      : <div className="count-nav"><button className="icon" aria-label={tl`Período anterior`} onClick={() => setBack(back + 1)}>←</button><b>{label}</b><button className="icon" aria-label={tl`Período seguinte`} disabled={!back} onClick={() => setBack(back - 1)}>→</button></div>}
+    <SpanNav pref={pref} back={back} onBack={setBack} onDates={save} />
     <p><b className="big-n">{c.total.toLocaleString(LOCALE)}</b> {c.total === 1 ? 'solve' : 'solves'}{c.days > 1 && <span className="k"> {tl`· ${Math.round(c.total / c.days).toLocaleString(LOCALE)} por dia de prática`}</span>}</p>
     {c.events.length > 0 && <ul>{c.events.map(([e, n]) => <li key={e}>{eventLabel(e)}<b>{n.toLocaleString(LOCALE)}</b></li>)}</ul>}</div>);
 }

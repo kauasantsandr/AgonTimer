@@ -1,9 +1,10 @@
 import { tl } from '../lib/i18n';
-import { memo, useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { memo, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useApp } from '../store/AppStore';
 import { EventPicker } from '../components/EventPicker';
 import { relayName, relayOf, sameEvent } from '../lib/relay';
 import { useMetric } from '../hooks/useMetric';
+import { SpanNav, spanDays, type SpanPref } from '../components/SpanNav';
 import { FootPicker } from '../components/FootPicker';
 import { useNarrow } from '../hooks/useNarrow';
 import { aoSeries, summary, type AvgDef, type Which } from '../lib/stats';
@@ -15,7 +16,8 @@ import { NO_FILTER, byAverage, filterSolves, isFiltering, sortDefs, sortSolves, 
 import { phaseText } from '../lib/phases';
 import { histDefs } from '../lib/averages';
 import { metric } from '../lib/result';
-const PAGE = 100;
+const PAGE = 100, ALL: SpanPref = { by: 'all' };
+const SPANS: [SpanPref['by'], string][] = [['all', tl`Sessão inteira`], ['day', tl`Por dia`], ['week', tl`Por semana`], ['month', tl`Por mês`], ['custom', tl`Período`]];
 const SORTS: [SortBy, string][] = [['new', tl`Mais recentes`], ['old', tl`Mais antigas`], ['best', tl`Melhor tempo`], ['worst', tl`Pior tempo`], ['avgBest', tl`Melhor média`], ['avgWorst', tl`Pior média`]];
 /** Filtros do histórico: texto, penalidade e datas. */
 function FilterForm({ f, onChange, onClear }: { f: Filter; onChange(p: Partial<Filter>): void; onClear(): void }) {
@@ -52,9 +54,14 @@ export function SessionPicker() {
 }
 /** Painel esquerdo: sessão, estatísticas e histórico. */
 export const SessionPanel = memo(function SessionPanel({ compact }: { /** resumo para a faixa de cima ou de baixo: poucas médias e os últimos 5 solves */ compact?: boolean }) {
-  const a = useApp(), list = a.session.solves; const [open, setOpen] = useState<string | null>(null); const [shown, setShown] = useState(PAGE);
+  const a = useApp(), whole = a.session.solves; const [open, setOpen] = useState<string | null>(null); const [shown, setShown] = useState(PAGE);
   const [avg, setAvg] = useState<{ def: AvgDef; which: Which } | null>(null);
   const [foot, setFoot] = useState(false), small = useNarrow(), m = useMetric(), pair = a.set.histAvgs?.join();
+  /** Período do painel: a tabela, as médias e a lista passam a ser só dos solves dele, como se fossem uma sessão. O resumo compacto mostra sempre a sessão. */
+  const pref: SpanPref = (!compact && a.set.histSpan) || ALL, [back, setBack] = useState(0), days = spanDays(pref, back), save = (p: Partial<SpanPref>) => { setShown(PAGE); setAvg(null); a.patchSettings({ histSpan: { ...pref, ...p } }); };
+  const { list, nums } = useMemo(() => { if (!days.from && !days.to) return { list: whole, nums: null }; const nums = filterSolves(whole, { ...NO_FILTER, ...days }, m); return { list: nums.map((i) => whole[i]), nums }; }, [whole, days.from, days.to, m]);
+  const count = useRef(whole.length); useEffect(() => { if (whole.length > count.current) setBack(0); count.current = whole.length; }, [whole.length]); // solve novo: volta para hoje
+  /** número do solve na sessão inteira */ const no = (i: number) => (nums ? nums[i] : i) + 1;
   /** Colunas de média do histórico: cada valor é a média que termina naquele solve, só com os solves desta sessão. */
   const cols = useMemo(() => histDefs(metric(a.session.event), a.set.histAvgs).slice(0, compact ? 1 : 2), [a.session.event, pair, compact]); // eslint-disable-line
   const st = useMemo(() => summary(list, m.value, m.defs), [list, m]), avgs = useMemo(() => cols.map((d) => aoSeries(list, d.n, m.value, d.mean)), [list, m, cols]);
@@ -63,11 +70,12 @@ export const SessionPanel = memo(function SessionPanel({ compact }: { /** resumo
   /** Posições exibidas, de cima para baixo: todas, ou só as aceitas pelo filtro, na ordem escolhida. As médias seguem sendo as da sessão inteira. */
   const defs = useMemo(() => sortDefs(list, m, [...m.defs, ...cols]), [list, m, cols]), sort: Sort = order && !compact ? order : { by: 'new', n: 5 };
   const rows = useMemo(() => sortSolves(on ? filterSolves(list, filter!, m) : list.map((_, i) => i), list, m, sort, defs), [list, filter, on, m, sort.by, sort.n, defs]); // eslint-disable-line
-  useEffect(() => { setShown(PAGE); setAvg(null); setOpen(null); setFilter(null); setOrder(null); }, [a.session.id, a.session.event]);
+  useEffect(() => { setShown(PAGE); setAvg(null); setOpen(null); setFilter(null); setOrder(null); setBack(0); }, [a.session.id, a.session.event]);
   /** Célula clicável da tabela: abre o solve ou a média; vazia, fica inerte. */
   const cell = (text: string, label: string, go: (() => void) | null, best?: boolean) => <td className={best ? 'best' : undefined}>{go ? <button className="cell" aria-label={`${label}: ${text}`} onClick={go}>{text}</button> : text}</td>;
   return (<>
     <SessionPicker />
+    {!compact && <div className="span-bar"><select aria-label={tl`Solves mostrados`} value={pref.by} onChange={(e) => { e.currentTarget.blur(); setBack(0); save({ by: e.target.value as SpanPref['by'] }); }}>{SPANS.map(([id, l]) => <option key={id} value={id}>{l}</option>)}</select><SpanNav pref={pref} back={back} onBack={(n) => { setBack(n); setShown(PAGE); setAvg(null); }} onDates={save} /></div>}
     <section aria-label={tl`Estatísticas da sessão`}>
       <div className="stats-box"><table className="stats"><thead><tr><th>{tl`Estatística`}</th><th>{tl`Atual`}</th><th>{tl`Melhor`}</th></tr></thead><tbody>
         <tr><th>{m.kind === 'time' ? tl`Tempo` : 'Single'}</th>{cell(m.single(st.single), tl`Último solve`, list.length ? () => setOpen(list[list.length - 1].id) : null)}{cell(m.single(st.best), tl`Melhor solve`, bestId ? () => setOpen(bestId) : null, true)}</tr>
@@ -81,17 +89,17 @@ export const SessionPanel = memo(function SessionPanel({ compact }: { /** resumo
       {filter && <FilterForm f={filter} onChange={(p) => { setFilter({ ...filter, ...p }); setShown(PAGE); }} onClear={() => setFilter(NO_FILTER)} />}
       {order && !compact && <SortForm s={order} defs={defs} onChange={(s) => { setOrder({ ...s, n: byAverage(s) && !defs.some((d) => d.n === s.n) ? defs[0]?.n ?? 0 : s.n }); setShown(PAGE); }} />}
       {on && <p className="k" role="status">{tl`${rows.length} de ${list.length}`}</p>}
-      {!list.length ? <p className="sub">{tl`Os tempos desta sessão aparecem aqui.`}</p> : !rows.length ? <p className="sub">{tl`Nenhum solve com esse filtro.`}</p> : <ol data-cols={cols.length} style={{ '--nd': String(list.length).length } as CSSProperties}>
+      {!list.length ? <p className="sub">{whole.length ? tl`Nenhum solve neste período.` : tl`Os tempos desta sessão aparecem aqui.`}</p> : !rows.length ? <p className="sub">{tl`Nenhum solve com esse filtro.`}</p> : <ol data-cols={cols.length} style={{ '--nd': String(whole.length).length } as CSSProperties}>
         {!compact && <li className="hist-h" aria-hidden="true"><span className="n">Nº</span><span>{m.kind === 'time' ? tl`Tempo` : 'Single'}</span>{cols.map((d) => <span key={d.n}>{d.label}</span>)}</li>}
         {rows.slice(0, compact ? 5 : shown).map((i) => { const s = list[i]; return (
-          <li key={s.id}><button onClick={() => setOpen(s.id)} aria-label={`Solve ${i + 1}: ${m.solve(s)}`}><span className="n">{i + 1}</span><span className={s.pen === 'DNF' ? 't dnf' : 't'}>{m.solve(s)}{s.c && <i title={s.c}> ✎</i>}</span></button>
-            {cols.map((d, k) => { const v = avgs[k][i]; return v == null ? <span key={d.n} className="a">–</span> : <button key={d.n} className={v === INF ? 'a dnf' : 'a'} aria-label={tl`${d.label} do solve ${i + 1}: ${m.avg(v)}`} onClick={() => setAvg({ def: d, which: i })}>{m.avg(v)}</button>; })}
+          <li key={s.id}><button onClick={() => setOpen(s.id)} aria-label={`Solve ${no(i)}: ${m.solve(s)}`}><span className="n">{no(i)}</span><span className={s.pen === 'DNF' ? 't dnf' : 't'}>{m.solve(s)}{s.c && <i title={s.c}> ✎</i>}</span></button>
+            {cols.map((d, k) => { const v = avgs[k][i]; return v == null ? <span key={d.n} className="a">–</span> : <button key={d.n} className={v === INF ? 'a dnf' : 'a'} aria-label={tl`${d.label} do solve ${no(i)}: ${m.avg(v)}`} onClick={() => setAvg({ def: d, which: i })}>{m.avg(v)}</button>; })}
             {!compact && s.ph && <span className="ph" title={tl`Fases: ${phaseText(s, ' + ')}`}>{phaseText(s)}</span>}</li>); })}
       </ol>}
       {!compact && rows.length > shown && <button className="btn full" onClick={() => setShown(shown + PAGE)}>{tl`Mostrar mais (${rows.length - shown})`}</button>}
     </section>
     {foot && <Dialog title={tl`Resumo na tela do Timer`} onClose={() => setFoot(false)}><p className="sub">{tl`Até 5 linhas, no canto de baixo da tela do Timer. Solves conta a sessão atual; Total, todas as sessões.`}</p><FootPicker /></Dialog>}
-    {avg && <AverageDialog def={avg.def} which={avg.which} onOpen={setOpen} onClose={() => setAvg(null)} />}
+    {avg && <AverageDialog def={avg.def} which={avg.which} solves={list} onOpen={setOpen} onClose={() => setAvg(null)} />}
     {open && <SolveDialog key={open} id={open} onClose={() => setOpen(null)} />}
   </>);
 });

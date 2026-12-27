@@ -27,4 +27,13 @@ Só muda o que se vê no replay, no GIF e no texto. Os giros, tempos e estatíst
 
 `gyro.push` guarda as amostras com a hora de chegada. Ao salvar, `trackOf` as passa para o tempo dos giros, usando os giros que têm os dois horários, e `encodeTrack` grava de 1 s antes do primeiro giro a 0,3 s depois do último. São mantidos só os pontos que a interpolação não refaz com 3° de erro; a solve muito longa aumenta a tolerância até caber em `MAX_KEYS`. Cada ponto ocupa 7 caracteres.
 
-A orientação é relativa à última calibração. A troca entre as 24 posições exige passar de 55°, para a inclinação da mão não virar rotação.
+A orientação é relativa à última calibração, e a primeira amostra da conexão calibra sozinha, com o cubo como estiver.
+
+`steady.ts` estabiliza na hora de mostrar (`Settings.gyroSmooth`, ligado por padrão), então vale também para solves já gravadas e `gy` não muda:
+
+1. Nivela: tira a inclinação constante da solve e a que muda devagar (deriva).
+2. Escolhe a sequência entre as 24 posições olhando a solve inteira (Viterbi, com custo por troca).
+3. Se a última camada aparece com a cruz fora de baixo, o cubo foi calibrado em outra posição, e tudo é girado para ela ficar embaixo. O giro em torno do eixo vertical não tem como ser deduzido.
+4. Mostra a posição escolhida, com passagens suaves e 25% do movimento da mão.
+
+Desligado, vale a medida crua, e a troca de posição exige passar de 55°. `Settings.gifGyro` desligado usa a convencional só no GIF. Os valores foram ajustados com sinal simulado; falta conferir com gravações reais.

@@ -7,7 +7,7 @@ import { STAGE_LABEL, TECH_ABOUT, TECH_LABEL, analyze, etpsOf, perSecond, rate, 
 import { pausedMs, pauses, startOf, tpsSeries } from '../lib/smartStats';
 import { CubeView, poseSource } from '../cube/CubeView';
 import { LEAD } from '../cube/gyroTrack';
-import { orientationOf, seenAlg, seenMoves, type Orientation } from '../cube/orient';
+import { fixedOrientation, orientationOf, seenAlg, seenMoves, type Orientation } from '../cube/orient';
 import { rotation } from '../cube/rots';
 import { useApp } from '../store/AppStore';
 import { fmt, fmtSolve } from '../lib/format';
@@ -24,8 +24,10 @@ export function Reconstruction({ solve, moves }: { solve: Solve; moves: TimedMov
   const a = useMemo(() => analyze(start, moves), [start, moves]);
   const states = useMemo(() => { const out = [start]; for (const m of moves) out.push(applyMove(out.at(-1)!, m.m) ?? out.at(-1)!); return out; }, [start, moves]);
   /** Como o cubo estava virado: medido, previsto ou com a cruz embaixo (cube/orient.ts). O replay, o GIF e o texto usam a mesma orientação. */
-  const guess = !!useApp().set.guessRot, view = useMemo(() => (a ? orientationOf(solve, moves, a, guess) : null), [solve, moves, a, guess]), names = useMemo(() => (view ? seenMoves(moves, view.rots) : []), [view, moves]);
-  if (!a || !view) return <p className="status">{tl`Os giros deste solve não puderam ser analisados.`}</p>;
+  const { set } = useApp(), guess = !!set.guessRot, smooth = set.gyroSmooth !== false, view = useMemo(() => (a ? orientationOf(solve, moves, a, guess, smooth) : null), [solve, moves, a, guess, smooth]), names = useMemo(() => (view ? seenMoves(moves, view.rots) : []), [view, moves]);
+  /** Sem o giroscópio, o GIF fica com a cruz embaixo, parado, e os giros têm os nomes dessa posição. */
+  const still = view?.kind === 'gyro' && set.gifGyro === false, gif = useMemo(() => { if (!a || !view) return null; const v = still ? fixedOrientation(moves, a) : view; return { pose: v.at, names: still ? seenMoves(moves, v.rots) : names }; }, [a, view, still, moves, names]);
+  if (!a || !view || !gif) return <p className="status">{tl`Os giros deste solve não puderam ser analisados.`}</p>;
   const total = moves.at(-1)?.t ?? 0, text = textOf(a, moves, view), note = view.kind === 'guess' ? tl`rotações estimadas` : undefined;
   return (<section className="recon">
     <dl className="facts">
@@ -50,7 +52,7 @@ export function Reconstruction({ solve, moves }: { solve: Solve; moves: TimedMov
     </details>
     <Flow a={a} moves={moves} />
     <Replay states={states} moves={moves} names={names} stages={a.stages} view={view} />
-    {total > 0 && <GifMaker name={`agontimer-${fmtSolve(solve).replace(/[:+]/g, '-')}`} job={{ states, names, pose: view.at, note, total: solve.t, times: moves.map((m) => m.t), result: fmtSolve(solve), stages: a.stages.map((s) => ({ label: STAGE_LABEL[s.key] + (s.case && s.case !== 'skip' ? ` ${s.case}` : s.tech ? ` · ${TECH_LABEL[s.tech[0]]}` : ''), to: s.to, color: TINT[s.key] })) }} />}
+    {total > 0 && <GifMaker name={`agontimer-${fmtSolve(solve).replace(/[:+]/g, '-')}`} gyro={view.kind === 'gyro'} job={{ states, ...gif, note, total: solve.t, times: moves.map((m) => m.t), result: fmtSolve(solve), stages: a.stages.map((s) => ({ label: STAGE_LABEL[s.key] + (s.case && s.case !== 'skip' ? ` ${s.case}` : s.tech ? ` · ${TECH_LABEL[s.tech[0]]}` : ''), to: s.to, color: TINT[s.key] })) }} />}
   </section>);
 }
 /** Ritmo da solve: giros por segundo ao longo do tempo, com as paradas marcadas. */
@@ -68,7 +70,7 @@ function textOf(a: Analysis, moves: TimedMove[], v: Orientation): string {
   return [v.kind === 'guess' && tl`// Rotações estimadas pelo app, não medidas`, fixed ? a.hold && tl`${a.hold} // cruz ${COLOR[a.cross]} embaixo` : start && tl`${start} // posição inicial`, ...a.stages.map((s) => `${(fixed ? s.moves : seenAlg(moves, v.rots, s.first, s.end)).join(' ')} // ${STAGE_LABEL[s.key]}${s.case && s.case !== 'skip' ? ` (${s.case})` : s.case === 'skip' ? tl` (pulou)` : s.tech ? ` (${s.tech.map((t) => (t[0] === 'x' ? TECH_LABEL[t] : TECH_LABEL[t].toLowerCase())).join(', ')})` : ''}`)].filter(Boolean).join('\n');
 }
 /** Reconstrução em texto, uma fase por linha; null se os giros não puderem ser analisados. */
-export function reconText(solve: Solve, moves: TimedMove[], guess: boolean): string | null { const a = analyze(startOf(solve, moves), moves); return a ? textOf(a, moves, orientationOf(solve, moves, a, guess)) : null; }
+export function reconText(solve: Solve, moves: TimedMove[], guess: boolean, smooth: boolean): string | null { const a = analyze(startOf(solve, moves), moves); return a ? textOf(a, moves, orientationOf(solve, moves, a, guess, smooth)) : null; }
 export const caseName = (c?: string | null) => (c === 'skip' ? tl`pulou` : c ? c : c === null ? '?' : '–');
 /** Replay no tempo real dos giros, com velocidade ajustável. Só troca o estado a cada giro. */
 function Replay({ states, moves, names, stages, view }: { view: Orientation; states: string[]; moves: TimedMove[]; names: string[]; stages: Analysis['stages'] }) {

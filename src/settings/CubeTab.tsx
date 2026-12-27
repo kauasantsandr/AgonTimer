@@ -14,6 +14,7 @@ export function CubeTab() {
     <Check label={tl`Virar a cruz para baixo durante a solve`} note={tl`No Smart Cube sem giroscópio. Com giroscópio, o cubo na tela já segue a sua mão.`} on={set.cubeHold !== false} onChange={(cubeHold) => p({ cubeHold })} />
     <h3>{tl`Reconstrução e GIF`}</h3>
     <Check label={tl`Previsão experimental de rotação`} note={tl`Na reconstrução e no GIF de solves sem giroscópio, tenta adivinhar como você virou o cubo. É só visual e pode errar; sem confiança suficiente, mostra a cruz embaixo.`} on={!!set.guessRot} onChange={(guessRot) => p({ guessRot })} />
+    <Check label={tl`Estabilizar o giroscópio`} note={tl`Endireita o cubo e tira o tremor da mão na reconstrução e no GIF, também nas solves antigas. Desligado, mostra o movimento como foi medido.`} on={set.gyroSmooth !== false} onChange={(gyroSmooth) => p({ gyroSmooth })} />
     <h3>{tl`Aparência do cubo`}</h3>
     <ModelPick />
     <div className="look-row"><span>{tl`Cores do cubo`}</span><select aria-label={tl`Cores do cubo`} value={set.cube?.scheme ?? 'western'} onChange={(e) => p({ cube: { ...set.cube, scheme: e.target.value as 'western' | 'japanese' } })}>{Object.entries(SCHEMES).map(([id, x]) => <option key={id} value={id}>{x.label}</option>)}</select></div>

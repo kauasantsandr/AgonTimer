@@ -53,7 +53,7 @@ export function SolveDialog({ id, onClose }: { id: string; onClose(): void }) {
   const a = useApp(), list = a.session.solves, i = list.findIndex((s) => s.id === id), s = list[i];
   const [note, setNote] = useState(s?.c ?? ''), [del, setDel] = useState(false); const m = metric(a.session.event);
   const moves = useMemo(() => decodeMoves(s?.mv), [s?.mv]);
-  const recon = useMemo(() => (s && moves.length ? reconText(s, moves, !!a.set.guessRot) : null), [s, moves, a.set.guessRot]);
+  const recon = useMemo(() => (s && moves.length ? reconText(s, moves, !!a.set.guessRot, a.set.gyroSmooth !== false) : null), [s, moves, a.set.guessRot, a.set.gyroSmooth]);
   if (!s) return null;
   const upTo = list.slice(Math.max(0, i - 99), i + 1);
   const close = () => { if (note !== s.c) a.patchSolve(id, { c: note }); onClose(); };

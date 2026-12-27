@@ -1120,4 +1120,12 @@ export const en: Record<string, string> = {
   'Com o Smart Cube medindo, quem manda na tela é a opção "só o cubo, o tempo e o TPS", em Cubo.': 'With the Smart Cube method, the screen follows the "only the cube, the time and the TPS" option, in Cube.',
   'Nos ajustes, os botões Global e Sessão dizem se um ajuste vale para todas as sessões ou só para a atual.': 'In the settings, the Global and Session buttons say whether a setting applies to every session or only to the current one.',
   'Em Notificações, você escolhe quais recordes avisam, com animação e som se quiser.': 'In Notifications, you choose which records notify you, with animation and sound if you want.',
+  'Solves mostrados': 'Solves shown',
+  'Sessão inteira': 'Whole session',
+  'Por mês': 'By month',
+  'Nenhum solve neste período.': 'No solves in this period.',
+  'Estabilizar o giroscópio': 'Stabilize the gyroscope',
+  'Endireita o cubo e tira o tremor da mão na reconstrução e no GIF, também nas solves antigas. Desligado, mostra o movimento como foi medido.': 'Levels the cube and removes hand shake in the reconstruction and the GIF, for old solves too. Off, it shows the movement as measured.',
+  'Seguir o giroscópio (desligado, o cubo fica parado, com a cruz embaixo)': 'Follow the gyroscope (off, the cube stays still with the cross on the bottom)',
+  'Em cima da tabela da sessão, escolha Por dia, Por semana, Por mês ou Período para ver só os solves daquele tempo, com as médias deles.': 'Above the session table, choose By day, By week, By month or a custom period to see only the solves from that time, with their averages.',
 };

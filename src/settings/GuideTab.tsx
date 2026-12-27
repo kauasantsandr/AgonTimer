@@ -34,6 +34,7 @@ export function GuideTab() {
       <li>{tl`Smart Timer: troque o método, conecte por Bluetooth e use o aparelho normalmente. O tempo gravado é o dele.`}</li>
       <li>{tl`Timer com cabo (P2): ligue o cabo na entrada de microfone e libere o microfone quando o navegador pedir.`}</li></ul></Part>
     <Part title={tl`Widgets e estatísticas`}><ul>
+      <li>{tl`Em cima da tabela da sessão, escolha Por dia, Por semana, Por mês ou Período para ver só os solves daquele tempo, com as médias deles.`}</li>
       <li>{tl`O botão + dos widgets liga, desliga e reordena os cartões. Solves por data conta quantos você fez num dia, semana, mês ou período.`}</li>
       <li>{tl`Em Estatísticas ficam a evolução, a distribuição, a meta, o calendário de prática e o dia com mais solves.`}</li></ul></Part>
     <Part title={tl`Backup e outros aparelhos`}><ul>

@@ -1120,4 +1120,12 @@ export const es: Record<string, string> = {
   'Com o Smart Cube medindo, quem manda na tela é a opção "só o cubo, o tempo e o TPS", em Cubo.': 'Con el método Smart Cube, en la pantalla manda la opción "solo el cubo, el tiempo y el TPS", en Cubo.',
   'Nos ajustes, os botões Global e Sessão dizem se um ajuste vale para todas as sessões ou só para a atual.': 'En los ajustes, los botones Global y Sesión dicen si un ajuste vale para todas las sesiones o solo para la actual.',
   'Em Notificações, você escolhe quais recordes avisam, com animação e som se quiser.': 'En Notificaciones, eliges qué récords avisan, con animación y sonido si quieres.',
+  'Solves mostrados': 'Solves mostrados',
+  'Sessão inteira': 'Sesión completa',
+  'Por mês': 'Por mes',
+  'Nenhum solve neste período.': 'Ningún solve en este período.',
+  'Estabilizar o giroscópio': 'Estabilizar el giroscopio',
+  'Endireita o cubo e tira o tremor da mão na reconstrução e no GIF, também nas solves antigas. Desligado, mostra o movimento como foi medido.': 'Endereza el cubo y quita el temblor de la mano en la reconstrucción y el GIF, también en los solves antiguos. Desactivado, muestra el movimiento tal como se midió.',
+  'Seguir o giroscópio (desligado, o cubo fica parado, com a cruz embaixo)': 'Seguir el giroscopio (desactivado, el cubo queda quieto, con la cruz abajo)',
+  'Em cima da tabela da sessão, escolha Por dia, Por semana, Por mês ou Período para ver só os solves daquele tempo, com as médias deles.': 'Encima de la tabla de la sesión, elige Por día, Por semana, Por mes o Período para ver solo los solves de ese tiempo, con sus medias.',
 };

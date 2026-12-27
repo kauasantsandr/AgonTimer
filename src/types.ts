@@ -20,12 +20,13 @@ export interface Settings { theme: 'dark' | 'light'; /** antigo, sem uso: ficava
   /** widgets na ordem de exibição; os ausentes usam o padrão do registro */ widgets?: WidgetState[];
   /** metas por modalidade: n = 0 é o single, senão a média de n (Ao5, Mo3…); target no valor da modalidade (ms ou movimentos) */ goals?: Record<string, Goal>;
   /** widget Solves por data: o tipo de período e, no personalizado, os dias (AAAA-MM-DD) */ count?: { by: import('./lib/insights').Span; from?: string; to?: string };
+  /** painel da sessão: só os solves de um dia, semana, mês ou período (padrão: todos) */ histSpan?: import('./components/SpanNav').SpanPref;
   /** as duas médias do histórico, pelo tamanho (padrão: 5 e 12; lib/averages.ts) */ histAvgs?: [number, number];
   /** Multi-Phase: em quantas fases a solve é dividida (padrão 1, sem fases) */ phases?: number;
   /** tamanho da letra do scramble, em % (padrão: 100); a sessão pode ter o próprio */ scrSize?: number;
   /** linhas do rodapé do Timer no celular (lib/foot.ts) */ foot?: string[];
   /** médias da tabela da sessão, pelo tamanho; 3 = Mo3 (padrão: 5, 12, 50 e 100; lib/averages.ts) */ avgs?: number[]; /** cor da cruz (face): treino e cruz ótima; 'any' = todas (padrão: U, branca) */ cross?: string; /** treino de algoritmos, por caso (cube/drill.ts) */ drill?: import('./cube/drill').DrillLog;
-  /** personalização do visual (lib/look.ts) */ look?: import('./lib/look').Look; /** Smart Cube conectado: cubo 3D no centro do timer (padrão sim) */ cubeStage?: boolean; /** vira a face da cruz para baixo durante a solve (padrão sim) */ cubeHold?: boolean; /** previsão experimental de rotação na reconstrução, sem giroscópio (padrão não) */ guessRot?: boolean; /** solve com Smart Cube: só o cubo, o tempo e o TPS na tela (padrão sim) */ cubeFocus?: boolean;
+  /** personalização do visual (lib/look.ts) */ look?: import('./lib/look').Look; /** Smart Cube conectado: cubo 3D no centro do timer (padrão sim) */ cubeStage?: boolean; /** vira a face da cruz para baixo durante a solve (padrão sim) */ cubeHold?: boolean; /** previsão experimental de rotação na reconstrução, sem giroscópio (padrão não) */ guessRot?: boolean; /** giroscópio na reconstrução e no GIF: nivelado e sem tremor (padrão sim) */ gyroSmooth?: boolean; /** GIF com as rotações do giroscópio (padrão sim) */ gifGyro?: boolean; /** solve com Smart Cube: só o cubo, o tempo e o TPS na tela (padrão sim) */ cubeFocus?: boolean;
   /** aparência: alto contraste, cor de destaque e cores do cubo no 3D */ contrast?: boolean; accent?: string; /** desenho do scramble em 3D (fora do 3x3) */ draw3d?: boolean;
   /** teclas que iniciam (padrão: só o espaço) e param (padrão: qualquer uma, menos Esc) */ startKey?: import('./timer/keymap').KeyMode; stopKey?: import('./timer/keymap').KeyMode;
   /** celular: penalidade e exclusão por gestos, botões ou os dois (padrão: os dois) */ penBy?: import('./timer/swipe').PenaltyBy;
