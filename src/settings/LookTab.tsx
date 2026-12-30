@@ -9,6 +9,7 @@ import { Check, Slider } from './parts';
 import { Color, Range, Seg, useLookPatch } from './lookParts';
 /** Cores do tema, para o seletor começar da cor em uso. */
 const BASE: Record<'dark' | 'light', Record<'bg' | 'panel' | 'text' | 'border', string>> = { dark: { bg: '#0e1113', panel: '#161a1d', text: '#e8edef', border: '#94a1a8' }, light: { bg: '#e9edef', panel: '#fbfcfc', text: '#14191c', border: '#55636b' } };
+/** O --pb de cada tema, em styles.css. */ const GOLD = { dark: '#ffc83d', light: '#8f6400' };
 /** Fonte da lista, ou o nome de uma instalada no aparelho. */
 function FontPick({ label, value, none, onChange }: { label: string; value?: string; none: string; onChange(v: string | undefined): void }) {
   const own = value != null && !FONTS.includes(value), [other, setOther] = useState(own), [text, setText] = useState(own ? value : '');
@@ -30,6 +31,8 @@ export function LookTab() {
     <div className="look-row"><span>{tl`Destaque do tema`}</span><select aria-label={tl`Destaque do tema`} value={set.accent ?? 'azul'} onChange={(e) => { const { accent: _, ...rest } = look.colors ?? {}; p({ accent: e.target.value, look: { ...look, colors: rest } }); }}>{Object.entries(ACCENTS).map(([id, x]) => <option key={id} value={id}>{x.label}</option>)}</select></div>
     <div className="swatches" role="group" aria-label={tl`Cores próprias`}>{(Object.keys(COLOR_LABEL) as LookColor[]).filter((k) => k !== 'border').map((k) => <label key={k}><Color value={shown(k)} label={COLOR_LABEL[k]} onChange={(v) => color(k, v)} />{COLOR_LABEL[k]}</label>)}</div>
     {look.colors && Object.keys(look.colors).length > 0 && <button className="link" onClick={() => save({ colors: undefined })}>{tl`Voltar às cores do tema`}</button>}
+    <Seg label={tl`Recorde na lista de solves`} value={set.pbMark ?? 'color'} opts={[['color', tl`Cor`], ['rainbow', tl`Arco-íris`], ['off', tl`Sem destaque`]]} onChange={(pbMark) => p({ pbMark })} />
+    {(set.pbMark ?? 'color') === 'color' && <div className="look-row"><span>{tl`Cor do recorde`}</span><div className="row">{set.pbColor && <button className="link" onClick={() => p({ pbColor: undefined })}>{tl`Voltar ao dourado`}</button>}<Color value={set.pbColor ?? GOLD[set.theme]} label={tl`Cor do recorde`} onChange={(pbColor) => p({ pbColor })} /></div></div>}
     <Check label={tl`Alto contraste`} on={!!set.contrast} onChange={(contrast) => p({ contrast })} note={tl`Textos secundários, bordas e foco do teclado mais fortes.`} />
     <h3>{tl`Animações`}</h3>
     <Seg label={tl`Movimento da tela e do cubo`} value={look.motion ?? (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'off' : 'smooth')} opts={[['smooth', tl`Suaves`], ['fast', tl`Rápidas`], ['off', tl`Desligadas`]]} onChange={(motion) => save({ motion })} />
@@ -49,6 +52,6 @@ export function LookTab() {
     <Slider label={tl`Todos juntos`} value={all} min={0} max={100} step={1} def={all} unit="%" onSave={(v) => save({ opSide: v, opTray: v, opStage: v, opHist: v, opScr: v })} />
     {!small && <Range label={tl`Painel da sessão`} k="opSide" unit="%" />}<Range label={tl`Lista de solves`} k="opHist" unit="%" /><Range label={tl`Scramble e textos do timer`} k="opScr" unit="%" /><Range label="Timer" k="opStage" unit="%" />{!small && <Range label="Widgets" k="opTray" unit="%" />}
     {(!small || look.image) && <Range label={tl`Desfoque atrás dos painéis`} k="glass" unit=" px" />}
-    <div className="row end"><button className="btn" onClick={() => { p({ look: undefined, accent: undefined }); void bgImage.clear().catch(() => {}); }}>{tl`Restaurar todo o visual`}</button></div>
+    <div className="row end"><button className="btn" onClick={() => { p({ look: undefined, accent: undefined, pbMark: undefined, pbColor: undefined }); void bgImage.clear().catch(() => {}); }}>{tl`Restaurar todo o visual`}</button></div>
   </>);
 }

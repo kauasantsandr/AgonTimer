@@ -1,7 +1,8 @@
 import { tl } from './lib/i18n';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { MethodBar } from './timer/TimerStage';
-import { useNarrow } from './hooks/useNarrow';
+import { useNarrow, useTouch } from './hooks/useNarrow';
+import { GestureTour, tourSeen } from './timer/GestureTour';
 import { useWakeLock } from './hooks/useWakeLock';
 import { AppProvider, useApp } from './store/AppStore';
 import { useScramble } from './hooks/useScramble';
@@ -60,7 +61,7 @@ function Shell() {
   const playRound = () => { if (battle) { a.goToEvent(battle.event); setView('timer'); } };
   const submitRound = () => { if (battle?.solve) void room.submit(battle.round, battle.solve.t, battle.solve.pen); };
   const nav = (v: V, label: string, icon: IconName, extra?: React.ReactNode) => <button className={view === v ? 'on' : ''} title={label} aria-label={label} aria-current={view === v ? 'page' : undefined} onClick={() => { if (v === 'train') setKase(null); setView(v); }}><Icon name={icon} /><span className="nl">{label}</span>{extra}</button>;
-  const small = useNarrow();
+  const small = useNarrow(), touch = useTouch(), [tour, setTour] = useState(() => !tourSeen());
   const linked = [cube, smart, cable].some((d) => d.status === 'connected'), trouble = cube.lost || [smart, cable].some((d) => d.lost || (d.status === 'connected' && !d.reading));
   const away = view !== 'timer' && (at.running || at.core.phase === 'inspecting' || at.core.review != null);
   return (<>
@@ -78,6 +79,7 @@ function Shell() {
         {view === 'train' && <TrainView cube={cube} input={drill} ready={drilling} first={kase} />}
         {view === 'dev' && <DevicesView cube={cube} timer={smart} cable={cable} training={at.training} />}
       </main>}
+    {tour && touch && resting && view === 'timer' && <GestureTour first onClose={() => setTour(false)} />}
     {cfg && <SettingsDialog sync={sync} first={cfg} onClose={() => setCfg(null)} />}
     {a.trash && ('all' in a.trash ? <Undo key="all" ms={60000} label={tl`Solves excluídos`} onUndo={a.restore} onClose={a.dropTrash} /> : <Undo key={'session' in a.trash ? a.trash.session.id : a.trash.solve.id} label={'session' in a.trash ? tl`Sessão "${a.trash.session.name}" excluída` : tl`Solve ${metric(a.sessions.find((s) => s.id === (a.trash as { sid: string }).sid)?.event ?? a.session.event).solve(a.trash.solve)} excluído`} onUndo={a.restore} onClose={a.dropTrash} />)}
   </>);

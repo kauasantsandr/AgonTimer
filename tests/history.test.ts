@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { Session, Solve } from '../src/types';
 import { NO_FILTER, filterSolves, sortDefs, sortSolves, type SortBy } from '../src/lib/filter';
-import { newRecords } from '../src/lib/records';
+import { newRecords, pbSolves } from '../src/lib/records';
 import { metric } from '../src/lib/result';
 import { ao } from '../src/lib/stats';
 import { sessionCsv, sessionText } from '../src/lib/share';
@@ -45,4 +45,9 @@ describe('exportar a sessão', () => {
 });
 describe('scramble fixo', () => {
   it('mesmo tempo no mesmo scramble só é repetição do aparelho na janela de 10 s', () => { const old = [solve(9000, { scr: 'R', src: 'gan-timer', ts: 0 })], c = { t: 9000, scr: 'R', src: 'gan-timer' }; expect(isDuplicate(old, c, 60000)).toBe(true); expect(isDuplicate(old, { ...c, repeat: true }, 60000)).toBe(false); expect(isDuplicate(old, { ...c, repeat: true }, 5000)).toBe(true); });
+});
+describe('recordes na lista de solves', () => {
+  const s = (id: string, t: number, ts: number, pen: 0 | 2 | 'DNF' = 0) => ({ id, t, pen, scr: '', c: '', ts }), of = (id: string, event: string, ...solves: ReturnType<typeof s>[]): Session => ({ id, name: id, event, solves }), value = metric('333').value;
+  it('marca cada recorde da época; o primeiro solve, empate e DNF não contam, e a penalidade conta', () => { const a = of('a', '333', s('1', 9000, 1), s('2', 100, 2, 'DNF'), s('3', 8000, 3), s('4', 8000, 4), s('5', 7000, 5, 2), s('6', 7500, 6)); expect([...pbSolves([a], a, value)]).toEqual(['3', '6']); });
+  it('conta as outras sessões da modalidade, em ordem de data, e ignora outras modalidades', () => { const a = of('a', '333', s('1', 9000, 1), s('2', 8000, 5)), b = of('b', '333', s('3', 7000, 3)), c = of('c', '222', s('4', 1000, 2)); const x = pbSolves([a, b, c], a, value); expect(x.has('2')).toBe(false); expect(x.has('3')).toBe(true); });
 });

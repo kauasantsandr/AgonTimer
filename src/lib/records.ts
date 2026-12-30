@@ -11,6 +11,15 @@ export const pbList = (of: number[] | undefined, m: Metric): number[] => of ?? [
 /** Som do recorde. Quem nunca escolheu continua como antes: toca junto com os sons do timer. */
 export const pbSoundOf = (set: Pick<Settings, 'pbSound' | 'sounds'>) => set.pbSound ?? (set.sounds ? 'classic' : 'off');
 /**
+ * Solves de `home` que eram o recorde (single) quando foram feitos, contando todas as sessões da modalidade em ordem de data.
+ * Como no aviso, o primeiro resultado de todos não é "recorde batido".
+ */
+export function pbSolves(sessions: Session[], home: Session, value: Metric['value']): Set<string> {
+  const same = sessions.filter((s) => sameEvent(s, home) && s.solves.length), all = same.length > 1 ? same.flatMap((s) => s.solves).sort((a, b) => a.ts - b.ts) : home.solves, out = new Set<string>();
+  let best = INF; for (const s of all) { const v = value(s); if (v >= best) continue; if (best !== INF) out.add(s.id); best = v; }
+  return out;
+}
+/**
  * Recordes pessoais batidos por um solve, entre os escolhidos em `of` (ver pbList).
  * Compara com tudo o que veio antes na modalidade, em todas as sessões. O primeiro resultado de todos não é "recorde batido".
  */

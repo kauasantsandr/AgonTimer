@@ -1,4 +1,5 @@
 import { tl } from '../lib/i18n';
+import { widgetForEvent } from '../widgets/fits';
 import { useApp } from '../store/AppStore';
 import { DEFAULTS } from '../lib/scope';
 import type { Settings } from '../types';
@@ -52,7 +53,7 @@ const ITEMS = [...PARTS, ...WIDGETS.map((w) => ({ id: 'w:' + w.id, label: `Widge
 /** Na tela pequena, os widgets já ficam fechados durante a solve: só o desenho do scramble, que está no rodapé, segue a escolha. */
 const SMALL: Record<string, string> = { session: tl`Resumo no rodapé`, 'w:cube': tl`Desenho do scramble` };
 export function SolvingTab() {
-  const { eff, patchTimer: p } = useApp(), at = useScope(), now = presetOf(eff, IDS), small = useNarrow(), items = small ? ITEMS.filter((x) => !x.id.startsWith('w:') || x.id in SMALL).map((x) => ({ ...x, label: SMALL[x.id] ?? x.label })) : ITEMS;
+  const { eff, session, patchTimer: p } = useApp(), at = useScope(), now = presetOf(eff, IDS), small = useNarrow(), fit = ITEMS.filter((x) => !x.id.startsWith('w:') || widgetForEvent(x.id.slice(2), session.event)), items = small ? fit.filter((x) => !x.id.startsWith('w:') || x.id in SMALL).map((x) => ({ ...x, label: SMALL[x.id] ?? x.label })) : fit;
   const flip = (id: string, hide: boolean) => p({ hide: { ...Object.fromEntries(IDS.map((x) => [x, isHidden(eff, x)])), [id]: hide } });
   return (<>
     <h3>{tl`Tela durante a solve`}</h3>

@@ -8,13 +8,14 @@ export interface Solve { id: string; t: number; pen: Penalty; scr: string; c: st
   /** Multi-Blind: [resolvidos, tentados]; t é o tempo total */ mb?: [number, number];
   /** Multi-Phase: marcas do meio, em ms desde o início; a última fase termina em t (lib/phases.ts) */ ph?: number[]; /** antigo: as tags saíram do app em 12/2026; as que existem continuam nos dados, no backup e no CSV */ tags?: string[]; /** quando foi editado pela última vez (sincronização; sem edição, vale ts) */ m?: number }
 export interface Session { id: string; name: string; event: string; solves: Solve[];
-  /** relay personalizado: quantos cubos do 2x2 ao 7x7, ex.: "1,2,0,0,0,0" (lib/relay.ts) */ relay?: string;
+  /** relay personalizado: quantos de cada, na ordem de RELAY_CHOICES, ex.: "1,2,0,0,0,0" (lib/relay.ts) */ relay?: string;
   /** método de medição desta sessão (padrão: Settings.entry, depois o teclado) */ method?: 'keys' | 'type' | 'gan' | 'p2' | 'cube';
   /** fonte do tempo no método Smart Cube (padrão: o cubo) */ clock?: 'keys' | 'gan' | 'p2' | 'cube';
   /** ajustes do timer próprios desta sessão; os ausentes seguem os globais (lib/scope.ts) */ set?: SessionSettings; /** quando o nome ou a modalidade mudou (sincronização) */ m?: number }
 export interface Settings { theme: 'dark' | 'light'; /** antigo, sem uso: ficava ligado em todos com a inspeção desativada (ver inspOn) */ insp: boolean; hold: number; name: string; serverUrl: string; cubeAuto?: boolean; /** método das sessões sem método próprio (padrão: teclado) */ entry?: Session['method']; /** idem, a fonte do tempo no Smart Cube */ clock?: Session['clock'];
   /** inspeção antes do solve (padrão não) */ inspOn?: boolean; /** duração da inspeção em s (padrão 15) */ inspS?: number; /** avisos aos 8 e 12 s (padrão voz) */ inspAlert?: 'off' | 'voice' | 'beep';
   /** como o tempo corre na tela: centésimos (padrão), décimos, segundos ou escondido */ upd?: 'cs' | 'ds' | 's' | 'off'; /** sons ao iniciar e parar (padrão não) */ sounds?: boolean; /** aviso de recorde pessoal (padrão sim) */ pb?: boolean; /** recordes que avisam: 1 = single, n = média de n; ausente: single e as duas médias principais da modalidade */ pbOf?: number[]; /** animação do recorde (padrão nenhuma) */ pbFx?: import('./lib/celebrate').PbFx; /** som do recorde; ausente: o clássico, se os sons do timer estiverem ligados */ pbSound?: import('./lib/sound').PbSound;
+  /** recordes na lista de solves: na cor `pbColor` (padrão: dourado), em arco-íris ou sem destaque */ pbMark?: 'color' | 'rainbow' | 'off'; pbColor?: string;
   /** o que some durante a solve, por parte da tela (timer/hide.ts) */ hide?: Record<string, boolean>; /** antigo: false = não esconder nada, enquanto `hide` não existir */ focus?: boolean;
   /** painéis laterais abertos no desktop (padrão sim) */ left?: boolean; right?: boolean;
   /** widgets na ordem de exibição; os ausentes usam o padrão do registro */ widgets?: WidgetState[];

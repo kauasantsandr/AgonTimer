@@ -131,7 +131,7 @@ Código: `src/lib/relay.ts` (cubos, nomes, comparação) e `src/hooks/useLegs.ts
 - O início fica bloqueado (`block` = `relay`) até a pessoa chegar ao último cubo. Voltar para conferir não bloqueia de novo; um scramble novo, ou o fixo repetido, sim.
 - Atalhos e gestos de anterior e próximo andam pelos cubos. Scramble novo, só no botão "Novo relay".
 - Digitar o tempo não exige passar pelos cubos.
-- No relay personalizado, os cubos ficam em `Session.relay`. Médias, recordes, metas e comparações só juntam relays com os mesmos cubos.
+- No relay personalizado, os cubos ficam em `Session.relay`: uma quantidade por item de `RELAY_CHOICES`, do 2x2 ao 7x7 e depois os side events (sem eles, só as seis primeiras, como antes). Item novo entra só no fim da lista. Médias, recordes, metas e comparações só juntam relays com os mesmos cubos.
 
 ## Gestos (celular)
 

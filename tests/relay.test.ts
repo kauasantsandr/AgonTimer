@@ -13,8 +13,12 @@ import type { Session, Solve } from '../src/types';
 const sv = (id: string, t = 9000, ts = 1, scr = ''): Solve => ({ id, t, pen: 0, scr, c: '', ts }), rel = (id: string, relay: string, solves: Solve[]): Session => ({ id, name: id, event: 'relay', relay, solves });
 const data = (...sessions: Session[]): Data => ({ sessions, cur: sessions[0].id, set: { theme: 'dark', insp: false, hold: 300, name: 'A', serverUrl: '' } });
 describe('cubos do relay', () => {
-  it('aceita só quantidades válidas, com ao menos um cubo', () => { expect(cleanRelay('1,2,0,0,0,10')).toBe('1,2,0,0,0,10'); for (const x of ['0,0,0,0,0,0', '1,1,1', '11,0,0,0,0,0', '1,1,1,0,0,0,1', '-1,1,0,0,0,0', null, 5]) expect(cleanRelay(x), String(x)).toBeNull(); });
+  it('aceita só quantidades válidas, com ao menos um cubo', () => { expect(cleanRelay('1,2,0,0,0,10')).toBe('1,2,0,0,0,10'); for (const x of ['0,0,0,0,0,0', '1,1,1', '11,0,0,0,0,0', '1,1,1,0,0,0,0,0,0,0,0,0,1', '-1,1,0,0,0,0', null, 5]) expect(cleanRelay(x), String(x)).toBeNull(); });
   it('nome e ordem dos cubos', () => { expect(relayName('1,1,1,0,0,0')).toBe('2-3-4'); expect(relayName('1,2,0,0,0,0')).toBe('2x2 + 3x3 ×2'); expect(relayName('0,0,0,0,0,1')).toBe('7x7'); expect(relayLegs('1,2,0,0,0,1')).toEqual(['222', '333', '333', '777']); expect(sessionLabel(rel('a', '1,1,0,0,0,0', []))).toBe('Relay 2-3'); });
+  it('side events entram depois dos cubos, e as chaves antigas continuam iguais', () => {
+    const k = '1,1,1,0,0,0,1,1,0,0,0,2'; expect(cleanRelay(k)).toBe(k); expect(relayLegs(k)).toEqual(['222', '333', '444', '333oh', 'skewb', 'fto', 'fto']); expect(relayName(k)).toBe('2-3-4 + 3x3 OH + Skewb + FTO ×2'); expect(relayName('0,0,0,0,0,0,0,0,1')).toBe('Megaminx');
+    expect(cleanRelay('1,1,1,0,0,0,0,0,0,0,0,0')).toBe('1,1,1,0,0,0'); expect(cleanRelay(k + ',1')).toBeNull(); expect(sameEvent(rel('a', '1,1,1,0,0,0', []), rel('b', '1,1,1,0,0,0,0,0', []))).toBe(true);
+  });
   it('Guildford tem 12 cubos e o Mini, 10, sem 6x6 e 7x7', () => { expect(GUILDFORD).toHaveLength(12); expect(MINI_GUILDFORD).toEqual(GUILDFORD.filter((x) => x !== '666' && x !== '777')); });
   it('só compara relays com os mesmos cubos; sem cubos gravados, vale 2-3-4', () => {
     const a = rel('a', '1,1,0,0,0,0', []), b = rel('b', '1,1,1,0,0,0', []); expect(sameEvent(a, b)).toBe(false); expect(sameEvent(b, { event: 'relay' })).toBe(true); expect(relayOf({ event: '333' })).toBe(''); expect(goalKey(a)).not.toBe(goalKey(b)); expect(goalKey({ event: '333' })).toBe('333');
@@ -26,6 +30,9 @@ describe('scramble do relay', () => {
   it('Mini Guildford: cada cubo numa linha só, com o desenho certo e a notação aceita', async () => {
     const s = await generateScramble('miniguild'), parts = drawParts('miniguild', s);
     expect(parts.map((p) => p.puzzle)).toEqual(['2x2x2', '3x3x3', '4x4x4', '5x5x5', '3x3x3', 'clock', 'megaminx', 'pyraminx', 'skewb', 'square1']); expect(parts.every((p) => p.alg.length > 5)).toBe(true); expect(await readScramble('miniguild', s)).toEqual({ scr: s });
+  }, 120000);
+  it('side events: scramble, desenho e leitura de cada um', async () => {
+    const k = '0,0,0,0,0,0,1,1,1,1,1,1', s = await generateScramble('relay', k); expect(drawParts('relay', s).map((p) => p.puzzle)).toEqual(['3x3x3', 'skewb', 'megaminx', 'square1', 'pyraminx', 'fto']); expect(await readScramble('relay', s, { relay: k })).toEqual({ scr: s });
   }, 120000);
   it('nome com espaço não vira movimento', () => { expect(scramblePieces('miniguild', '3x3 OH: R U')).toEqual([{ text: '3x3 OH: ' }, { text: 'R', upTo: '3x3 OH: R' }, { text: ' ' }, { text: 'U', upTo: '3x3 OH: R U' }]); });
 });

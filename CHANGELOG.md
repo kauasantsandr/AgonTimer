@@ -6,7 +6,17 @@ Novas versões entram no topo. Não reescreva entradas de versões já publicada
 
 ## [Não lançado]
 
+### Major changes
+- Vídeo da solve: além do GIF, a reconstrução gera um vídeo MP4, em três tamanhos, para baixar ou compartilhar.
+- Relay com side events: 3x3 OH, Skewb, Megaminx, Square-1, Pyraminx e FTO entram na combinação com os cubos do 2x2 ao 7x7.
+- Recordes em destaque na lista de solves: em dourado, na cor que você escolher ou em arco-íris (Ajustes, Aparência).
+- Guia dos gestos na primeira visita pelo celular: escolha entre gestos, botões ou os dois e treine cada gesto. Dá para pular passos ou fechar, e rever em Ajustes, Atalhos e gestos.
+
 ### Minor changes
+- Ajustes de Aparência, Layout e Cubo: a janela encosta na direita e o app aparece inteiro ao lado, em miniatura, sem nada coberto.
+- Widgets também em Ajustes, Layout e tamanhos, inclusive para esconder o de Dispositivos. Os que só servem no 3x3 (Solve ao vivo, Cruz ótima e Fases do CFOP) não são mais oferecidos nas outras modalidades.
+- A coluna Melhor do resumo usa a cor normal do texto, em vez de verde.
+- No Brave, quando o Bluetooth está desligado no navegador, o app mostra como ativá-lo, com o endereço para copiar.
 - Painel da sessão: o seletor de período ocupa a largura toda. Saiu o filtro do histórico e, no celular, o atalho para o resumo do Timer, que continua em Ajustes.
 
 ## [1.3.1] - 2026-12-26

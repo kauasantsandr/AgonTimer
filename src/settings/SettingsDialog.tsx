@@ -1,9 +1,10 @@
 import { tl } from '../lib/i18n';
-import { Fragment, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { BATTLES } from '../lib/features';
 import type { DriveSync } from '../hooks/useDriveSync';
 import { useApp } from '../store/AppStore';
 import { Dialog } from '../components/Dialog';
+import { useNarrow } from '../hooks/useNarrow';
 import { VERSION } from '../version';
 import { sessionLabel } from '../services/scrambles';
 import { AvgsTab, SolvingTab, TimerTab } from './TimerTabs';
@@ -21,14 +22,26 @@ const GROUPS: { label: string; tabs: Tab[] }[] = [
   { label: tl`Visual`, tabs: [{ id: 'look', label: tl`Aparência`, body: <LookTab /> }, { id: 'layout', label: tl`Layout e tamanhos`, scoped: true, body: <LayoutTab /> }, { id: 'cube', label: tl`Cubo`, body: <CubeTab /> }] },
   { label: 'App', tabs: [{ id: 'keys', label: tl`Atalhos e gestos`, body: <KeysTab /> }, { id: 'data', label: tl`Dados`, body: (sync, close) => <DataTab sync={sync} onClose={close} /> }, ...(BATTLES ? [{ id: 'battle', label: tl`Perfil e salas`, body: <BattleTab /> }] : []), { id: 'app', label: tl`Idioma e app`, body: <AppTab /> }, { id: 'guide', label: tl`Guia de uso`, body: <GuideTab /> }] },
 ], TABS = GROUPS.flatMap((g) => g.tabs), PEEK = ['look', 'layout', 'cube'];
+/**
+ * Nas seções do visual, a janela encosta na direita e a página inteira encolhe para o espaço que sobra: tudo o que está sendo ajustado fica à vista, nas proporções reais.
+ * A escala vai para `--peek`; o resto é CSS (html[data-peek]).
+ */
+function usePeek(on: boolean) {
+  useLayoutEffect(() => {
+    if (!on) return; const el = document.documentElement;
+    const fit = () => { const w = innerWidth < 1200 ? 480 : 560; el.style.setProperty('--peek-w', `${w}px`); el.style.setProperty('--peek', String((innerWidth - w - 44) / innerWidth)); };
+    fit(); el.dataset.peek = ''; addEventListener('resize', fit);
+    return () => { removeEventListener('resize', fit); delete el.dataset.peek; };
+  }, [on]);
+}
 /** Ajustes em janela, por seções. Fica por cima da página, então nada do timer se perde ao abrir. */
 export function SettingsDialog({ sync, first = 'timer', onClose }: { sync: DriveSync; /** seção aberta de início */ first?: string; onClose(): void }) {
-  const { session } = useApp(), [id, setId] = useState(first), tab = TABS.find((t) => t.id === id)!, list = useRef<HTMLDivElement>(null);
+  const { session } = useApp(), [id, setId] = useState(first), tab = TABS.find((t) => t.id === id)!, list = useRef<HTMLDivElement>(null), small = useNarrow(), peek = !small && PEEK.includes(id); usePeek(peek);
   const arrow = (e: React.KeyboardEvent) => { // setas trocam de seção, como em qualquer lista de abas
     const d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key]; if (!d) return;
     e.preventDefault(); const i = (TABS.findIndex((t) => t.id === id) + d + TABS.length) % TABS.length; setId(TABS[i].id); list.current?.querySelectorAll('button')[i].focus();
   };
-  return (<Dialog title={tl`Ajustes`} className={PEEK.includes(id) ? 'cfg peek' : 'cfg'} onClose={onClose} footer={<><span className="k">{tl`Salvo na hora, neste navegador · AgonTimer v${VERSION}`}</span><button className="btn primary" onClick={onClose}>{tl`Pronto`}</button></>}>
+  return (<Dialog title={tl`Ajustes`} className={peek ? 'cfg peek' : 'cfg'} onClose={onClose} footer={<><span className="k">{tl`Salvo na hora, neste navegador · AgonTimer v${VERSION}`}</span><button className="btn primary" onClick={onClose}>{tl`Pronto`}</button></>}>
     <div className="cfg-in">
       {/* no celular, um seletor no lugar da lista: todas as seções à vista de uma vez */}
       <label className="cfg-pick"><span className="k">{tl`Seção`}</span><select value={id} onChange={(e) => setId(e.target.value)}>{GROUPS.map((g) => <optgroup key={g.label} label={g.label}>{g.tabs.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}</optgroup>)}</select></label>

@@ -2,6 +2,7 @@ import { tl } from '../lib/i18n';
 import { useState } from 'react';
 import { useTouch } from '../hooks/useNarrow';
 import { useApp } from '../store/AppStore';
+import { GestureTour } from '../timer/GestureTour';
 import { KEY_ACTIONS, START_KEY, STOP_KEY, type KeyMode, keyLabel, keyName, keymapOf, type KeyAction } from '../timer/keymap';
 import { PENALTY_BY, SWIPE_ACTIONS, SWIPE_DIRS, penaltyBy, swipesOf, type PenaltyBy, type SwipeAction } from '../timer/swipe';
 const MODES: [KeyMode, string][] = [['space', tl`Só espaço`], ['any', tl`Qualquer tecla, menos Esc`]];
@@ -19,13 +20,14 @@ function KeyEdit({ id, label, map, onSave }: { id: KeyAction; label: string; map
   return (<div><dt><button className="btn key" aria-label={tl`Atalho de ${label}: ${keyLabel(map[id])}. Clique para trocar`} onClick={() => { setWait(true); setMsg(''); }} onKeyDown={wait ? key : undefined} onBlur={() => { setWait(false); setMsg(''); }}>{wait ? tl`Aperte uma tecla…` : keyLabel(map[id])}</button></dt><dd>{label}{msg && <small className="bad-t"> · {msg}</small>}</dd></div>);
 }
 export function KeysTab() {
-  const { set, patchSettings: p } = useApp(), any = (set.startKey ?? START_KEY) === 'any', touch = useTouch();
+  const { set, patchSettings: p } = useApp(), any = (set.startKey ?? START_KEY) === 'any', touch = useTouch(), [tour, setTour] = useState(false);
   const mode = (label: string, value: KeyMode, onChange: (v: KeyMode) => void) => <label><span>{label}</span><select value={value} onChange={(e) => onChange(e.target.value as KeyMode)}>{MODES.map(([id, l]) => <option key={id} value={id}>{l}</option>)}</select></label>;
   return (<>
     {!touch && <><h3>{tl`Iniciar e parar o tempo`}</h3><p className="k">{tl`Vale para o teclado. No celular, é sempre pelo toque; o mouse não inicia nem para.`}</p>
     <div className="swipes">{mode(tl`Iniciar com`, set.startKey ?? START_KEY, (startKey) => p({ startKey }))}{mode(tl`Parar com`, set.stopKey ?? STOP_KEY, (stopKey) => p({ stopKey }))}</div></>}
     <h3>{tl`Penalidade no celular`}</h3><p className="k">{tl`Como dar +2 ou DNF e excluir a última solve. Os gestos de scramble e de painéis continuam nos três casos.`}</p>
     <div className="swipes"><label><span>{tl`Penalidade e exclusão`}</span><select value={penaltyBy(set.penBy)} onChange={(e) => p({ penBy: e.target.value as PenaltyBy })}>{PENALTY_BY.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}</select></label></div>
+    {touch && <button className="btn" onClick={() => setTour(true)}>{tl`Ver o guia dos gestos`}</button>}{tour && <GestureTour onClose={() => setTour(false)} />}
     <h3>{tl`Gestos no celular`}</h3><p className="k">{tl`Deslize o dedo na tela do Timer, com o tempo parado. No Smart Cube, "Penalidade" vira exclusão: quem decide a penalidade é o cubo.`}</p>
     <div className="swipes">{SWIPE_DIRS.map((d) => <label key={d.id}><span>{d.label}</span><select value={swipesOf(set.swipes)[d.id]} onChange={(e) => p({ swipes: { ...swipesOf(set.swipes), [d.id]: e.target.value as SwipeAction } })}>{SWIPE_ACTIONS.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}</select></label>)}</div>
     {set.swipes && <button className="link" onClick={() => p({ swipes: undefined })}>{tl`Restaurar os gestos padrão`}</button>}

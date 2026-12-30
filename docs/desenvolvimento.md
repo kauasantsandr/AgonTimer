@@ -12,7 +12,7 @@ Instalação e comandos estão no [README](../README.md).
 | `src/panels`, `src/widgets` | Painel da sessão, detalhes da solve e widgets. Para criar um widget, acrescente-o a `WIDGETS` em `registry.tsx` |
 | `src/views`, `src/settings` | Páginas e janela de Ajustes |
 | `src/store` | Sessões, solves e ajustes, gravados no navegador |
-| `src/cube` | Estado do cubo (54 facelets, ordem Kociemba), giros, scramble guiado, treino, reconstrução, 3D e GIF |
+| `src/cube` | Estado do cubo (54 facelets, ordem Kociemba), giros, scramble guiado, treino, reconstrução, 3D, GIF e vídeo |
 | `src/services/gan` | Bluetooth da GAN, convertido em eventos normalizados |
 | `src/services/scrambles.ts` | Modalidades (`EVENTS`) e scrambles pelo cubing.js |
 | `src/lib` | Funções puras: estatísticas, formatação, aparência, backup e Drive |
