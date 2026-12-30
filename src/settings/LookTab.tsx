@@ -3,12 +3,13 @@ import { useRef, useState } from 'react';
 import { useApp } from '../store/AppStore';
 import { ACCENTS, accentVars } from '../lib/appearance';
 import { COLOR_LABEL, FONTS, LOOKS, lookNum, type LookColor } from '../lib/look';
+import { BASE, MAX_THEMES, addTheme, pickTheme, removeTheme, renameTheme, switchMode, themesOf } from '../lib/themes';
+import { uid } from '../store/persistence';
+import { Ask, type Question } from '../components/Dialog';
 import { bgImage } from '../lib/bgImage';
 import { useNarrow } from '../hooks/useNarrow';
 import { Check, Slider } from './parts';
 import { Color, Range, Seg, useLookPatch } from './lookParts';
-/** Cores do tema, para o seletor começar da cor em uso. */
-const BASE: Record<'dark' | 'light', Record<'bg' | 'panel' | 'text' | 'border', string>> = { dark: { bg: '#0e1113', panel: '#161a1d', text: '#e8edef', border: '#94a1a8' }, light: { bg: '#e9edef', panel: '#fbfcfc', text: '#14191c', border: '#55636b' } };
 /** O --pb de cada tema, em styles.css. */ const GOLD = { dark: '#ffc83d', light: '#8f6400' };
 /** Fonte da lista, ou o nome de uma instalada no aparelho. */
 function FontPick({ label, value, none, onChange }: { label: string; value?: string; none: string; onChange(v: string | undefined): void }) {
@@ -18,16 +19,23 @@ function FontPick({ label, value, none, onChange }: { label: string; value?: str
 }
 export function LookTab() {
   const { set, patchSettings: p } = useApp(), look = set.look ?? {}, save = useLookPatch(), file = useRef<HTMLInputElement>(null), [bad, setBad] = useState(false), small = useNarrow(); // na tela pequena a sessão é gaveta e os widgets, uma folha embaixo: a opacidade deles não tem efeito
+  const { list: themes, id: themeId } = themesOf(set), theme = themes.find((t) => t.id === themeId)!, [ask, setAsk] = useState<Question | null>(null), at = `${themeId} ${set.theme}`;
   const auto = { ...BASE[set.theme], accent: accentVars(set.accent, set.theme).ac }, shown = (k: LookColor) => look.colors?.[k] ?? (k === 'time' || k === 'scr' ? look.colors?.text ?? auto.text : auto[k]);
   const color = (k: LookColor, v?: string) => { const { [k]: _, ...rest } = look.colors ?? {}; save({ colors: v ? { ...rest, [k]: v } : rest }); };
   const pick = async (f?: File) => { if (file.current) file.current.value = ''; if (!f) return; try { await bgImage.set(f); setBad(false); save({ image: true }); } catch { setBad(true); } };
   /** "Tudo" move as cinco opacidades juntas. */
   const all = Math.round((lookNum(look, 'opSide') + lookNum(look, 'opTray') + lookNum(look, 'opStage') + lookNum(look, 'opHist') + lookNum(look, 'opScr')) / 5);
   return (<>
+    <h3>{tl`Perfil de tema`}</h3>
+    <div className="look-row"><select aria-label={tl`Perfil de tema`} value={themeId} onChange={(e) => p(pickTheme(set, e.target.value))}>{themes.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select>
+      <div className="row tight"><button className="btn" disabled={themes.length >= MAX_THEMES} onClick={() => setAsk({ title: tl`Novo perfil de tema`, text: tl`Começa como uma cópia do atual, que fica guardado como está.`, value: tl`Tema ${themes.length + 1}`, ok: tl`Criar`, onOk: (n) => p(addTheme(set, n, uid())) })}>{tl`Novo`}</button>
+        <button className="btn" onClick={() => setAsk({ title: tl`Renomear perfil`, value: theme.name, ok: tl`Salvar`, onOk: (n) => p(renameTheme(set, n)) })}>{tl`Renomear`}</button>
+        <button className="btn" disabled={themes.length < 2} onClick={() => setAsk({ title: tl`Excluir o perfil "${theme.name}"?`, text: tl`Os visuais claro e escuro dele serão apagados.`, ok: tl`Excluir perfil`, danger: true, onOk: () => p(removeTheme(set)) })}>{tl`Excluir`}</button></div></div>
+    <Seg label={tl`Modo`} value={set.theme} opts={[['dark', tl`Escuro`], ['light', tl`Claro`]]} onChange={(m) => p(switchMode(set, m))} />
+    <p className="k">{tl`Cada modo tem as próprias cores, fontes, bordas e opacidades: o que você muda abaixo vale só para o modo escolhido aqui. O perfil é salvo sozinho.`}</p>
     <h3>{tl`Visuais prontos`}</h3>
-    <div className="row tight">{LOOKS.map((x) => <button key={x.id} className="tag" onClick={() => p({ look: { side: look.side, tray: look.tray, trayAt: look.trayAt, center: look.center, image: look.image, motion: look.motion, ...x.look }, ...(x.look.colors ? { theme: 'dark' as const } : {}) })}>{x.look.colors && <i className="chip" style={{ background: x.look.colors.accent }} />}{x.label}</button>)}</div>
+    <div className="row tight">{LOOKS.map((x) => <button key={x.id} className="tag" onClick={() => p({ ...(x.look.colors ? switchMode(set, 'dark') : {}), look: { side: look.side, tray: look.tray, trayAt: look.trayAt, center: look.center, image: look.image, motion: look.motion, ...x.look } })}>{x.look.colors && <i className="chip" style={{ background: x.look.colors.accent }} />}{x.label}</button>)}</div>
     <h3>{tl`Cores`}</h3>
-    <Seg label={tl`Tema`} value={set.theme} opts={[['dark', tl`Escuro`], ['light', tl`Claro`]]} onChange={(theme) => p({ theme })} />
     <div className="look-row"><span>{tl`Destaque do tema`}</span><select aria-label={tl`Destaque do tema`} value={set.accent ?? 'azul'} onChange={(e) => { const { accent: _, ...rest } = look.colors ?? {}; p({ accent: e.target.value, look: { ...look, colors: rest } }); }}>{Object.entries(ACCENTS).map(([id, x]) => <option key={id} value={id}>{x.label}</option>)}</select></div>
     <div className="swatches" role="group" aria-label={tl`Cores próprias`}>{(Object.keys(COLOR_LABEL) as LookColor[]).filter((k) => k !== 'border').map((k) => <label key={k}><Color value={shown(k)} label={COLOR_LABEL[k]} onChange={(v) => color(k, v)} />{COLOR_LABEL[k]}</label>)}</div>
     {look.colors && Object.keys(look.colors).length > 0 && <button className="link" onClick={() => save({ colors: undefined })}>{tl`Voltar às cores do tema`}</button>}
@@ -37,7 +45,7 @@ export function LookTab() {
     <h3>{tl`Animações`}</h3>
     <Seg label={tl`Movimento da tela e do cubo`} value={look.motion ?? (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'off' : 'smooth')} opts={[['smooth', tl`Suaves`], ['fast', tl`Rápidas`], ['off', tl`Desligadas`]]} onChange={(motion) => save({ motion })} />
     <h3>{tl`Fontes`}</h3>
-    <FontPick label={tl`Todo o site`} none={tl`Padrão (Rubik)`} value={look.font} onChange={(font) => save({ font })} /><FontPick label={tl`Tempo`} none={tl`A mesma do site`} value={look.timeFont} onChange={(timeFont) => save({ timeFont })} /><FontPick label={tl`Estatísticas`} none={tl`A mesma do site`} value={look.statFont} onChange={(statFont) => save({ statFont })} /><FontPick label="Widgets" none={tl`A mesma do site`} value={look.widgetFont} onChange={(widgetFont) => save({ widgetFont })} />
+    <FontPick key={`font ${at}`} label={tl`Todo o site`} none={tl`Padrão (Rubik)`} value={look.font} onChange={(font) => save({ font })} /><FontPick key={`timeFont ${at}`} label={tl`Tempo`} none={tl`A mesma do site`} value={look.timeFont} onChange={(timeFont) => save({ timeFont })} /><FontPick key={`statFont ${at}`} label={tl`Estatísticas`} none={tl`A mesma do site`} value={look.statFont} onChange={(statFont) => save({ statFont })} /><FontPick key={`widgetFont ${at}`} label="Widgets" none={tl`A mesma do site`} value={look.widgetFont} onChange={(widgetFont) => save({ widgetFont })} />
     <h3>{tl`Bordas`}</h3>
     <p className="k">{tl`Em painéis, janelas, botões e campos.`}</p>
     <Range label={tl`Cantos arredondados`} k="radius" unit=" px" /><Range label={tl`Espessura`} k="bdW" unit=" px" />
@@ -52,6 +60,7 @@ export function LookTab() {
     <Slider label={tl`Todos juntos`} value={all} min={0} max={100} step={1} def={all} unit="%" onSave={(v) => save({ opSide: v, opTray: v, opStage: v, opHist: v, opScr: v })} />
     {!small && <Range label={tl`Painel da sessão`} k="opSide" unit="%" />}<Range label={tl`Lista de solves`} k="opHist" unit="%" /><Range label={tl`Scramble e textos do timer`} k="opScr" unit="%" /><Range label="Timer" k="opStage" unit="%" />{!small && <Range label="Widgets" k="opTray" unit="%" />}
     {(!small || look.image) && <Range label={tl`Desfoque atrás dos painéis`} k="glass" unit=" px" />}
-    <div className="row end"><button className="btn" onClick={() => { p({ look: undefined, accent: undefined, pbMark: undefined, pbColor: undefined }); void bgImage.clear().catch(() => {}); }}>{tl`Restaurar todo o visual`}</button></div>
+    <div className="row end"><button className="btn" onClick={() => { p({ look: undefined, alt: undefined, accent: undefined, pbMark: undefined, pbColor: undefined }); void bgImage.clear().catch(() => {}); }}>{tl`Restaurar todo o visual`}</button></div>
+    {ask && <Ask q={ask} onClose={() => setAsk(null)} />}
   </>);
 }

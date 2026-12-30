@@ -1,5 +1,6 @@
 import { tl } from './i18n';
 import { cleanLook } from './look';
+import { cleanSkin, cleanThemes } from './themes';
 import type { Penalty, Session, SessionSettings, Settings, Solve, Source } from '../types';
 import type { Data } from '../store/persistence';
 import { EVENTS } from '../services/scrambles';
@@ -47,10 +48,11 @@ const METHOD = oneOf<unknown>('keys', 'type', 'gan', 'p2', 'cube'), CLOCK = oneO
 const VALID: Partial<Record<keyof Settings, (x: unknown) => boolean>> = {
   theme: oneOf<unknown>('dark', 'light'), hold: between(0, 1500), name: (x) => typeof x === 'string' && x.length <= 40, entry: METHOD, clock: CLOCK, inspOn: bool, inspS: between(3, 60), inspAlert: oneOf<unknown>('off', 'voice', 'beep'),
   upd: oneOf<unknown>('cs', 'ds', 's', 'off'), hide: flags, sounds: bool, pb: bool, pbOf: (x) => Array.isArray(x) && x.length <= 40 && x.every((n) => n === 1 || (int(n) && between(AVG_MIN, AVG_MAX)(n))), pbFx: oneOf<unknown>('off', 'confetti', 'rain', 'fireworks'), pbSound: oneOf<unknown>('off', 'classic', 'fanfare', 'arcade'), pbMark: oneOf<unknown>('color', 'rainbow', 'off'), pbColor: (x) => typeof x === 'string' && /^#[0-9a-f]{6}$/i.test(x), scrSize: between(SCR_SIZE.min, SCR_SIZE.max), phases: (x) => int(x) && between(1, MAX_PHASES)(x), focus: bool, left: bool, right: bool, contrast: bool, draw3d: bool, accent: (x) => typeof x === 'string', keys: strings, swipes: strings, count: (x) => oneOf<unknown>('day', 'week', 'month', 'custom')(obj(x)?.by) && [obj(x)!.from, obj(x)!.to].every((v) => v === undefined || v === '' || (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v))), histSpan: (x) => oneOf<unknown>('all', 'day', 'week', 'month', 'custom')(obj(x)?.by) && [obj(x)!.from, obj(x)!.to].every((v) => v === undefined || v === '' || (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v))), startKey: oneOf<unknown>('space', 'any'), stopKey: oneOf<unknown>('space', 'any'),
-  look: (x) => !!obj(x), cubeStage: bool, cubeFocus: bool, cubeHold: bool, guessRot: bool, gyroSmooth: bool, gifGyro: bool, penBy: oneOf<unknown>('swipe', 'both', 'buttons'), widgets: Array.isArray, avgs: (x) => Array.isArray(x) && x.every(int), histAvgs: (x) => Array.isArray(x) && x.length === 2 && cleanHist(x)[0] === x[0] && cleanHist(x)[1] === x[1], foot: (x) => Array.isArray(x) && x.every((v) => typeof v === 'string'), cross: (x) => typeof x === 'string' && /^([URFDLB]|any)$/.test(x), drill: (x) => !!obj(x) && Object.values(obj(x)!).every((y) => Array.isArray(y) && y.length === 4 && y.every(num)), goals: (x) => !!obj(x) && Object.values(obj(x)!).every((g) => int(obj(g)?.n) && num(obj(g)?.target)),
+  look: (x) => !!obj(x), alt: (x) => !!obj(x), themes: Array.isArray, themeId: (x) => typeof x === 'string' && x.length <= 20, cubeStage: bool, cubeFocus: bool, cubeHold: bool, guessRot: bool, gyroSmooth: bool, gifGyro: bool, penBy: oneOf<unknown>('swipe', 'both', 'buttons'), widgets: Array.isArray, avgs: (x) => Array.isArray(x) && x.every(int), histAvgs: (x) => Array.isArray(x) && x.length === 2 && cleanHist(x)[0] === x[0] && cleanHist(x)[1] === x[1], foot: (x) => Array.isArray(x) && x.every((v) => typeof v === 'string'), cross: (x) => typeof x === 'string' && /^([URFDLB]|any)$/.test(x), drill: (x) => !!obj(x) && Object.values(obj(x)!).every((y) => Array.isArray(y) && y.length === 4 && y.every(num)), goals: (x) => !!obj(x) && Object.values(obj(x)!).every((g) => int(obj(g)?.n) && num(obj(g)?.target)),
   cube: (x) => !!obj(x) && (obj(x)!.model === undefined || oneOf<unknown>('black', 'white', 'stickerless', 'clear')(obj(x)!.model)) && (obj(x)!.scheme === undefined || oneOf<unknown>('western', 'japanese')(obj(x)!.scheme)) && (obj(x)!.custom === undefined || strings(obj(x)!.custom)),
 };
-const cleanSettings = (x: unknown, only?: readonly string[]) => Object.fromEntries(Object.entries(liftScrSize(obj(x) ?? {})).filter(([k, v]) => (!only || only.includes(k)) && VALID[k as keyof Settings]?.(v)).map(([k, v]) => [k, k === 'look' ? { ...cleanLook(v), image: undefined } : v])) as Partial<Settings>; // a imagem de fundo não vai no arquivo
+const skinOk = (k: 'accent' | 'pbMark' | 'pbColor', v: unknown) => v !== undefined && !!VALID[k]?.(v);
+const cleanSettings = (x: unknown, only?: readonly string[]) => Object.fromEntries(Object.entries(liftScrSize(obj(x) ?? {})).filter(([k, v]) => (!only || only.includes(k)) && VALID[k as keyof Settings]?.(v)).map(([k, v]) => [k, k === 'look' ? { ...cleanLook(v), image: undefined } : k === 'alt' ? cleanSkin(v, skinOk) : k === 'themes' ? cleanThemes(v, skinOk) : v])) as Partial<Settings>; // a imagem de fundo não vai no arquivo
 
 function readCubing(d: Obj): ImportFile {
   let skipped = 0;
@@ -60,7 +62,7 @@ function readCubing(d: Obj): ImportFile {
     return [{ id: text(s.id, 40) || 's' + hash(JSON.stringify(s)), name: text(s.name, 60) || tl`Sessão`, event: known(s.event) ? s.event : null, hint: text(s.event, 20), solves,
       extra: { ...(s.event === 'relay' ? { relay: relayOf({ event: 'relay', relay: s.relay as string }) } : {}), ...(METHOD(s.method) ? { method: s.method as Session['method'] } : {}), ...(CLOCK(s.clock) ? { clock: s.clock as Session['clock'] } : {}), ...(Object.keys(own).length ? { set: own } : {}) } }];
   });
-  return { from: 'AgonTimer', sessions, set: cleanSettings(d.set), skipped };
+  return { from: 'AgonTimer', sessions, set: { ...(obj(d.set)?.theme ? { alt: undefined } : {}), /* arquivo sem o outro modo: o daqui não combina com ele */ ...cleanSettings(d.set) }, skipped };
 }
 
 /** Tipos de scramble do csTimer (src/lang/en-us.js, `scrdata`) → modalidade. O Multi-Blind fica de fora: lá só há o tempo, sem os cubos resolvidos. */
