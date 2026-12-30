@@ -85,6 +85,6 @@ export function streaks(days: Set<string>, today: number): { current: number; be
   return { current, best };
 }
 /** Meta: o primeiro solve em que a série atingiu o alvo (menor ou igual), ou null. */
-export function firstReach(series: (number | null)[], target: number): number | null {
+export function firstReach(series: readonly (number | null)[], target: number): number | null {
   const i = series.findIndex((v) => v != null && v <= target); return i < 0 ? null : i;
 }

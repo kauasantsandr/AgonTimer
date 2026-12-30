@@ -16,6 +16,7 @@ Novas versões entram no topo. Não reescreva entradas de versões já publicada
 - Ajustes de Aparência, Layout e Cubo: a janela encosta na direita e o app aparece inteiro ao lado, em miniatura, sem nada coberto.
 - Widgets também em Ajustes, Layout e tamanhos, inclusive para esconder o de Dispositivos. Os que só servem no 3x3 (Solve ao vivo, Cruz ótima e Fases do CFOP) não são mais oferecidos nas outras modalidades.
 - A coluna Melhor do resumo usa a cor normal do texto, em vez de verde.
+- Abertura mais leve: o app baixa primeiro só o necessário para o timer e um único idioma; o cubo 3D e as outras páginas vêm logo em seguida. Históricos grandes respondem mais rápido.
 - No Brave, quando o Bluetooth está desligado no navegador, o app mostra como ativá-lo, com o endereço para copiar.
 - Painel da sessão: o seletor de período ocupa a largura toda. Saiu o filtro do histórico e, no celular, o atalho para o resumo do Timer, que continua em Ajustes.
 

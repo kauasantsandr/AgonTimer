@@ -11,8 +11,15 @@ export function ao(solves: Solve[], n: number, value: Value = val, mean = false)
   const x = solves.slice(-n).map(value).sort((a, b) => a - b), k = cut(n, mean), m = x.slice(k, n - k);
   return m.includes(INF) ? INF : m.reduce((a, b) => a + b, 0) / m.length;
 }
-/** ao(N) terminando em cada solve (null antes de haver N). Janela ordenada deslizante: usa-se com históricos de milhares de solves. */
-export function aoSeries(solves: Solve[], n: number, value: Value = val, mean = false): (number | null)[] {
+/** Séries já calculadas de cada lista. Vale porque as listas de solves nunca são alteradas no lugar: uma mudança cria outra lista. */
+const known = new WeakMap<Solve[], Map<Value, Map<string, readonly (number | null)[]>>>();
+/** ao(N) terminando em cada solve (null antes de haver N). O painel, as colunas e os widgets pedem as mesmas séries: cada uma é calculada uma vez. */
+export function aoSeries(solves: Solve[], n: number, value: Value = val, mean = false): readonly (number | null)[] {
+  let by = known.get(solves); if (!by) known.set(solves, (by = new Map())); let of = by.get(value); if (!of) by.set(value, (of = new Map()));
+  const key = `${n}${mean ? 'm' : ''}`; let s = of.get(key); if (!s) of.set(key, (s = series(solves, n, value, mean))); return s;
+}
+/** Janela ordenada deslizante: usa-se com históricos de milhares de solves. */
+function series(solves: Solve[], n: number, value: Value, mean: boolean): (number | null)[] {
   const v = solves.map(value), w: number[] = [], k = cut(n, mean);
   const at = (x: number) => { let lo = 0, hi = w.length; while (lo < hi) { const m = (lo + hi) >> 1; if (w[m] < x) lo = m + 1; else hi = m; } return lo; };
   if (v.length < n) return v.map(() => null);
@@ -44,7 +51,7 @@ export function nextAverage(solves: Solve[], def: AvgDef, target: number | null,
   const need = target == null || target === INF ? INF : target * len - mid;
   return { best: of(low), worst: of(high), need: need <= low ? null : need > high ? INF : need };
 }
-const lowest = (xs: (number | null)[]) => xs.reduce<number | null>((b, x) => (x == null || (b != null && b <= x) ? b : x), null);
+const lowest = (xs: readonly (number | null)[]) => xs.reduce<number | null>((b, x) => (x == null || (b != null && b <= x) ? b : x), null);
 export const AVERAGES = [5, 12, 50, 100] as const;
 export const AVG_DEFS: AvgDef[] = AVERAGES.map((n) => ({ n, label: `Ao${n}` }));
 export interface Summary { count: number; /** sem contar DNF */ ok: number; single: number | null; best: number | null; worst: number | null; /** média dos solves válidos */ mean: number | null; avg: Record<number, { now: number | null; best: number | null }> }

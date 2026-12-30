@@ -8,8 +8,11 @@ export function useRoom(url: string, userName: string) {
   const [room, setRoom] = useState<RoomState | null>(null); const [me, setMe] = useState(''); const [list, setList] = useState<PublicRoom[]>([]);
   const [cubes, setCubes] = useState<Record<string, string>>({}); const [latency, setLatency] = useState<number>(); const sharing = useRef(false); const code = useRef<string | null>(null);
   code.current = room?.code ?? null;
-  const connect = useCallback(() => {
-    sock.current?.close(); setStatus('connecting'); setError(undefined); const s = connectServer(url); sock.current = s;
+  const turn = useRef(0); // conexão pedida por último: o cliente é baixado na hora, e nesse meio-tempo a pessoa pode desistir
+  const connect = useCallback(async () => {
+    const mine = ++turn.current; sock.current?.close(); setStatus('connecting'); setError(undefined);
+    let s: Socket; try { s = await connectServer(url); } catch { if (mine === turn.current) { setStatus('off'); setError(tl`Não foi possível conectar ao servidor ` + url + tl`. Rode "npm run server".`); } return; }
+    if (mine !== turn.current) { s.close(); return; } sock.current = s;
     s.on('connect', () => { setStatus('on'); setMe(s.id!); });
     s.on('connect_error', () => { setStatus('off'); setError(tl`Não foi possível conectar ao servidor ` + url + tl`. Rode "npm run server".`); });
     s.on('disconnect', (reason) => {
@@ -24,12 +27,12 @@ export function useRoom(url: string, userName: string) {
     s.on('cube:stop', (p: { user: string }) => setCubes((c) => { const { [p.user]: _, ...rest } = c; return rest; }));
   }, [url]);
   useEffect(() => { if (status !== 'on') return; const s = sock.current!; const t0 = () => { const a = performance.now(); s.emit('latency:ping', null, () => setLatency(Math.round(performance.now() - a))); }; t0(); const i = setInterval(t0, 3000); return () => clearInterval(i); }, [status]);
-  useEffect(() => () => { sock.current?.close(); }, []);
+  useEffect(() => () => { turn.current++; sock.current?.close(); }, []);
   // Limpa os cubos antes do pedido: o servidor envia o estado dos compartilhados antes do ack.
   const enter = async (ev: string, p: object) => { setCubes({}); sharing.current = false; const r = await emitAck(sock.current!, ev, { ...p, user: { name: userName } }); if (r.ok) { setRoom(r.room); setMe(r.me); setError(undefined); } else setError(r.error); return r; };
   return {
     status, error, room, me, list, cubes, latency, isHost: !!room && room.host === me, connect,
-    disconnect: () => { sock.current?.close(); sock.current = null; setStatus('off'); setRoom(null); },
+    disconnect: () => { turn.current++; sock.current?.close(); sock.current = null; setStatus('off'); setRoom(null); },
     refresh: async () => setList(await emitAck(sock.current!, 'rooms:list')),
     create: (p: { name: string; event: string; mode: string; isPublic: boolean }) => enter('room:create', p),
     join: (code: string, spectator: boolean) => enter('room:join', { code, spectator }),

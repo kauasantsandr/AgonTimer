@@ -38,3 +38,14 @@ describe('dados existentes', () => {
   it('conteúdo ilegível é copiado antes de ser substituído', () => { for (const bad of ['{quebrado', '{"sessions":[]}', '{"sessions":[null]}']) { const m = mem({ [KEY]: bad }); const s = openStore(m, DEF); add(s, solve('n')); expect(m.getItem(BACKUP_KEY)).toBe(bad); expect(saved(m)).toEqual(['n']); } });
   it('falha de gravação não perde o solve: ele entra na próxima que funcionar', () => { let t = 0; const m = mem(), a = openStore(m, DEF, () => t); add(a, solve('1')); m.full = true; add(a, solve('2', 2)); t = 60000; add(a, solve('3', 3)); m.full = false; add(a, solve('4', 4)); expect(saved(m)).toEqual(['1', '2', '3', '4']); });
 });
+describe('leitura reaproveitada', () => {
+  it('cada alteração parte exatamente do que está gravado, mesmo com campos vazios e outra aba gravando no meio', () => {
+    const m = mem(), a = openStore(m, DEF), b = openStore(m, DEF); let r = 11; const rnd = (n: number) => (r = (r * 48271) % 2147483647) % n;
+    const check = (d: Data) => { const raw = m.getItem(KEY); if (raw) expect(d.sessions).toStrictEqual((JSON.parse(raw) as Data).sessions); };
+    for (let i = 0; i < 300; i++) (rnd(3) ? a : b).commit((d) => {
+      check(d); const s = d.sessions[0], put = (x: Partial<typeof s>): Data => ({ ...d, sessions: [{ ...s, ...x }, ...d.sessions.slice(1)] });
+      return [() => put({ solves: [...s.solves, { ...solve('x' + i, i), mv: undefined }] }), () => put({ set: { ...s.set, hold: rnd(2) ? undefined : 400 } }), () => put({ set: undefined }), () => put({ solves: s.solves.map((x, k) => (k ? x : { ...x, t: NaN })) }), () => ({ ...d, set: { ...d.set, look: undefined, hold: i } })][rnd(5)]();
+    });
+  });
+  it('sessão que não mudou continua sendo o mesmo objeto', () => { const m = mem(), a = openStore(m, DEF); add(a, solve('x')); const s = a.get().sessions[0]; a.commit((d) => ({ ...d, set: { ...d.set, hold: 1 } })); a.commit((d) => ({ ...d, set: { ...d.set, hold: 2 } })); expect(a.get().sessions[0]).toBe(s); });
+});

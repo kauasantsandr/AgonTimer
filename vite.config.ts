@@ -16,8 +16,16 @@ const offline = (out = 'dist'): Plugin => ({
     writeFileSync(`${out}/sw.js`, readFileSync('scripts/sw.js', 'utf8').replace('= __FILES__', () => '= ' + JSON.stringify(list)).replace("'cubing-__VERSION__'", `'cubing-${version}'`));
   },
 });
+/** O app fica num pedaço carregado depois do idioma (main.tsx). O aviso no HTML faz o navegador baixá-lo junto com a entrada, sem esperar por ela. */
+const early = (): Plugin => ({
+  name: 'agontimer-early', apply: 'build',
+  transformIndexHtml: { order: 'post', handler(_, { bundle }) {
+    const list = Object.values(bundle ?? {}), app = list.find((c) => c.type === 'chunk' && c.facadeModuleId?.endsWith('/src/boot.tsx')); if (app?.type !== 'chunk') throw new Error('boot.tsx não virou um pedaço próprio');
+    return [app.fileName, ...app.imports].map((f) => ({ tag: 'link', attrs: { rel: 'modulepreload', crossorigin: true, href: '/' + f }, injectTo: 'head' as const }));
+  } },
+});
 export default defineConfig(({ mode }) => ({
-  plugins: [react(), offline()],
+  plugins: [react(), early(), offline()],
   // Versão do app (src/version.ts). A fonte é o package.json; não repita o número em outro arquivo.
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   optimizeDeps: { exclude: ['cubing'] },

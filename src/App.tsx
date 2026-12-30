@@ -18,10 +18,7 @@ import { battleRound } from './lib/battle';
 import { BATTLES } from './lib/features';
 import { BattleBar } from './components/BattleBar';
 import { TimerPage } from './views/TimerPage';
-import { StatsView } from './views/StatsView';
-import { DevicesView } from './views/DevicesView';
-import { BattlesView } from './views/BattlesView';
-import { SettingsDialog } from './settings/SettingsDialog';
+import { lazyView } from './lib/lazyView';
 import { useDriveSync } from './hooks/useDriveSync';
 import { SyncButton } from './components/SyncButton';
 import { useFeedback } from './hooks/useFeedback';
@@ -29,9 +26,11 @@ import { newRecords } from './lib/records';
 import { metric } from './lib/result';
 import { isHidden } from './timer/hide';
 import { soloSolve } from './timer/smart';
-import { TrainView } from './views/TrainView';
 import { Icon, type IconName } from './components/Icon';
 import type { CubeUpdate } from './hooks/useSmartCube';
+// Páginas e janelas que não aparecem na abertura.
+const StatsView = lazyView(() => import('./views/StatsView').then((m) => m.StatsView)), DevicesView = lazyView(() => import('./views/DevicesView').then((m) => m.DevicesView)), TrainView = lazyView(() => import('./views/TrainView').then((m) => m.TrainView));
+const BattlesView = lazyView(() => import('./views/BattlesView').then((m) => m.BattlesView)), SettingsDialog = lazyView(() => import('./settings/SettingsDialog').then((m) => m.SettingsDialog));
 type V = 'timer' | 'battles' | 'stats' | 'train' | 'dev';
 /**
  * Aqui vivem as conexões (cubo, timer, sala) e a tentativa em andamento: as páginas só as exibem, então trocar de página não derruba nada.
