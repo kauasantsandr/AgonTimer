@@ -54,6 +54,12 @@ describe('Smart Cube da QiYi', () => {
     c.say(note(3200, 'R')); c.say(flagged(note(4800, 'R L'))); expect(f.t.state).toBe(SOLVED);
     c.say(flagged(note(4800, 'R L'))); expect(f.ev.filter((e) => e.type === 'move')).toHaveLength(2); c.say(note(6400, 'U')); expect(f.t.state).toBe(applyAlg(SOLVED, 'U')); expect(f.t.synced).toBe(true);
   });
+  it('conferência final: espera o giro do AUF que ainda está chegando; sem ele, responde no prazo', async () => {
+    const { c, f, link } = await setup(), l = await link, states = () => f.ev.filter((e) => e.type === 'facelets').map((e) => e.facelets); c.say(note(3200, 'U')); const n = states().length;
+    await l.sync(); await tick(); expect(states()).toHaveLength(n); c.say(note(3300, "U U'")); await new Promise((r) => setTimeout(r, 80)); expect(states().slice(n)).toEqual([SOLVED]);
+    c.say(note(4800, "U U' R")); await l.sync(); await new Promise((r) => setTimeout(r, 1150)); expect(states().slice(n + 1)).toEqual([applyAlg(SOLVED, 'R')]);
+    await l.sync(); l.disconnect(); await new Promise((r) => setTimeout(r, 1150)); expect(states()).toHaveLength(n + 2);
+  });
   it('dois giros no mesmo instante contam os dois', async () => {
     const { c, f, link } = await setup(); await link; c.say(note(3200, 'R')); c.say(note(3200, "R L'")); c.say(note(3200, "R L'")); expect(f.ev.filter((e) => e.type === 'move').map((e) => e.move)).toEqual(['R', "L'"]); expect(f.t.state).toBe(applyAlg(SOLVED, "R L'"));
   });

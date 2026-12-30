@@ -14,6 +14,17 @@ export class Mirror {
     this.raw = this.raw && applyMove(this.raw, move); this.own = this.own && applyMove(this.own, move); this.serial = serial & 255;
     this.emit({ type: 'move', move, serial: this.serial, cubeTs, localTs, at: performance.now() });
   }
+  private late: ReturnType<typeof setTimeout> | undefined;
+  /**
+   * Pedido de estado num cubo que só avisa quando gira. O último giro pode ainda estar chegando pelo Bluetooth: fora do resolvido,
+   * espera até `ms` por ele antes de responder. O prazo fica abaixo do da conferência final (VERDICT_MS, em useAttempt).
+   */
+  settle(ms = 1000) {
+    clearTimeout(this.late); const end = performance.now() + ms;
+    const look = () => { if (this.own === SOLVED || performance.now() >= end) this.send(); else this.late = setTimeout(look, 30); };
+    this.late = setTimeout(look);
+  }
+  /** Desconectado: não responde mais. */ stop() { clearTimeout(this.late); }
   /** Giros se perderam: só o próximo estado do cubo vale. */ lost() { this.raw = this.own = null; }
   send() { if (this.own) this.emit({ type: 'facelets', facelets: this.own, serial: this.serial, at: performance.now() }); }
   reset() { this.zero = this.raw; this.own = SOLVED; }

@@ -9,7 +9,7 @@ export function validFacelets(f: string): boolean {
   const n: Record<string, number> = {}; for (const x of f) n[x] = (n[x] ?? 0) + 1;
   return [...'URFDLB'].every((x) => n[x] === 9);
 }
-/** Meia volta (180°) também conta como uma rotação: +2, decisão do usuário. */
+/** Meia volta (180°) também conta como uma rotação, decisão do usuário. */
 export function finalState(f: string): FinalState {
   if (!validFacelets(f)) return 'invalid';
   if (isSolved(f)) return 'solved';

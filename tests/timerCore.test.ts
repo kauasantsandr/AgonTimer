@@ -61,7 +61,7 @@ describe('Smart Cube: penalidade pelo estado final', () => {
     const label = opts.source === 'gan' ? 'Smart Timer' : 'Cronômetro';
     it(`${label}: nada é gravado antes da conferência`, () => expect(run(stop, opts)).toMatchObject({ s: { phase: 'review', review: 'checking', ms: 5000 }, rec: [] }));
     it(`${label}: resolvido, uma rotação e mais longe`, () => {
-      for (const [v, pen] of [['solved', 0], ['one', 2], ['far', 'DNF']] as const) { const r = run([...stop, judged(v)], opts); expect(r.rec).toEqual([expect.objectContaining({ ms: 5000, pen, clock: opts.source === 'gan' ? 'gan' : 'manual' })]); expect(r.s).toMatchObject({ phase: 'done', verdict: v }); }
+      for (const [v, pen] of [['solved', 0], ['one', 0], ['far', 'DNF']] as const) { const r = run([...stop, judged(v)], opts); expect(r.rec).toEqual([expect.objectContaining({ ms: 5000, pen, clock: opts.source === 'gan' ? 'gan' : 'manual' })]); expect(r.s).toMatchObject({ phase: 'done', verdict: v }); }
     });
     it(`${label}: sem conferência possível, a tentativa espera a decisão`, () => {
       const f = run([...stop, flag('sync')], opts); expect(f).toMatchObject({ s: { phase: 'review', review: 'flagged', flag: 'sync' }, rec: [] });
@@ -70,7 +70,7 @@ describe('Smart Cube: penalidade pelo estado final', () => {
       expect(run([ev('discard')], opts, f.s)).toMatchObject({ s: { phase: 'idle' }, rec: [] });
     });
   }
-  it('veredito fora de hora é ignorado; só um registro por conferência', () => { expect(step(INITIAL, judged('solved'), C).s).toBe(INITIAL); expect(run([...solve, judged('one'), judged('solved'), flag('sync')], CUBE).rec).toEqual([expect.objectContaining({ pen: 2 })]); });
+  it('veredito fora de hora é ignorado; só um registro por conferência', () => { expect(step(INITIAL, judged('solved'), C).s).toBe(INITIAL); expect(run([...solve, judged('one'), judged('solved'), flag('sync')], CUBE).rec).toEqual([expect.objectContaining({ pen: 0 })]); });
   it('fora do Smart Cube grava na hora, sem conferência', () => expect(run(solve).rec.length).toBe(1));
   it('o método vale do início ao fim da tentativa', () => { const a = run([press(0), release(400)], CUBE).s; expect(run([press(5400)], {}, a).s.review).toBe('checking'); });
 });
@@ -100,7 +100,7 @@ describe('Smart Cube com o próprio cubo como fonte do tempo', () => {
     expect(run([cube(true, 0), ev('cancel')], SRC).s.phase).toBe('idle');
     // sem horário do cubo nas pontas: tempo pela chegada dos giros, conferido e sempre confirmado pela pessoa
     const lost = run([cube(true, 1000), cube(false, 6000, null)], SRC); expect(lost.rec).toEqual([]); expect(lost.s).toMatchObject({ review: 'checking', approx: true, ms: 5000 });
-    const ask = run([judged('one')], SRC, lost.s); expect(ask.rec).toEqual([]); expect(ask.s).toMatchObject({ review: 'flagged', flag: 'time', pen: 2 });
+    const ask = run([judged('one')], SRC, lost.s); expect(ask.rec).toEqual([]); expect(ask.s).toMatchObject({ review: 'flagged', flag: 'time', pen: 0 });
     expect(run([resolve(0)], SRC, ask.s).rec).toEqual([expect.objectContaining({ ms: 5000, pen: 0, clock: 'cube' })]);
     expect(run([flag('sync')], SRC, lost.s).s).toMatchObject({ review: 'flagged', flag: 'sync' });
     expect(run([cube(true, 1000), cube(false, 1000, null)], SRC).s.note).toBe('cube-lost'); // sem duração possível, nada é gravado

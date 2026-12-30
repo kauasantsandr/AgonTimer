@@ -38,7 +38,7 @@ const BLOCK = { cube: tl`Conecte o Smart Cube, ou mude o método.`, timer: (d: s
 const EXT = { gan: 'Smart Timer', p2: tl`timer com cabo` };
 const BLOCK_EXT = (d: string) => tl`Conecte o ${d}, ou mude o método para Cronômetro.`;
 const FLAG = { disconnected: tl`o cubo desconectou`, sync: tl`o cubo não confirmou o estado final`, invalid: tl`o cubo informou um estado impossível`, time: '' };
-const VERDICT = { solved: tl`Cubo resolvido: sem penalidade.`, one: tl`+2: o cubo terminou a uma rotação de face de resolvido.`, far: tl`DNF: o cubo terminou a mais de uma rotação de face de resolvido.` };
+const VERDICT = { solved: tl`Cubo resolvido: sem penalidade.`, one: tl`O cubo terminou a uma rotação de face de resolvido: sem penalidade.`, far: tl`DNF: o cubo terminou a mais de uma rotação de face de resolvido.` };
 /** Guia do scramble no cubo, no modelo do ONCUBE Timer. */
 function scrambleMsg(t: Attempt['training']): string {
   if (t.status === 'wrong') return tl`Movimento incorreto: desfaça ${t.undo.join(' ')} para continuar o scramble.`;
@@ -104,6 +104,7 @@ export function TimerStage({ onPanel, at, scr, timer, cube, records, solo, wide 
   const m = metric(a.session.event), special = m.kind !== 'time'; // FMC e Multi-Blind: só resultado digitado
   const typing = (at.method === 'type' || special) && resting;
   const recorded = solves.find((s) => s.id === at.lastId), last: Solve | undefined = recorded ?? solves.at(-1);
+  /** Smart Cube: sem +2, nem automático nem à mão (o do histórico continua). */ const no2 = special || at.method === 'cube';
   const toggle = (pen: 2 | 'DNF') => () => { if (last) a.patchSolve(last.id, { pen: last.pen === pen ? 0 : pen }); };
   // Excluir pede confirmação. O solve é o do momento do pedido: um tempo que chegue do aparelho com a pergunta aberta não troca o alvo.
   const [del, setDel] = useState<Question | null>(null), remove = () => { if (last) setDel(askDelete(m.solve(last), () => a.removeSolve(last.id))); };
@@ -111,14 +112,14 @@ export function TimerStage({ onPanel, at, scr, timer, cube, records, solo, wide 
   const relay = isRelay(a.session.event) && !scr.failed, legs = scr.legs.length > 1, fresh = () => { if (!scr.locked && scr.fixed == null && !scr.loading) scr.next(); };
   // No relay, avançar e voltar (setas, atalhos e gestos) andam pelos cubos; scramble novo só pelo botão, para ninguém perder o que já embaralhou.
   const next = () => (relay ? scr.goLeg(1) : fresh()), prev = () => { if (relay) scr.goLeg(-1); else if (!scr.locked && scr.hasPrev && !scr.loading) scr.prev(); };
-  const input = useTimerInput(at, true, typing, { next, prev, plus2: toggle(2), dnf: toggle('DNF'), remove, ok: () => { if (last) a.patchSolve(last.id, { pen: 0 }); }, event: a.goToEvent, keys: keymapOf(a.set.keys), startKey: a.set.startKey, stopKey: a.set.stopKey });
+  const input = useTimerInput(at, true, typing, { next, prev, plus2: () => { if (!no2) toggle(2)(); }, dnf: toggle('DNF'), remove, ok: () => { if (last) a.patchSolve(last.id, { pen: 0 }); }, event: a.goToEvent, keys: keymapOf(a.set.keys), startKey: a.set.startKey, stopKey: a.set.stopKey });
   // Gestos (celular). No Smart Cube, a penalidade vem do estado do cubo: a janela de penalidades dá lugar à exclusão.
   const stage = useRef<HTMLElement>(null), [penal, setPenal] = useState(false), swipes = swipesOf(a.set.swipes), penBy = penaltyBy(a.set.penBy);
   useSwipe(stage, at, (d) => {
     const id = swipeFor(swipes[d], penBy); if (id === 'session' || id === 'widgets') return onPanel(id);
     if (id === 'next') return next(); if (id === 'prev') return prev(); if (id === 'none' || !last) return;
     if (id === 'remove' || (id === 'pen' && at.method === 'cube')) return remove();
-    if (id === 'pen') return setPenal(true); if (id === 'ok') return a.patchSolve(last.id, { pen: 0 }); if (id === 'dnf' || !special) toggle(id === 'dnf' ? 'DNF' : 2)();
+    if (id === 'pen') return setPenal(true); if (id === 'ok') return a.patchSolve(last.id, { pen: 0 }); if (id === 'dnf' || !no2) toggle(id === 'dnf' ? 'DNF' : 2)();
   });
   const idleUi = resting && !at.frozen;
   // Copiar, Próximo e Inserir ficam recolhidos; se a geração falhou, Próximo é o que resolve, então já aparece.
@@ -173,15 +174,15 @@ export function TimerStage({ onPanel, at, scr, timer, cube, records, solo, wide 
       {link && <button className="btn primary" disabled={link.d.status === 'connecting'} onClick={link.d.connect}>{link.d.status === 'connecting' ? tl`Conectando…` : link.label}</button>}
       {link && (link.d.needsFlag ? <div data-free><FlagHelp kind={link.d.needsFlag} cube={link.d === cube} compact /></div> : link.d.error && <p className="note">{link.d.error}</p>)}
       {timer.warning && gan && <p className="note">{timer.warning}</p>}
-      {c.review === 'flagged' && <div className="row center" data-free>{pick(0, tl`Sem penalidade`)}{pick(2, '+2')}{pick('DNF', 'DNF')}<button className="btn" onClick={at.discard}>{tl`Descartar`}</button></div>}
+      {c.review === 'flagged' && <div className="row center" data-free>{pick(0, tl`Sem penalidade`)}{!c.judge && pick(2, '+2')}{pick('DNF', 'DNF')}<button className="btn" onClick={at.discard}>{tl`Descartar`}</button></div>}
       {c.phase === 'inspecting' && <div className="row center"><button className="btn" onPointerDown={(e) => e.stopPropagation()} onClick={at.cancel}>{tl`Cancelar (Esc)`}</button></div>}
       <div className="stage-low quiet" data-off={!idleUi || undefined} inert={!idleUi}>
       <div className="row center">{last && <>{(!recorded || special) && <span className="k">{tl`Último: ${shown(last)}`}</span>}
-        {!special && <button className="btn by-swipe" aria-pressed={last.pen === 2} title={tl`Atalho: ${keyLabel(keymapOf(a.set.keys).plus2)}`} onClick={toggle(2)}>+2</button>}
+        {!no2 && <button className="btn by-swipe" aria-pressed={last.pen === 2} title={tl`Atalho: ${keyLabel(keymapOf(a.set.keys).plus2)}`} onClick={toggle(2)}>+2</button>}
         <button className="btn by-swipe" aria-pressed={last.pen === 'DNF'} title={tl`Atalho: ${keyLabel(keymapOf(a.set.keys).dnf)}`} onClick={toggle('DNF')}>DNF</button>
         <button className="btn by-swipe" title={tl`Atalho: ${keyLabel(keymapOf(a.set.keys).remove)}`} onClick={remove}>{tl`Excluir`}</button></>}</div>
       {avgs.length > 0 && <p className="now-avg">{avgs.map(([l, v]) => <span key={l}>{l} <b>{m.avg(v)}</b></span>)}</p>}
-      {penal && last && <div data-free><PenaltyDialog result={shown(last)} pen={last.pen} plus2={!special} onPick={(pen) => a.patchSolve(last.id, { pen })} onRemove={() => a.removeSolve(last.id)} onClose={() => setPenal(false)} /></div>}
+      {penal && last && <div data-free><PenaltyDialog result={shown(last)} pen={last.pen} plus2={!no2} onPick={(pen) => a.patchSolve(last.id, { pen })} onRemove={() => a.removeSolve(last.id)} onClose={() => setPenal(false)} /></div>}
       {del && <div data-free><Ask q={del} onClose={() => setDel(null)} /></div>}
       </div>
     </div>

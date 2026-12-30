@@ -53,8 +53,8 @@ export const STOP_GUARD = 500;
 export const SPLIT_GUARD = 150;
 /** WCA: acima do limite é +2; mais de 2 s acima é DNF. */
 export const inspectionPenalty = (elapsed: number, limit: number): Penalty => (elapsed > limit + 2000 ? 'DNF' : elapsed > limit ? 2 : 0);
-/** Estado final → penalidade: resolvido, a uma rotação de face (90° ou 180°) ou mais longe. */
-export const VERDICT_PENALTY: Record<Verdict, Penalty> = { solved: 0, one: 2, far: 'DNF' };
+/** Estado final → penalidade. A uma rotação de face (90° ou 180°) não há +2, decisão do usuário (2026-12-30): costuma ser um giro do AUF que o cubo não registrou. */
+export const VERDICT_PENALTY: Record<Verdict, Penalty> = { solved: 0, one: 0, far: 'DNF' };
 /** Duas penalidades na mesma tentativa: vale a mais grave. */
 const worst = (a: Penalty, b: Penalty): Penalty => (a === 'DNF' || b === 'DNF' ? 'DNF' : a === 2 || b === 2 ? 2 : 0);
 

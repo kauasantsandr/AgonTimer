@@ -38,9 +38,9 @@ export async function connectQiyiCube(device: BluetoothDevice, mac: string, key:
       if (cube.raw !== f) { cube.lost(); cube.state(f, cube.serial); }
     }
     if (m[35] !== battery) { battery = m[35]; onEvent({ type: 'battery', level: battery }); }
-  }, () => onEvent({ type: 'disconnect' }));
+  }, () => { cube.stop(); onEvent({ type: 'disconnect' }); });
   try { await ch.write(seal(key, [0x00, 0x6b, 0x01, 0x00, 0x00, 0x22, 0x06, 0x00, 0x02, 0x08, 0x00, ...macBytes(mac).reverse()])); } catch (e) { ch.close(); throw e; }
   if (!(await hello.wait)) { ch.close(); return null; }
   onEvent({ type: 'hardware', device: device.name });
-  return { disconnect: ch.close, sync: async () => { setTimeout(() => cube.send()); }, reset: async () => cube.reset() }; // cada aviso já traz o estado inteiro: não há o que pedir
+  return { disconnect: () => { cube.stop(); ch.close(); }, sync: async () => cube.settle(), reset: async () => cube.reset() }; // cada aviso já traz o estado inteiro: não há o que pedir, só esperar o último
 }

@@ -28,7 +28,7 @@ export function GuideTab() {
       <li>{tl`Na tela do Timer, troque o método para Smart Cube e clique em Conectar Smart Cube.`}</li>
       <li>{tl`Faça o scramble no cubo. Se errar, a tela mostra o que desfazer.`}</li>
       <li>{tl`Com o scramble pronto, o tempo começa no primeiro giro e para quando o cubo fica resolvido.`}</li></ol>
-      <p>{tl`O estado final decide a penalidade: a um giro de resolvido é +2, mais longe é DNF. Clique no solve para ver a reconstrução, com o tempo de cada fase.`}</p>
+      <p>{tl`O estado final decide a penalidade: resolvido ou a um giro disso, o tempo vale; mais longe é DNF. Clique no solve para ver a reconstrução, com o tempo de cada fase.`}</p>
       <p>{tl`Se o cubo tem giroscópio, a reconstrução e o GIF repetem as rotações que você fez. Antes de começar, segure-o com o branco em cima e o verde na frente e clique em Calibrar.`}</p></Part>
     <Part title={tl`Smart Timer e timer com cabo`}><ul>
       <li>{tl`Smart Timer: troque o método, conecte por Bluetooth e use o aparelho normalmente. O tempo gravado é o dele.`}</li>

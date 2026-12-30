@@ -16,7 +16,7 @@ Timer de speedcubing no navegador, feito para quem usa Smart Cube e bom para que
 
 **Errou o scramble? Ele conserta.** O cubo acompanha o embaralhamento giro a giro e mostra o que desfazer. Se você se perder, ele calcula outro caminho a partir de onde o cubo está, até o mesmo scramble.
 
-**O cubo decide a penalidade.** Ao parar, o AgonTimer confere o estado final: resolvido, +2 ou DNF. E o próprio cubo pode ser o cronômetro, do primeiro giro até resolver.
+**O cubo decide a penalidade.** Ao parar, o AgonTimer confere o estado final: resolvido ou DNF. E o próprio cubo pode ser o cronômetro, do primeiro giro até resolver.
 
 **Cubo 3D ao vivo no centro da tela.** Com giros e TPS em tempo real, e seguindo a sua mão nos cubos com giroscópio.
 

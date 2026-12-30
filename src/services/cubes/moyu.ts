@@ -54,7 +54,7 @@ export async function connectMhc(device: BluetoothDevice, onEvent: (e: CubeEvent
       const from = turn[f], to = from + Math.round(((b[o + 5] << 24) >> 24) / 36); turn[f] = (to + 9) % 9;
       const p = from >= 5 && to <= 4 ? "'" : from <= 4 && to >= 5 ? '' : null; if (p != null) cube.move('DLBRFU'[f] + p, cube.serial + 1, ts, i === n - 1 ? now : null);
     }
-  }, () => onEvent({ type: 'disconnect' }));
+  }, () => { cube.stop(); onEvent({ type: 'disconnect' }); });
   cube.state(SOLVED, 0); onEvent({ type: 'hardware', device: device.name });
-  return { disconnect: ch.close, sync: async () => { setTimeout(() => cube.send()); }, reset: async () => cube.reset() };
+  return { disconnect: () => { cube.stop(); ch.close(); }, sync: async () => cube.settle(), reset: async () => cube.reset() };
 }

@@ -19,7 +19,7 @@ describe('Multi-Phase no núcleo', () => {
     expect(run([gan('stopped', 9000, 7990)], G, a.s).rec[0]).toMatchObject({ ms: 7990, clock: 'gan', splits: [2000, 4000] }); expect(run([gan('stopped', 9000, 3000)], G, a.s).rec[0].splits).toEqual([2000]); expect(run([gan('stopped', 9000, 7000)], G).rec[0].splits).toBeUndefined();
   });
   it('Smart Cube: com o teclado, as marcas esperam a conferência; medindo pelo cubo, não há fases', () => {
-    const k = run([press(0), release(400), press(1400), press(2400), press(3400), { type: 'judged', at: 1, verdict: 'one' }], { judge: true }); expect(k.rec).toEqual([expect.objectContaining({ ms: 3000, pen: 2, splits: [1000, 2000] })]);
+    const k = run([press(0), release(400), press(1400), press(2400), press(3400), { type: 'judged', at: 1, verdict: 'one' }], { judge: true }); expect(k.rec).toEqual([expect.objectContaining({ ms: 3000, pen: 0, splits: [1000, 2000] })]);
     const c = run([{ type: 'cube', at: 0, run: true }, press(1000), { type: 'cube', at: 5000, run: false, ms: 5000 }], { source: 'cube' }); expect(c.rec[0].splits).toBeUndefined(); expect(c.rec[0].ms).toBe(5000);
   });
   it('as marcas não passam para a tentativa seguinte', () => { const a = run([press(0), release(400), press(2400), press(3400), press(4400)]).s; expect(run([press(6000), release(6400), press(6900)], { phases: 1 }, a).rec[0].splits).toBeUndefined(); });

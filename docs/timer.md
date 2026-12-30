@@ -43,7 +43,7 @@ Um evento que não cabe no estado atual é ignorado. Cada transição produz no 
 | Estado final | Resultado |
 |---|---|
 | resolvido | sem penalidade |
-| a uma rotação de face, de 90° ou 180° | +2 |
+| a uma rotação de face, de 90° ou 180° | sem penalidade, com aviso na tela |
 | mais longe | DNF |
 
 Nada é gravado até a resposta. A penalidade nunca é inventada:
@@ -58,9 +58,11 @@ Nada é gravado até a resposta. A penalidade nunca é inventada:
 
 GAN Smart Timer: se o pacote com o tempo final chegar corrompido, o app lê o tempo do mostrador do timer (`getRecordedTimes`) e só o usa se ficar entre 3 s abaixo e 1 s acima da duração vista pelo navegador; senão, avisa e não grava.
 
-Numa tentativa sinalizada, o tempo aparece na tela e a pessoa escolhe sem penalidade, +2, DNF ou descartar. Ela não pode iniciar outra tentativa antes de decidir.
+Numa tentativa sinalizada, o tempo aparece na tela e a pessoa escolhe sem penalidade, DNF ou descartar. Ela não pode iniciar outra tentativa antes de decidir.
 
-Decisão do usuário: a meia volta (180°) também vale +2.
+Decisão do usuário (2026-12-30): no Smart Cube não há +2, nem automático nem pelos botões, teclas e gestos do Timer. Continuam o da inspeção e a correção pelo histórico.
+
+O QiYi e o MHC só avisam quando giram, sem pedido de estado: na conferência, fora do resolvido, `Mirror.settle` espera até 1 s pelo último giro, que pode ainda estar chegando.
 
 ## Outros conflitos
 
