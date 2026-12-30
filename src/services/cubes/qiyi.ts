@@ -1,6 +1,7 @@
 import { ModeOfOperation } from 'aes-js';
 import type { CubeEvent } from '../gan/normalize';
 import type { CubeLink } from '../gan/cube';
+import { SOLVED, applyMove } from '../../cube/facelets';
 import { crc16modbus } from '../qiyi/protocol';
 import { Mirror, answer, channel, macBytes } from './mirror';
 /**
@@ -23,11 +24,14 @@ export async function connectQiyiCube(device: BluetoothDevice, mac: string, key:
   const ch = await channel(device, QIYI_CUBE_SERVICE, [CHAR], CHAR, (b) => {
     const m = unseal(key, b); if (!m || (m[2] !== 2 && m[2] !== 3) || m.length < 36) return;
     void ch.write(seal(key, m.slice(2, 7))).catch(() => {}); // sem a confirmação, o cubo repete o aviso
-    const ts = i32(m, 3), f = stateOf(m.slice(7, 34));
+    const ts = i32(m, 3);
+    // Falha conhecida do cubo: resolvido com giros rápidos de camadas do meio, ele manda um estado errado, mas liga o byte 91, que só vale 1 no cubo resolvido.
+    const f = m[2] === 3 && m.length >= 94 && m[91] === 1 ? SOLVED : stateOf(m.slice(7, 34));
     if (m[2] === 2) { if (!cube.state(f, cube.serial)) return; last = ts; ready = true; hello.got(); }
     else {
-      if (!ready || ts <= last) return; // repetido
-      const todo: [string | null, number][] = [[moveOf(m[34]), ts]];
+      if (!ready || ts < last || (ts === last && (!cube.raw || f === cube.raw))) return; // repetido
+      // Mesmo horário e outro estado: um segundo giro no mesmo instante, ou só a correção do estado (aí o giro já foi contado).
+      const mv0 = moveOf(m[34]), again = ts === last && !(mv0 && applyMove(cube.raw!, mv0) === f), todo: [string | null, number][] = again ? [] : [[mv0, ts]];
       for (let k = 1; k < 10; k++) { const at = 91 - 5 * k, t = i32(m, at); if (at + 4 >= m.length || t <= last) break; todo.push([moveOf(m[at + 4]), t]); } // os últimos giros vêm junto: repõem os que se perderam
       last = ts; const now = performance.now();
       for (const [mv, t] of todo.reverse()) if (mv) cube.move(mv, cube.serial + 1, ms(t), t === ts ? now : null);

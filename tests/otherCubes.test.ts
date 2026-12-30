@@ -4,7 +4,7 @@ import { KEYS } from '../src/services/cubes/keys';
 import { qiyiMac, seal, stateOf, unseal } from '../src/services/cubes/qiyi';
 import { codec, moyuMac } from '../src/services/cubes/moyu';
 import { CubeTracker } from '../src/cube/tracker';
-import { SOLVED, applyAlg } from '../src/cube/facelets';
+import { SOLVED, applyAlg, rebase } from '../src/cube/facelets';
 import type { CubeEvent } from '../src/services/gan/normalize';
 /** Cubos simulados, com chaves inventadas: provam a nossa leitura do protocolo, não um cubo real. */
 const QK = Array.from({ length: 16 }, (_, i) => i * 7 + 1), MK = { key: QK, iv: [...QK].reverse() }, real = { ...KEYS };
@@ -43,9 +43,19 @@ describe('Smart Cube da QiYi', () => {
     const { c, f, link } = await setup(); await link; c.say(note(4800, "R U F'", [['U', 4000], ['R', 3200]])); expect(f.ev.filter((e) => e.type === 'move').map((e) => e.move)).toEqual(['R', 'U', "F'"]); expect(f.t.state).toBe(applyAlg(SOLVED, "R U F'"));
     c.say(note(9000, "R U F' D L")); expect(f.t.state).toBe(applyAlg(SOLVED, "R U F' D L"));
   });
-  it('marcar como resolvido vale até um giro se perder; pacote corrompido é ignorado', async () => {
+  it('marcar como resolvido continua valendo quando giros se perdem; pacote corrompido é ignorado', async () => {
     const { c, f, link } = await setup(), l = await link; c.say(note(3200, 'R')); await l.reset(); await l.sync(); await tick(); expect(f.t.state).toBe(SOLVED); c.say(note(4800, 'R U')); expect(f.t.state).toBe(applyAlg(SOLVED, 'U'));
-    const bad = note(5600, 'R U F'); bad[3] ^= 1; c.say(bad); expect(f.t.state).toBe(applyAlg(SOLVED, 'U')); c.say(note(9000, 'R U F D')); expect(f.t.state).toBe(applyAlg(SOLVED, 'R U F D'));
+    const bad = note(5600, 'R U F'); bad[3] ^= 1; c.say(bad); expect(f.t.state).toBe(applyAlg(SOLVED, 'U')); c.say(note(9000, 'R U F D')); expect(f.t.state).toBe(applyAlg(SOLVED, 'U F D'));
+    c.say(note(12000, 'R U F D L B')); expect(f.t.state).toBe(applyAlg(SOLVED, 'U F D L B'));
+  });
+  it('estado visto a partir de outro começo', () => { const z = applyAlg(SOLVED, "R U2 F' L D B")!; expect(rebase(z, z)).toBe(SOLVED); expect(rebase(applyAlg(z, "U R' B2 L")!, z)).toBe(applyAlg(SOLVED, "U R' B2 L")); expect(rebase('U'.repeat(54), z)).toBeNull(); });
+  it('byte 91 ligado: o cubo está resolvido, mesmo que o estado enviado diga outra coisa', async () => {
+    const { c, f, link } = await setup(); await link; const flagged = (b: Uint8Array) => { const m = unseal(QK, [...b])!.slice(2, -2); m[89] = 1; return seal(QK, m); };
+    c.say(note(3200, 'R')); c.say(flagged(note(4800, 'R L'))); expect(f.t.state).toBe(SOLVED);
+    c.say(flagged(note(4800, 'R L'))); expect(f.ev.filter((e) => e.type === 'move')).toHaveLength(2); c.say(note(6400, 'U')); expect(f.t.state).toBe(applyAlg(SOLVED, 'U')); expect(f.t.synced).toBe(true);
+  });
+  it('dois giros no mesmo instante contam os dois', async () => {
+    const { c, f, link } = await setup(); await link; c.say(note(3200, 'R')); c.say(note(3200, "R L'")); c.say(note(3200, "R L'")); expect(f.ev.filter((e) => e.type === 'move').map((e) => e.move)).toEqual(['R', "L'"]); expect(f.t.state).toBe(applyAlg(SOLVED, "R L'"));
   });
   it('sem resposta e sem anúncios, pede a flag; desconexão avisa', async () => { const { link } = await setup('QY-QYSC-S-9999'); await expect(link).rejects.toMatchObject({ name: 'CubeMacError', needsFlag: true }); const x = await setup(); await x.link; x.bt.device.dispatchEvent(new Event('gattserverdisconnected')); expect(x.f.ev.at(-1)).toEqual({ type: 'disconnect' }); });
 });

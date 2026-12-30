@@ -46,6 +46,17 @@ export function applyAlg(state: string, alg: string): string | null {
   for (const t of alg.split(/\s+/).filter(Boolean)) { s = applyMove(s!, t); if (!s) return null; }
   return s;
 }
+/** Para cada posição, o adesivo do cubo resolvido que está nela. null: alguma peça não existe ou se repete. */
+function stickerIds(f: string): number[] | null {
+  const at = new Map<string, number[]>(); STICKERS.forEach((s, i) => { const k = s.pos.join(); at.set(k, [...(at.get(k) ?? []), i]); });
+  const slots = [...at.values()], colors = (s: string, slot: number[]) => slot.map((i) => s[i]).sort().join(''), home = new Map(slots.map((x) => [colors(SOLVED, x), x])), ids = Array<number>(54);
+  for (const x of slots) { const h = home.get(colors(f, x)); if (!h) return null; for (const i of x) ids[i] = h.find((j) => SOLVED[j] === f[i])!; }
+  return new Set(ids).size === 54 ? ids : null;
+}
+/** O estado `f` visto por quem considera `zero` o cubo resolvido: os mesmos giros, a partir de outro começo. */
+export function rebase(f: string, zero: string): string | null {
+  const a = stickerIds(f), z = stickerIds(zero); return a && z && a.map((id) => SOLVED[z.indexOf(id)]).join('');
+}
 export const isSolved = (f: string) => [0, 9, 18, 27, 36, 45].every((o) => f.slice(o, o + 9) === f[o + 4].repeat(9));
 
 const TURNS = [...FACES].flatMap((f) => [f, f + "'", f + '2']);

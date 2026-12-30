@@ -1,22 +1,22 @@
-import { SOLVED, applyMove } from '../../cube/facelets';
+import { SOLVED, applyMove, rebase } from '../../cube/facelets';
 import { validFacelets } from '../../cube/judge';
 import type { CubeEvent } from '../gan/normalize';
 /**
  * Estado de um cubo que não sabe "marcar como resolvido" sozinho. `raw`: o que o cubo diz; `own`: o que o app mostra.
- * Os dois só diferem depois de `reset`, e a diferença vale enquanto nenhum giro se perde.
+ * Os dois só diferem depois de `reset`: `zero` é o que o cubo dizia naquele momento, e continua valendo mesmo que giros se percam.
  */
 export class Mirror {
-  raw: string | null = null; own: string | null = null; serial = 0;
+  raw: string | null = null; own: string | null = null; private zero: string | null = null; serial = 0;
   constructor(private emit: (e: CubeEvent) => void) {}
   /** Estado informado pelo cubo. false: impossível, não é aceito. */
-  state(f: string, serial: number): boolean { if (!validFacelets(f)) return false; if (f !== this.raw || !this.own) this.own = f; this.raw = f; this.serial = serial & 255; this.send(); return true; }
+  state(f: string, serial: number): boolean { if (!validFacelets(f)) return false; this.raw = f; this.own = (this.zero && rebase(f, this.zero)) ?? f; this.serial = serial & 255; this.send(); return true; }
   move(move: string, serial: number, cubeTs: number | null, localTs: number | null) {
     this.raw = this.raw && applyMove(this.raw, move); this.own = this.own && applyMove(this.own, move); this.serial = serial & 255;
     this.emit({ type: 'move', move, serial: this.serial, cubeTs, localTs, at: performance.now() });
   }
   /** Giros se perderam: só o próximo estado do cubo vale. */ lost() { this.raw = this.own = null; }
   send() { if (this.own) this.emit({ type: 'facelets', facelets: this.own, serial: this.serial, at: performance.now() }); }
-  reset() { this.own = SOLVED; }
+  reset() { this.zero = this.raw; this.own = SOLVED; }
 }
 export const bytesOf = (v: DataView) => Array.from(new Uint8Array(v.buffer, v.byteOffset, v.byteLength));
 export const macBytes = (mac: string) => mac.split(':').map((x) => parseInt(x, 16));
