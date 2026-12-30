@@ -312,6 +312,8 @@ textarea{font:inherit;color:inherit;background:var(--raise);border:1px solid tra
 @media(pointer:coarse) and (max-width:960px),(pointer:coarse) and (max-height:560px){body,.recon-txt{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.stage-top .scr,input,textarea{user-select:text;-webkit-user-select:text;-webkit-touch-callout:default}}
 /* computador: o método vai no cabeçalho, no centro da janela quando há espaço; os botões dos painéis flutuam no canto e não ocupam uma faixa */
 .nav-method{margin-inline:auto}.nav-method+.tools{margin-left:0}@media(min-width:1280px){.nav-method{position:absolute;left:50%;transform:translateX(-50%);margin:0}.nav-method+.tools{margin-left:auto}}
+/* cabeçalho fino no computador, afastado dos painéis */
+@media(min-width:961px) and (min-height:561px){nav[aria-label]{height:44px}nav[aria-label] button{padding-block:4px;min-height:30px}.page{padding-top:6px}}
 @media(min-width:961px) and (min-height:561px){.mid-bar{position:absolute;inset:0 0 auto;min-height:0;z-index:4;pointer-events:none}.mid-bar .btn{pointer-events:auto}.page[data-hide~=bar] .mid-bar .btn{pointer-events:none}.stage-top{max-width:min(100% - 88px,960px)}}
 .best-day{display:flex;align-items:baseline;gap:6px 14px;flex-wrap:wrap;margin:12px 0 16px}.best-day b{font-weight:500}.best-day .v{color:var(--ac)}
 .imp-mode{border:0;margin:0 0 14px;padding:0}.imp-mode legend{padding:0;margin-bottom:10px;font-weight:500}.imp-mode .opt{margin-bottom:8px;cursor:pointer}input[type=radio]{min-height:0;width:16px;height:16px;margin:2px 0 0;flex:none}
