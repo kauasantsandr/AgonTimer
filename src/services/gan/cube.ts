@@ -2,12 +2,13 @@ import { tl } from '../../lib/i18n';
 import { connectGanCube, type GanCubeConnection } from 'gan-web-bluetooth';
 import type { Subscription } from 'rxjs';
 import type { CubeEvent } from './normalize';
+import { connectOther, isOtherCube, otherCubes } from '../cubes/connect';
 import { bluetoothError, isBrave } from './bluetooth';
 import { DEVICE_INFO_SERVICE, hexBytes, isGenuineFacelets, macCandidates, readSystemId } from './mac';
 export interface CubeLink { disconnect(): void; /** pede o estado atual (FACELETS) */ sync(): Promise<void>; /** marca o estado interno do cubo como resolvido */ reset(): Promise<void> }
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /**
- * Conecta a um GAN Smart Cube real (Web Bluetooth) e emite eventos normalizados.
+ * Conecta a um Smart Cube real (Web Bluetooth) e emite eventos normalizados. Um seletor só: os de outras marcas (services/cubes) saem deste caminho assim que são escolhidos.
  *
  * O MAC do cubo salga a chave de criptografia. A biblioteca o tenta primeiro pelos anúncios BLE
  * (`watchAdvertisements()`, experimental no Chrome): esse caminho segue intacto. Sem ele, o MAC vem do System ID
@@ -20,7 +21,11 @@ export async function connectCube(onEvent: (e: CubeEvent) => void, verifyMs = 30
   let chosen: BluetoothDevice | null = null;
   // A biblioteca chama requestDevice sozinha. Aqui ela também pede o serviço Device Information e, ao tentar outra
   // leitura do System ID, recebe o aparelho já escolhido, sem abrir o seletor de novo.
-  bt.requestDevice = async (o?: RequestDeviceOptions) => chosen ??= await original.call(bt, { ...o, optionalServices: [...(o?.optionalServices ?? []), DEVICE_INFO_SERVICE] } as RequestDeviceOptions);
+  let other: BluetoothDevice | null = null; const more = otherCubes();
+  bt.requestDevice = async (o?: RequestDeviceOptions) => {
+    chosen ??= await original.call(bt, { ...o, filters: [...((o as { filters?: BluetoothLEScanFilter[] })?.filters ?? []), ...more.filters], optionalServices: [...(o?.optionalServices ?? []), DEVICE_INFO_SERVICE, ...more.services], optionalManufacturerData: [...(o?.optionalManufacturerData ?? []), ...more.makers] } as RequestDeviceOptions);
+    if (isOtherCube(chosen.name)) { other = chosen; throw new Error('outra marca'); } return chosen; // o erro só tira a biblioteca da GAN do caminho
+  };
   let systemId: Uint8Array | null = null, detail = '', candidates: string[] | null = null, attempt = 0, fromSystemId = false;
   const candidate = async (device: BluetoothDevice) => {
     if (!candidates) { ({ id: systemId, detail } = await readSystemId(device)); candidates = systemId ? macCandidates(systemId) : []; }
@@ -33,7 +38,10 @@ export async function connectCube(onEvent: (e: CubeEvent) => void, verifyMs = 30
     for (; ; attempt++) {
       fromSystemId = false;
       let conn: GanCubeConnection;
-      try { conn = await connectGanCube(provider); } catch (e) { throw cubeConnectError(e, systemId, detail); }
+      try { conn = await connectGanCube(provider); } catch (e) {
+        if (!other) throw cubeConnectError(e, systemId, detail);
+        const link = await connectOther(other, onEvent, advertisedMac, verifyMs); if (!link) throw macError('o cubo não respondeu'); return link;
+      }
       if (!fromSystemId || await confirms(conn, verifyMs)) return wire(conn, onEvent);
       await conn.disconnect().catch(() => {});
       if (attempt + 1 >= candidates!.length) throw macError(`System ID ${hexBytes(systemId!)} não levou a uma chave válida`);

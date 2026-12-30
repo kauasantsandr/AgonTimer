@@ -19,6 +19,7 @@ Novas versões entram no topo. Não reescreva entradas de versões já publicada
 - Ajustes de Aparência, Layout e Cubo: a janela encosta na direita e o app aparece inteiro ao lado, em miniatura, sem nada coberto.
 - Widgets também em Ajustes, Layout e tamanhos, inclusive para esconder o de Dispositivos. Os que só servem no 3x3 (Solve ao vivo, Cruz ótima e Fases do CFOP) não são mais oferecidos nas outras modalidades.
 - Trocar entre claro e escuro não mistura mais as cores escolhidas num modo com as do outro, o que podia deixar texto preto em fundo preto.
+- Smart Cubes antigos da MoYu, com nome Bluetooth "MHC…", aparecem na busca de Smart Cube. Eles não informam o próprio estado: conecte com o cubo resolvido.
 - Cabeçalho mais fino no computador, com mais espaço entre ele e os painéis.
 - A coluna Melhor do resumo usa a cor normal do texto, em vez de verde.
 - Abertura mais leve: o app baixa primeiro só o necessário para o timer e um único idioma; o cubo 3D e as outras páginas vêm logo em seguida. Históricos grandes respondem mais rápido.
@@ -27,6 +28,8 @@ Novas versões entram no topo. Não reescreva entradas de versões já publicada
 
 ### Known Issues
 - O vídeo da solve só foi testado no Edge do Windows; falta conferir em celular, Safari e Firefox. Onde não houver suporte, o app avisa, e o GIF continua disponível.
+- Os cubos MoYu "MHC…" só foram conferidos com cubo simulado; falta testar com um real.
+- Os Smart Cubes da QiYi e os MoYu "WCU_MY3…" ainda não têm suporte.
 - A ajuda do Brave foi conferida com o erro simulado; falta testar no Brave do celular.
 
 ## [1.3.1] - 2026-12-26

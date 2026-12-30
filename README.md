@@ -69,6 +69,7 @@ Os aparelhos sem fio usam Web Bluetooth, disponível no Chrome e no Edge, no com
 | GAN Smart Timer | Testado |
 | GAN Halo Smart Timer | Testado |
 | GAN356 i Carry, i 3 e i Carry 2 | Previstos pela biblioteca, ainda sem teste com o aparelho |
+| Smart Cubes antigos da MoYu (nome Bluetooth "MHC…") | Conferidos com cubo simulado, ainda sem teste com o real |
 | QiYi Smart Timer e adaptador QiYi | Conferidos com aparelho simulado, ainda sem teste com o real |
 | Timers com cabo P2, padrão Stackmat (Speed Stacks, QiYi Timer e compatíveis) | Conferidos com sinal simulado, ainda sem teste com o real |
 | Timer da MoYu com cabo | Conferido com sinal simulado, ainda sem teste com o real |
@@ -91,7 +92,7 @@ A imagem de fundo fica só no aparelho e não entra no backup. Veja também a [P
 
 ## O que ainda falta
 
-- Smart Cubes de outras marcas e o timer da MoYu com Bluetooth.
+- Smart Cubes da QiYi, os MoYu mais novos ("WCU_MY3…"), os de outras marcas e o timer da MoYu com Bluetooth.
 - Online Battle: as salas existem no código, mas estão fora do site até terem um servidor publicado.
 
 ## Para desenvolvedores

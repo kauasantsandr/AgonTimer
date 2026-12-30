@@ -6,7 +6,7 @@ const CUBES: [RegExp, string][] = [
   [/i\s*carry\s*s|^ics$|ics_|ganics/i, 'GAN356 i Carry S'], [/i\s*carry\s*2|^ic2$|ganic2/i, 'GAN356 i Carry 2'], [/i\s*carry|^ic$|ganic(?![a-z0-9])/i, 'GAN356 i Carry'],
   [/(^|gan|356\s*)i\s*4|^i4/i, 'GAN356 i4'], [/(^|gan|356\s*)i\s*3|^i3/i, 'GAN356 i3'],
   [/12\s*ui.*(fp|free)/i, 'GAN12 ui FreePlay'], [/12\s*ui/i, 'GAN12 ui Maglev'], [/14\s*ui/i, 'GAN14 ui FreePlay'], [/16\s*ui/i, 'GAN16 ui Max'],
-  [/^mg|aicube/i, 'MoYu AI'],
+  [/^mg|aicube|^wcu_my3|^mhc/i, 'MoYu AI'], [/^qy-qysc/i, 'QiYi Smart Cube'], [/^xmd-tornadov4-i/i, 'X-Man Tornado V4 i'],
 ];
 /** Tenta cada código (nome de hardware, depois nome Bluetooth); sem correspondência, o primeiro não vazio. */
 export function cubeModel(...codes: (string | undefined)[]): string | undefined {

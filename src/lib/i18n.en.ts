@@ -1179,4 +1179,5 @@ export const en: Record<string, string> = {
   'Excluir perfil': 'Delete profile',
   'Modo': 'Mode',
   'Cada modo tem as próprias cores, fontes, bordas e opacidades: o que você muda abaixo vale só para o modo escolhido aqui. O perfil é salvo sozinho.': 'Each mode has its own colors, fonts, borders and opacities: what you change below applies only to the mode chosen here. The profile saves itself.',
+  'Este cubo ainda não é compatível.': 'This cube is not supported yet.',
 };
