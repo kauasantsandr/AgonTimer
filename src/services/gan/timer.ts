@@ -2,6 +2,7 @@ import { tl } from '../../lib/i18n';
 import { connectGanTimer, GanTimerState } from 'gan-web-bluetooth';
 import { QIYI_COMPANY, QIYI_SERVICE, isQiyi } from '../qiyi/protocol';
 import { connectQiyi } from '../qiyi/timer';
+import { bluetoothError } from './bluetooth';
 export type TimerEvent = { type: 'state'; state: 'hands_on' | 'hands_off' | 'get_set' | 'running' | 'idle' | 'finished' | 'disconnect' } | { type: 'stopped'; ms: number }
   | { /** um pacote corrompido foi descartado; a leitura continua */ type: 'invalid' } | { /** a leitura de eventos parou, embora o Bluetooth possa seguir conectado */ type: 'failed'; message: string } | { /** conectou, mas o timer ainda não mandou nada (QiYi) */ type: 'quiet' };
 /** O tempo lido do timer depois de perder o pacote final só vale se for compatível com a duração vista pelo navegador
@@ -20,7 +21,7 @@ export async function connectTimer(onEvent: (e: TimerEvent) => void) {
     name = d.name ?? ''; if (isQiyi(name)) { qiyi = d; throw new Error('qiyi'); } return d; // o erro só tira a biblioteca da GAN do caminho
   };
   let conn: Awaited<ReturnType<typeof connectGanTimer>>;
-  try { conn = await connectGanTimer(); } catch (e) { if (qiyi) return connectQiyi(qiyi, onEvent); throw e; } finally { if (own) bt.requestDevice = original; else delete (bt as Partial<typeof bt>).requestDevice; }
+  try { conn = await connectGanTimer(); } catch (e) { if (qiyi) return connectQiyi(qiyi, onEvent); throw bluetoothError(e); } finally { if (own) bt.requestDevice = original; else delete (bt as Partial<typeof bt>).requestDevice; }
   const map: Partial<Record<GanTimerState, Extract<TimerEvent, { type: 'state' }>['state']>> = {
     [GanTimerState.HANDS_ON]: 'hands_on', [GanTimerState.HANDS_OFF]: 'hands_off', [GanTimerState.GET_SET]: 'get_set',
     [GanTimerState.RUNNING]: 'running', [GanTimerState.IDLE]: 'idle', [GanTimerState.FINISHED]: 'finished', [GanTimerState.DISCONNECT]: 'disconnect' };

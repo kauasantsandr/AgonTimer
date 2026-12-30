@@ -171,7 +171,7 @@ export function TimerStage({ onPanel, at, scr, timer, cube, records, solo, wide 
       {!special && <p className="status" role="status" data-alert={c.note || c.review === 'flagged' || at.training.status === 'wrong' || (c.verdict && c.verdict !== 'solved' && c.phase === 'done') || undefined}>{typeof say === 'string' ? say : ''}{typeof say !== 'string' && <span className="sr-only">{say.text}</span>}</p>}
       {records.length > 0 && recorded && resting && <p className="pb" role="status"><b>{tl`Novo recorde!`}</b> {records.map((r) => tl`${r.label} ${(r.single ? m.single : m.avg)(r.value)} (antes ${(r.single ? m.single : m.avg)(r.prev)})`).join(' · ')}</p>}
       {link && <button className="btn primary" disabled={link.d.status === 'connecting'} onClick={link.d.connect}>{link.d.status === 'connecting' ? tl`Conectando…` : link.label}</button>}
-      {link && (link.d === cube && cube.needsFlag ? <div data-free><FlagHelp compact /></div> : link.d.error && <p className="note">{link.d.error}</p>)}
+      {link && (link.d.needsFlag ? <div data-free><FlagHelp kind={link.d.needsFlag} cube={link.d === cube} compact /></div> : link.d.error && <p className="note">{link.d.error}</p>)}
       {timer.warning && gan && <p className="note">{timer.warning}</p>}
       {c.review === 'flagged' && <div className="row center" data-free>{pick(0, tl`Sem penalidade`)}{pick(2, '+2')}{pick('DNF', 'DNF')}<button className="btn" onClick={at.discard}>{tl`Descartar`}</button></div>}
       {c.phase === 'inspecting' && <div className="row center"><button className="btn" onPointerDown={(e) => e.stopPropagation()} onClick={at.cancel}>{tl`Cancelar (Esc)`}</button></div>}

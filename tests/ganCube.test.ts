@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ModeOfOperation } from 'aes-js'; // dependência da própria gan-web-bluetooth
+import { BluetoothOffError, bluetoothError } from '../src/services/gan/bluetooth';
 import { connectCube, cubeConnectError, CubeMacError, flagsUrl } from '../src/services/gan/cube';
 import { isGenuineFacelets, macCandidates } from '../src/services/gan/mac';
 import type { CubeEvent } from '../src/services/gan/normalize';
@@ -97,6 +98,11 @@ describe('macCandidates e isGenuineFacelets', () => {
 
 describe('cubeConnectError e flagsUrl', () => {
   const lib = new Error('Unable to determine cube MAC address, connection is not possible!');
+  it('Bluetooth desligado pelo navegador: no Brave, ensina a flag; nos outros, só explica', () => {
+    const off = new Error('Web Bluetooth API globally disabled.');
+    expect(bluetoothError(off, true)).toMatchObject({ name: 'BluetoothOffError', needsFlag: true }); expect(bluetoothError(off, false)).toMatchObject({ name: 'BluetoothOffError', needsFlag: false });
+    expect(cubeConnectError(off)).toBeInstanceOf(BluetoothOffError); const other = new Error('User cancelled'); expect(bluetoothError(other, true)).toBe(other);
+  });
   it('sem a flag, pede para ativá-la', () => { const e = cubeConnectError(lib, null, '', false); expect(e).toBeInstanceOf(CubeMacError); expect(e).toMatchObject({ needsFlag: true }); });
   it('com a flag ativa, o problema é o cubo: não pede a flag', () => { const e = cubeConnectError(lib, null, '', true); expect(e).toMatchObject({ needsFlag: false, message: expect.stringMatching(/acordar o cubo/) }); });
   it('mantém os outros erros como vieram', () => {
@@ -111,5 +117,6 @@ describe('cubeConnectError e flagsUrl', () => {
     expect(flagsUrl('Mozilla/5.0 (Windows NT 10.0) Chrome/150.0 Safari/537.36 Edg/150.0')).toBe('edge' + f);
     expect(flagsUrl('Mozilla/5.0 (Linux; Android 14) Chrome/150.0 Mobile Safari/537.36 EdgA/150.0')).toBe('edge' + f);
     expect(flagsUrl('Mozilla/5.0 (Windows NT 10.0) Chrome/150.0 Safari/537.36 OPR/120.0')).toBe('opera' + f);
+    expect(flagsUrl('Mozilla/5.0 (Linux; Android 14) Chrome/150.0 Mobile Safari/537.36', 'brave-web-bluetooth-api', true)).toBe('brave://flags/#brave-web-bluetooth-api');
   });
 });

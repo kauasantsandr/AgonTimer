@@ -51,7 +51,7 @@ export function TrainView({ cube, input, ready, first }: { cube: ReturnType<type
           <button className="btn" aria-pressed={hint} onClick={() => setHint(!hint)}>{hint ? tl`Esconder algoritmo` : tl`Mostrar algoritmo`}</button>
           {on && <button className="btn" onClick={() => { clearTimeout(later.current); d.retry(performance.now()); draw((x) => x + 1); }}><Icon name="refresh" size={16} />{tl`Tentar de novo`}</button>}
           <button className="btn" onClick={next}>{tl`Outro caso`}</button></div>
-        {cube.needsFlag ? <FlagHelp compact /> : cube.error && <p className="note">{cube.error}</p>}
+        {cube.needsFlag ? <FlagHelp kind={cube.needsFlag} cube compact /> : cube.error && <p className="note">{cube.error}</p>}
         <p className="k">{tl`Segure com a cruz ${COLOR[color]} embaixo e a face ${COLOR[front]} na frente.${mine ? tl` Sua média neste caso: ${s2(drillMean(mine)!)} s em ${mine[0]} ${mine[0] === 1 ? tl`vez` : tl`vezes`}, melhor ${s2(mine[3])} s.` : ''}`}</p>
       </div>
     </section>

@@ -52,10 +52,11 @@ function DevicesBody({ ctx: { cube, timer, openDevices } }: { ctx: WidgetCtx }) 
     {cubeEvent && row(on && cube.name ? cube.name : 'Smart Cube', on ? tl`Conectado${cube.battery != null ? tl` · bateria ${cube.battery}%` : ''}` : label(cube.status), state(cube.status, cube.lost),
       (cube.needsFlag ? undefined : cube.error) ?? (cube.lost ? tl`A conexão caiu. Conecte de novo.` : on && cube.battery != null && cube.battery <= 15 ? tl`Bateria baixa` : SYNC[cube.sync] || undefined),
       on ? <button className="btn" onClick={cube.disconnect}>{tl`Desconectar`}</button> : <button className="btn" disabled={!bt || cube.status === 'connecting'} onClick={cube.connect}>{tl`Conectar`}</button>)}
-    {cubeEvent && cube.needsFlag && <FlagHelp compact />}
+    {cubeEvent && cube.needsFlag && <FlagHelp kind={cube.needsFlag} cube compact />}
     {row(ton || wired ? timer.name : 'Smart Timer', ton ? (timer.reading ? tl`Conectado${GAN[timer.view.phase] ? ' · ' + GAN[timer.view.phase] : ''}` : wired ? tl`Ouvindo, sem sinal` : tl`Pareado, sem leitura`) : label(timer.status), ton && !timer.reading ? 'bad' : state(timer.status, timer.lost),
-      timer.error ?? (timer.lost ? tl`A conexão caiu. Conecte de novo.` : timer.warning),
+      (timer.needsFlag ? undefined : timer.error) ?? (timer.lost ? tl`A conexão caiu. Conecte de novo.` : timer.warning),
       ton ? <button className="btn" onClick={timer.disconnect}>{tl`Desconectar`}</button> : <button className="btn" disabled={(!bt && !wired) || timer.status === 'connecting'} onClick={timer.connect}>{tl`Conectar`}</button>)}
+    {timer.needsFlag && !(cubeEvent && cube.needsFlag) && <FlagHelp kind={timer.needsFlag} compact />}
     {!bt && <p className="k">{tl`Este navegador não tem Web Bluetooth. Use Chrome ou Edge.`}</p>}
     <button className="link" onClick={openDevices}>{tl`Detalhes e compatibilidade`}</button>
   </>);

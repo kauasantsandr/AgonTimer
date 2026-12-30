@@ -2,6 +2,7 @@ import { tl } from '../../lib/i18n';
 import { connectGanCube, type GanCubeConnection } from 'gan-web-bluetooth';
 import type { Subscription } from 'rxjs';
 import type { CubeEvent } from './normalize';
+import { bluetoothError, isBrave } from './bluetooth';
 import { DEVICE_INFO_SERVICE, hexBytes, isGenuineFacelets, macCandidates, readSystemId } from './mac';
 export interface CubeLink { disconnect(): void; /** pede o estado atual (FACELETS) */ sync(): Promise<void>; /** marca o estado interno do cubo como resolvido */ reset(): Promise<void> }
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -95,9 +96,9 @@ async function wire(conn: GanCubeConnection, onEvent: (e: CubeEvent) => void): P
 /** O navegador lê os anúncios Bluetooth (watchAdvertisements), o que no Chrome/Edge depende da flag experimental. */
 export const advertisementsEnabled = () => { const D = (globalThis as { BluetoothDevice?: { prototype: object } }).BluetoothDevice; return !!D && 'watchAdvertisements' in D.prototype; };
 /** Endereço da flag no navegador em uso. Sites não podem abrir esse endereço por link: a pessoa copia e cola. */
-export function flagsUrl(userAgent = typeof navigator !== 'undefined' ? navigator.userAgent : ''): string {
-  const scheme = /\bEdgA?\//.test(userAgent) ? 'edge' : /\bOPR\//.test(userAgent) ? 'opera' : 'chrome';
-  return `${scheme}://flags/#enable-experimental-web-platform-features`;
+export function flagsUrl(userAgent = typeof navigator !== 'undefined' ? navigator.userAgent : '', flag = 'enable-experimental-web-platform-features', brave = isBrave()): string {
+  const scheme = brave ? 'brave' : /\bEdgA?\//.test(userAgent) ? 'edge' : /\bOPR\//.test(userAgent) ? 'opera' : 'chrome';
+  return `${scheme}://flags/#${flag}`;
 }
 /** Falta o MAC do cubo. `needsFlag`: o navegador está sem a flag, e ativá-la resolve. */
 export class CubeMacError extends Error { constructor(message: string, readonly needsFlag: boolean) { super(message); this.name = 'CubeMacError'; } }
@@ -111,5 +112,5 @@ function macError(detail: string, flag = advertisementsEnabled()): CubeMacError 
 export function cubeConnectError(e: unknown, systemId: Uint8Array | null = null, detail = '', flag = advertisementsEnabled()): Error {
   const msg = e instanceof Error ? e.message : String(e);
   if (/Unable to determine cube MAC address/i.test(msg)) return macError(systemId ? `System ID ${hexBytes(systemId)} em formato desconhecido` : detail, flag);
-  return e instanceof Error ? e : new Error(msg);
+  return bluetoothError(e);
 }

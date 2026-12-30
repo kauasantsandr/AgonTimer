@@ -38,5 +38,5 @@ export function useCableTimer(onEvent: (e: { phase: GanPhase; ms?: number; at?: 
   }, [status]);
   useEffect(() => () => { turn.current++; link.current?.close(); }, []);
   const noSignal = status !== 'connected' || signal ? undefined : heard ? tl`Chega som por esta entrada, mas não é o sinal do timer. Escolha outra em Dispositivos, ou confira se o timer está ligado.` : tl`Nenhum sinal do timer. Ligue o timer e confira o cabo e a entrada escolhida em Dispositivos.`;
-  return { wired: true as const, name: tl`Timer com cabo`, status, reading: signal, invalid: 0, warning: warning ?? noSignal, view, error, lost, connect: () => void connect(), disconnect: () => { drop(); setLost(false); }, inputs, input, pick: (id: string) => void connect(id) };
+  return { wired: true as const, name: tl`Timer com cabo`, status, reading: signal, invalid: 0, warning: warning ?? noSignal, view, error, needsFlag: false as const, lost, connect: () => void connect(), disconnect: () => { drop(); setLost(false); }, inputs, input, pick: (id: string) => void connect(id) };
 }

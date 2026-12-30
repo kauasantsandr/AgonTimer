@@ -1,11 +1,12 @@
 import { tl } from '../lib/i18n';
 import { useCallback, useRef, useState } from 'react';
 import { connectTimer, type TimerEvent } from '../services/gan/timer';
+import { BluetoothOffError, type NeedsFlag } from '../services/gan/bluetooth';
 import { timerModel } from '../services/gan/models';
 import { INITIAL, reduceTimer, type GanPhase, type GanTimerView } from '../services/gan/timerState';
 /** GAN Smart Timer / Halo: estados reais do dispositivo e tempo final exato (ms) medido por ele. */
 export function useSmartTimer(onEvent: (e: { phase: GanPhase; /** tempo final, uma única vez por solve */ ms?: number }) => void) {
-  const [status, setStatus] = useState<'disconnected' | 'connecting' | 'connected'>('disconnected'); const [error, setError] = useState<string>();
+  const [status, setStatus] = useState<'disconnected' | 'connecting' | 'connected'>('disconnected'); const [error, setError] = useState<string>(); const [needsFlag, setNeedsFlag] = useState<NeedsFlag>(false);
   const [view, setView] = useState<GanTimerView>(INITIAL); const viewRef = useRef<GanTimerView>(INITIAL); const [lost, setLost] = useState(false);
   const link = useRef<{ disconnect(): void } | null>(null); const cb = useRef(onEvent); cb.current = onEvent; const wanted = useRef(false); const [name, setName] = useState('Smart Timer');
   /** Conexão física (status) e leitura dos eventos são coisas diferentes: `reading` só é falso se a leitura parou. */
@@ -23,10 +24,10 @@ export function useSmartTimer(onEvent: (e: { phase: GanPhase; /** tempo final, u
     if (e.type === 'state' && e.state === 'disconnect') { setStatus('disconnected'); link.current = null; setLost(wanted.current); wanted.current = false; }
   };
   const connect = useCallback(async () => {
-    setError(undefined); setLost(false); setStatus('connecting'); clean();
+    setError(undefined); setNeedsFlag(false); setLost(false); setStatus('connecting'); clean();
     try { const l = await connectTimer(apply); link.current = l; setName(timerModel(l.name)); wanted.current = true; viewRef.current = { ...INITIAL, phase: 'idle' }; setView(viewRef.current); setStatus('connected'); }
-    catch (e: any) { setStatus('disconnected'); setError(e?.message ?? String(e)); }
+    catch (e: any) { setStatus('disconnected'); setError(e?.message ?? String(e)); setNeedsFlag(e instanceof BluetoothOffError && e.needsFlag && 'bluetooth'); }
   }, []); // eslint-disable-line
   const disconnect = () => { wanted.current = false; link.current?.disconnect(); link.current = null; viewRef.current = INITIAL; setView(INITIAL); setStatus('disconnected'); setLost(false); clean(); cb.current({ phase: 'disconnected' }); };
-  return { /** nome comercial do timer conectado */ name, status, reading, invalid, warning, view, viewRef, error, lost, connect, disconnect };
+  return { /** nome comercial do timer conectado */ name, status, reading, invalid, warning, view, viewRef, error, needsFlag, lost, connect, disconnect };
 }

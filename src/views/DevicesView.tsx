@@ -27,7 +27,7 @@ export function DevicesView({ cube, timer, cable, training }: { cube: C; timer: 
         {on && SYNC[cube.sync] && <span className="tag" style={cube.sync === 'missed' ? { color: 'var(--warn)' } : undefined}>{SYNC[cube.sync]}</span>}
         {on ? <button className="btn" onClick={cube.disconnect}>{tl`Desconectar`}</button> : <button className="btn" disabled={!bt || cube.status === 'connecting'} onClick={cube.connect}>{cube.lost ? tl`Reconectar cubo` : tl`Buscar Smart Cube`}</button>}</div>
       {cube.lost && <div className="note">{tl`O cubo desconectou inesperadamente. O navegador exige escolher o dispositivo novamente; o treino foi pausado.`}</div>}
-      {cube.needsFlag ? <FlagHelp /> : cube.error && <div className="note">{cube.error}</div>}
+      {cube.needsFlag ? <FlagHelp kind={cube.needsFlag} cube /> : cube.error && <div className="note">{cube.error}</div>}
       {on && <div className="row" style={{ marginTop: 10 }}><button className="btn" onClick={cube.resync}>{tl`Sincronizar com o cubo`}</button>
         <button className="btn" onClick={() => { if (confirm(tl`Usar somente com o cubo fisicamente resolvido. Isso redefine o estado interno do cubo para resolvido. Continuar?`)) cube.markSolved(); }}>{tl`Marcar como resolvido`}</button></div>}
       {on && <p className="k" style={{ marginTop: 10 }}>{tl`Últimos movimentos: ${cube.moves.slice(-14).map((m) => m.move).join(' ') || '—'}`}<br />
@@ -37,7 +37,7 @@ export function DevicesView({ cube, timer, cable, training }: { cube: C; timer: 
       <div className="row"><span className="tag">{timer.status === 'connecting' ? tl`conectando…` : timer.status === 'connected' ? tl`conectado` : tl`desconectado`}{timer.status === 'connected' ? ' · ' + (timer.reading ? PHASE[timer.view.phase] : tl`leitura parada`) : ''}{timer.view.ms != null && timer.status === 'connected' ? tl` · último ` + fmt(timer.view.ms) : ''}</span>
         {timer.status === 'connected' ? <button className="btn" onClick={timer.disconnect}>{tl`Desconectar`}</button> : <button className="btn" disabled={!bt || timer.status === 'connecting'} onClick={timer.connect}>{timer.lost ? tl`Reconectar timer` : tl`Buscar Smart Timer`}</button>}</div>
       {timer.lost && <div className="note">{tl`O timer desconectou inesperadamente. Reconecte para continuar registrando tempos.`}</div>}
-      {timer.error && <div className="note">{timer.error}</div>}
+      {timer.needsFlag ? <FlagHelp kind={timer.needsFlag} /> : timer.error && <div className="note">{timer.error}</div>}
       {timer.warning && <div className="note">{timer.warning}</div>}
       {timer.invalid > 0 && <p className="k">{timer.invalid} {timer.invalid === 1 ? tl`pacote inválido ignorado` : tl`pacotes inválidos ignorados`}</p>}
       <p className="hint">{tl`No método Smart Timer (ou como fonte do tempo do Smart Cube), o tempo medido pelo timer é gravado automaticamente na sessão atual, uma única vez por resolução.`}</p>

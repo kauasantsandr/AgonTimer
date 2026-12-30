@@ -1118,4 +1118,8 @@ export const en: Record<string, string> = {
   'Endireita o cubo e tira o tremor da mão na reconstrução e no GIF, também nas solves antigas. Desligado, mostra o movimento como foi medido.': 'Levels the cube and removes hand shake in the reconstruction and the GIF, for old solves too. Off, it shows the movement as measured.',
   'Seguir o giroscópio (desligado, o cubo fica parado, com a cruz embaixo)': 'Follow the gyroscope (off, the cube stays still with the cross on the bottom)',
   'Em cima da tabela da sessão, escolha Por dia, Por semana, Por mês ou Período para ver só os solves daquele tempo, com as médias deles.': 'Above the session table, choose By day, By week, By month or a custom period to see only the solves from that time, with their averages.',
+  'O Brave vem com o Bluetooth dos sites desligado. Ative-o uma vez para conectar.': 'Brave ships with Bluetooth for websites turned off. Turn it on once to connect.',
+  'O Bluetooth dos sites está desligado neste navegador. Use o Chrome ou o Edge.': 'Bluetooth for websites is turned off in this browser. Use Chrome or Edge.',
+  'Para o Smart Cube, faça o mesmo com': 'For the Smart Cube, do the same with',
+  '(reiniciar) e conecte de novo.': '(restart) and connect again.',
 };
