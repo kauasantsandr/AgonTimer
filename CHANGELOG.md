@@ -8,6 +8,7 @@ Novas versões entram no topo. Não reescreva entradas de versões já publicada
 
 ### Minor changes
 - Smart Cube da QiYi ("QY-QYSC…") e X-Man Tornado V4 i na busca de Smart Cube, em fase experimental: ainda sem teste com um cubo real.
+- Tamanho ideal da imagem de fundo informado junto do botão de escolher a imagem.
 
 ## [1.4.0] - 2026-12-30
 

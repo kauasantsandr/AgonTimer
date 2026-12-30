@@ -53,6 +53,7 @@ export function LookTab() {
     <h3>{tl`Imagem de fundo`}</h3>
     <input ref={file} type="file" accept="image/*" hidden onChange={(e) => void pick(e.target.files?.[0])} />
     <div className="row"><button className="btn" onClick={() => file.current?.click()}>{look.image ? tl`Trocar imagem` : tl`Escolher imagem`}</button>{look.image && <button className="btn" onClick={() => { void bgImage.clear().catch(() => {}); save({ image: undefined }); }}>{tl`Tirar imagem`}</button>}</div>
+    <p className="k">{tl`Tamanho ideal: 2560 × 1440 no computador ou 1080 × 2400, em pé, no celular. Imagens maiores são reduzidas, e as bordas podem ser cortadas para preencher a tela.`}</p>
     {bad && <p className="bad-t" role="alert">{tl`Não foi possível usar esta imagem.`}</p>}
     {look.image && <><Range label={tl`Desfoque da imagem`} k="imgBlur" unit=" px" /><Range label={tl`Escurecer com a cor de fundo`} k="imgDim" unit="%" /></>}
     <p className="k">{tl`A imagem fica só neste aparelho: não vai no backup nem no Google Drive.`}</p>

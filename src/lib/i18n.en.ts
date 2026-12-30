@@ -1180,4 +1180,5 @@ export const en: Record<string, string> = {
   'Modo': 'Mode',
   'Cada modo tem as próprias cores, fontes, bordas e opacidades: o que você muda abaixo vale só para o modo escolhido aqui. O perfil é salvo sozinho.': 'Each mode has its own colors, fonts, borders and opacities: what you change below applies only to the mode chosen here. The profile saves itself.',
   'Este cubo ainda não é compatível.': 'This cube is not supported yet.',
+  'Tamanho ideal: 2560 × 1440 no computador ou 1080 × 2400, em pé, no celular. Imagens maiores são reduzidas, e as bordas podem ser cortadas para preencher a tela.': 'Ideal size: 2560 × 1440 on a computer or 1080 × 2400, portrait, on a phone. Larger images are scaled down, and the edges may be cropped to fill the screen.',
 };
