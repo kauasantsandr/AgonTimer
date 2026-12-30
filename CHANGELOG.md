@@ -6,6 +6,9 @@ Novas versões entram no topo. Não reescreva entradas de versões já publicada
 
 ## [Não lançado]
 
+### Minor changes
+- Smart Cube da QiYi ("QY-QYSC…") e X-Man Tornado V4 i na busca de Smart Cube, em fase experimental: ainda sem teste com um cubo real.
+
 ## [1.4.0] - 2026-12-30
 
 ### Major changes

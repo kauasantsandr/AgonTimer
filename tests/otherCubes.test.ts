@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { connectCube } from '../src/services/gan/cube';
 import { KEYS } from '../src/services/cubes/keys';
-import { qiyiMac, seal, unseal } from '../src/services/cubes/qiyi';
+import { qiyiMac, seal, stateOf, unseal } from '../src/services/cubes/qiyi';
 import { codec, moyuMac } from '../src/services/cubes/moyu';
 import { CubeTracker } from '../src/cube/tracker';
 import { SOLVED, applyAlg } from '../src/cube/facelets';
@@ -25,6 +25,14 @@ describe('Smart Cube da QiYi', () => {
     KEYS.qiyi = QK; const c: Char = new Char((b) => { const m = unseal(QK, b)!; if (m[2] === 0 && m.slice(13, 19).join() === [0xab, 0x12, 0, 0, 0xa3, 0xcc].join()) setTimeout(() => c.say(seal(QK, [2, ...be(1600), ...pack(SOLVED), 0, 77]))); });
     const bt = bluetooth(name, () => c), f = follow(); return { c, bt, f, link: connectCube(f.on, 60) };
   };
+  it('exemplos da documentação do protocolo: estado, giro, histórico e CRC', async () => {
+    const hex = (s: string) => s.split(' ').map((x) => parseInt(x, 16)), key = real.qiyi!, solved = '33 33 33 33 13 11 11 11 11 44 44 44 44 24 22 22 22 22 00 00 00 00 50 55 55 55 55';
+    expect(stateOf(hex(solved))).toBe(SOLVED); expect(unseal(key, [...seal(key, hex('02 00 02 45 2c'))])).toEqual(hex('fe 09 02 00 02 45 2c ef 1b'));
+    const c: Char = new Char((b) => { if (unseal(key, b)![2] === 0) setTimeout(() => c.say(seal(key, hex(`02 00 00 00 01 ${solved} 00 64`)))); }), bt = bluetooth('QY-QYSC-S-2513', () => c), f = follow(); await connectCube(f.on, 60);
+    expect(bt.asked[0].filters).toContainEqual({ namePrefix: 'QY-QYSC' }); expect(f.ev).toContainEqual({ type: 'battery', level: 100 });
+    c.say(seal(key, hex(`03 00 06 98 e5 ${solved} 08 64 ${Array(40).fill('ff').join(' ')} 00 03 00 c6 01 00 03 04 ee 02 00 06 94 ab 07 01`)));
+    expect(f.ev.filter((e) => e.type === 'move').map((e) => e.move)).toEqual(["L'", 'L', "U'", 'U']); expect(f.t.state).toBe(SOLVED);
+  });
   it('endereço pelo nome', () => { expect(qiyiMac('QY-QYSC-S-12AB')).toBe('CC:A3:00:00:12:AB'); expect(qiyiMac('XMD-TornadoV4-i-3-00ff')).toBe('CC:A3:00:00:00:FF'); expect(qiyiMac('QY-QYSC')).toBeNull(); });
   it('conecta, segue os giros no relógio do cubo, confirma cada aviso e ignora o repetido', async () => {
     const { c, f, link } = await setup(); await link; expect(f.t.state).toBe(SOLVED); expect(f.ev).toContainEqual({ type: 'battery', level: 77 });
