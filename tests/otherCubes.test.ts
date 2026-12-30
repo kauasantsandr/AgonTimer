@@ -57,6 +57,12 @@ describe('Smart Cube da QiYi', () => {
   it('dois giros no mesmo instante contam os dois', async () => {
     const { c, f, link } = await setup(); await link; c.say(note(3200, 'R')); c.say(note(3200, "R L'")); c.say(note(3200, "R L'")); expect(f.ev.filter((e) => e.type === 'move').map((e) => e.move)).toEqual(['R', "L'"]); expect(f.t.state).toBe(applyAlg(SOLVED, "R L'"));
   });
+  it('no Windows, cubo sem nome: procurado pelo fabricante e reconhecido pelo serviço', async () => {
+    KEYS.qiyi = QK; const c: Char = new Char((b) => { if (unseal(QK, b)![2] === 0) setTimeout(() => c.say(seal(QK, [2, ...be(1600), ...pack(SOLVED), 0, 77]))); });
+    const gap = Object.assign(new Char(), { readValue: async () => new DataView(new TextEncoder().encode('QY-QYSC-S-12AB').buffer) }), bt = bluetooth('', (u) => (u.startsWith('00002a00') ? gap : c)); (navigator as any).userAgentData = { platform: 'Windows' };
+    const f = follow(); await connectCube(f.on, 60); expect(f.t.synced).toBe(true); expect(unseal(QK, c.sent[0])!.slice(13, 19)).toEqual([0xab, 0x12, 0, 0, 0xa3, 0xcc]);
+    expect(bt.asked[0].filters).toContainEqual({ manufacturerData: [{ companyIdentifier: 0x0504 }] }); expect(bt.asked).toHaveLength(1);
+  });
   it('sem resposta e sem anúncios, pede a flag; desconexão avisa', async () => { const { link } = await setup('QY-QYSC-S-9999'); await expect(link).rejects.toMatchObject({ name: 'CubeMacError', needsFlag: true }); const x = await setup(); await x.link; x.bt.device.dispatchEvent(new Event('gattserverdisconnected')); expect(x.f.ev.at(-1)).toEqual({ type: 'disconnect' }); });
 });
 describe('Smart Cubes da MoYu', () => {

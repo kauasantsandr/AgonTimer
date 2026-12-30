@@ -2,7 +2,7 @@ import { tl } from '../../lib/i18n';
 import { connectGanCube, type GanCubeConnection } from 'gan-web-bluetooth';
 import type { Subscription } from 'rxjs';
 import type { CubeEvent } from './normalize';
-import { connectOther, isOtherCube, otherCubes } from '../cubes/connect';
+import { connectOther, isOtherCube, otherCubes, unnamedQiyi } from '../cubes/connect';
 import { bluetoothError, isBrave } from './bluetooth';
 import { DEVICE_INFO_SERVICE, hexBytes, isGenuineFacelets, macCandidates, readSystemId } from './mac';
 export interface CubeLink { disconnect(): void; /** pede o estado atual (FACELETS) */ sync(): Promise<void>; /** marca o estado interno do cubo como resolvido */ reset(): Promise<void> }
@@ -21,10 +21,11 @@ export async function connectCube(onEvent: (e: CubeEvent) => void, verifyMs = 30
   let chosen: BluetoothDevice | null = null;
   // A biblioteca chama requestDevice sozinha. Aqui ela também pede o serviço Device Information e, ao tentar outra
   // leitura do System ID, recebe o aparelho já escolhido, sem abrir o seletor de novo.
-  let other: BluetoothDevice | null = null; const more = otherCubes();
+  let other: BluetoothDevice | null = null, found: string | undefined; const more = otherCubes();
   bt.requestDevice = async (o?: RequestDeviceOptions) => {
-    chosen ??= await original.call(bt, { ...o, filters: [...((o as { filters?: BluetoothLEScanFilter[] })?.filters ?? []), ...more.filters], optionalServices: [...(o?.optionalServices ?? []), DEVICE_INFO_SERVICE, ...more.services], optionalManufacturerData: [...(o?.optionalManufacturerData ?? []), ...more.makers] } as RequestDeviceOptions);
-    if (isOtherCube(chosen.name)) { other = chosen; throw new Error('outra marca'); } return chosen; // o erro só tira a biblioteca da GAN do caminho
+    chosen ??= await original.call(bt, { ...o, filters: [...((o as { filters?: BluetoothLEScanFilter[] })?.filters ?? []), ...more.filters], optionalServices: [...(o?.optionalServices ?? []), DEVICE_INFO_SERVICE, ...more.services], optionalManufacturerData: [...(o?.optionalManufacturerData ?? []), ...more.makers], ...(more.exclude.length ? { exclusionFilters: more.exclude } : {}) } as RequestDeviceOptions);
+    if (!isOtherCube(chosen.name) && attempt === 0) found = (await unnamedQiyi(chosen)) ?? undefined;
+    if (found != null || isOtherCube(chosen.name)) { other = chosen; throw new Error('outra marca'); } return chosen; // o erro só tira a biblioteca da GAN do caminho
   };
   let systemId: Uint8Array | null = null, detail = '', candidates: string[] | null = null, attempt = 0, fromSystemId = false;
   const candidate = async (device: BluetoothDevice) => {
@@ -39,8 +40,8 @@ export async function connectCube(onEvent: (e: CubeEvent) => void, verifyMs = 30
       fromSystemId = false;
       let conn: GanCubeConnection;
       try { conn = await connectGanCube(provider); } catch (e) {
-        if (!other) throw cubeConnectError(e, systemId, detail);
-        const link = await connectOther(other, onEvent, advertisedMac, verifyMs); if (!link) throw macError('o cubo não respondeu'); return link;
+        if (!other) throw cubeConnectError(e, systemId, detail, undefined, (chosen as BluetoothDevice | null)?.name);
+        const link = await connectOther(other, onEvent, advertisedMac, verifyMs, found); if (!link) throw macError('o cubo não respondeu'); return link;
       }
       if (!fromSystemId || await confirms(conn, verifyMs)) return wire(conn, onEvent);
       await conn.disconnect().catch(() => {});
@@ -117,8 +118,9 @@ function macError(detail: string, flag = advertisementsEnabled()): CubeMacError 
     : new CubeMacError(tl`Para conectar o Smart Cube, ative um recurso do navegador (só uma vez).`, true);
 }
 /** Troca a mensagem em inglês da biblioteca, quando nenhum caminho deu o MAC, por uma explicação. Os demais erros passam como vieram. */
-export function cubeConnectError(e: unknown, systemId: Uint8Array | null = null, detail = '', flag = advertisementsEnabled()): Error {
+export function cubeConnectError(e: unknown, systemId: Uint8Array | null = null, detail = '', flag = advertisementsEnabled(), name = ''): Error {
   const msg = e instanceof Error ? e.message : String(e);
   if (/Unable to determine cube MAC address/i.test(msg)) return macError(systemId ? `System ID ${hexBytes(systemId)} em formato desconhecido` : detail, flag);
+  if (/Can't find target BLE services/i.test(msg)) return new Error(tl`Este aparelho não é um Smart Cube compatível. Nome informado: ${name || '?'}`);
   return bluetoothError(e);
 }

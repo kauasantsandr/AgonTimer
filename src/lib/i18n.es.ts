@@ -331,6 +331,7 @@ export const es: Record<string, string> = {
   'Web Bluetooth indisponível. Use Chrome ou Edge em localhost ou HTTPS.': 'Web Bluetooth no está disponible. Usa Chrome o Edge en localhost o HTTPS.',
   'Não foi possível ler o endereço do cubo. Gire uma face para acordar o cubo, deixe-o perto do aparelho e tente de novo.': 'No se pudo leer la dirección del cubo. Gira una cara para despertarlo, déjalo cerca del dispositivo e inténtalo de nuevo.',
   'Para conectar o Smart Cube, ative um recurso do navegador (só uma vez).': 'Para conectar el Smart Cube, activa una función del navegador (solo una vez).',
+  'Este aparelho não é um Smart Cube compatível. Nome informado: {0}': 'Este dispositivo no es un Smart Cube compatible. Nombre indicado: {0}',
   'Este aparelho não é um timer da QiYi.': 'Este dispositivo no es un timer de QiYi.',
   'Não foi possível descobrir o endereço do timer "{0}": o nome dele não segue o padrão conhecido da QiYi.': 'No se pudo averiguar la dirección del timer "{0}": su nombre no sigue el patrón conocido de QiYi.',
   'Treino: PLL': 'Entrenamiento: PLL',
