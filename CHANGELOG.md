@@ -6,6 +6,8 @@ Novas versões entram no topo. Não reescreva entradas de versões já publicada
 
 ## [Não lançado]
 
+## [1.4.0] - 2026-12-30
+
 ### Major changes
 - Vídeo da solve: além do GIF, a reconstrução gera um vídeo MP4, em três tamanhos, para baixar ou compartilhar.
 - Relay com side events: 3x3 OH, Skewb, Megaminx, Square-1, Pyraminx e FTO entram na combinação com os cubos do 2x2 ao 7x7.
@@ -22,6 +24,10 @@ Novas versões entram no topo. Não reescreva entradas de versões já publicada
 - Abertura mais leve: o app baixa primeiro só o necessário para o timer e um único idioma; o cubo 3D e as outras páginas vêm logo em seguida. Históricos grandes respondem mais rápido.
 - No Brave, quando o Bluetooth está desligado no navegador, o app mostra como ativá-lo, com o endereço para copiar.
 - Painel da sessão: o seletor de período ocupa a largura toda. Saiu o filtro do histórico e, no celular, o atalho para o resumo do Timer, que continua em Ajustes.
+
+### Known Issues
+- O vídeo da solve só foi testado no Edge do Windows; falta conferir em celular, Safari e Firefox. Onde não houver suporte, o app avisa, e o GIF continua disponível.
+- A ajuda do Brave foi conferida com o erro simulado; falta testar no Brave do celular.
 
 ## [1.3.1] - 2026-12-26
 
@@ -321,7 +327,8 @@ Primeira versão numerada, que abre a geração 1.0 do AgonTimer. Ela registra o
 - Não implementado: contas e banco de dados, reentrada automática na sala após queda, 3D próprio (ao vivo) para quebra-cabeças além do 3x3.
 - O servidor multiplayer aceita qualquer origem quando `ALLOWED_ORIGINS` está vazio, e o limite de mensagens é por conexão, não por IP.
 
-[Não lançado]: https://github.com/kauasantsandr/AgonTimer/compare/v1.3.1...HEAD
+[Não lançado]: https://github.com/kauasantsandr/AgonTimer/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/kauasantsandr/AgonTimer/compare/v1.3.1...v1.4.0
 [1.3.1]: https://github.com/kauasantsandr/AgonTimer/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/kauasantsandr/AgonTimer/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/kauasantsandr/AgonTimer/compare/v1.1.0...v1.2.0
