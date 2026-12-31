@@ -1,6 +1,7 @@
 import { tl } from '../lib/i18n';
 import { GUILDFORD, MINI_GUILDFORD, RELAY_DEFAULT, RELAY_LABEL, relayLegs, relayName, relayOf } from '../lib/relay';
 import type { Session } from '../types';
+import { onlyURF } from '../cube/two';
 import { ownScramble, type OwnScramble } from './ownScrambles';
 export type EventGroup = 'wca' | 'extra' | 'train' | 'relay' | 'big';
 /** Treino de última camada: F2L resolvido e a camada de cima sorteada. */
@@ -55,7 +56,7 @@ export async function generateScramble(event: string, /** cubos do relay persona
   if (def?.train) return (await import('./trainScrambles')).trainScramble(def.train);
   if (def?.own) return ownScramble(def.own, def.size);
   const { randomScrambleForEvent } = await import('cubing/scramble');
-  const one = async (e: string) => { const d = eventDef(e); return d?.own ? ownScramble(d.own, d.size) : (await randomScrambleForEvent(e)).toString(); };
+  const one = async (e: string) => { const d = eventDef(e); if (d?.own) return ownScramble(d.own, d.size); const s = (await randomScrambleForEvent(e)).toString(); return e === '222' ? onlyURF(s) : s; };
   const gen = event === 'relay' && relay ? relayLegs(relay) : def?.gen ?? event;
   if (Array.isArray(gen)) { const out: string[] = []; for (const g of gen) out.push(`${RELAY_LABEL[g] ?? g}: ${(await one(eventDef(g)?.gen as string ?? g)).replace(/\s*\n\s*/g, ' ')}`); return out.join('\n'); }
   return one(gen);
