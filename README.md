@@ -70,7 +70,8 @@ Os aparelhos sem fio usam Web Bluetooth, disponível no Chrome e no Edge, no com
 | GAN Halo Smart Timer | Testado |
 | GAN356 i Carry, i 3 e i Carry 2 | Previstos pela biblioteca, ainda sem teste com o aparelho |
 | Smart Cubes antigos da MoYu (nome Bluetooth "MHC…") | Conferidos com cubo simulado, ainda sem teste com o real |
-| QiYi Smart Cube e X-Man Tornado V4 i | Experimental: conferidos com cubo simulado, ainda sem teste com o real |
+| QiYi Smart Cube | Testado no celular (Android). No computador, a conexão ainda não foi confirmada |
+| X-Man Tornado V4 i | Experimental: conferido com cubo simulado, ainda sem teste com o real |
 | QiYi Smart Timer e adaptador QiYi | Conferidos com aparelho simulado, ainda sem teste com o real |
 | Timers com cabo P2, padrão Stackmat (Speed Stacks, QiYi Timer e compatíveis) | Conferidos com sinal simulado, ainda sem teste com o real |
 | Timer da MoYu com cabo | Conferido com sinal simulado, ainda sem teste com o real |
