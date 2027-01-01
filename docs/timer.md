@@ -123,7 +123,7 @@ Código: `src/services/qiyi`. `connectTimer` (`src/services/gan/timer.ts`) abre 
 Código: `startsWith` e `stopsWith` em `src/timer/keymap.ts`. `Settings.startKey` (padrão: espaço) e `Settings.stopKey` (padrão: qualquer tecla) aceitam `space` ou `any`; valem só para o teclado e para todas as sessões.
 
 - `Esc` nunca inicia nem para. Com o tempo correndo no Cronômetro, não faz nada.
-- Com "qualquer tecla" para iniciar, os atalhos de uma tecla ficam desligados; os fixos com Ctrl e Alt continuam.
+- Todo atalho exige Alt (decisão do usuário, 2027-01-01: teclas soltas eram apertadas sem querer); só o `Esc`, que cancela, fica sem. O +2 é Alt+X porque Alt+P já é Pyraminx. As combinações fixas (`FIXED`) não podem ser escolhidas; uma troca antiga que use uma delas volta ao padrão.
 - O mouse é ignorado: só toque e caneta usam a área do timer.
 
 ## Relays

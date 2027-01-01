@@ -11,7 +11,7 @@ export function GuideTab() {
       <li>{tl`Segure a barra de espaço, ou o dedo na tela, até o tempo ficar verde. Solte para iniciar.`}</li>
       <li>{tl`Aperte qualquer tecla, ou toque na tela, para parar. O tempo é salvo sozinho.`}</li></ol></Part>
     <Part title={tl`Corrigir, penalizar e excluir`}><ul>
-      <li>{tl`No computador, use os botões embaixo do tempo ou as teclas P (+2), D (DNF) e Delete.`}</li>
+      <li>{tl`No computador, use os botões embaixo do tempo ou Alt+X (+2), Alt+D (DNF) e Alt+Delete.`}</li>
       <li>{tl`No celular, use os botões embaixo do tempo ou deslize o dedo para baixo na tela do Timer. Em Atalhos e gestos, você escolhe um dos dois ou ambos.`}</li>
       <li>{tl`Clique num solve da lista para ver o scramble, comentar ou corrigir o tempo. Clique numa média para ver as solves dela.`}</li>
       <li>{tl`Excluiu sem querer? O aviso embaixo da tela tem o botão Desfazer.`}</li></ul></Part>

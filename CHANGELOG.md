@@ -7,6 +7,7 @@ Novas versões entram no topo. Não reescreva entradas de versões já publicada
 ## [Não lançado]
 
 ### Minor changes
+- Atalhos de teclado só com Alt, para nenhuma tecla solta ativar algo sem querer: Alt+N e Alt+B (scramble), Alt+X (+2), Alt+D (DNF), Alt+Delete (excluir) e Alt+0 (sem penalidade). Os atalhos com Ctrl saíram.
 - Smart Cube da QiYi ("QY-QYSC…") e X-Man Tornado V4 i na busca de Smart Cube, em fase experimental: ainda sem teste com um cubo real.
 - Tamanho ideal da imagem de fundo informado junto do botão de escolher a imagem.
 

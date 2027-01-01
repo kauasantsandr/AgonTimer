@@ -33,7 +33,7 @@ export interface Settings { theme: 'dark' | 'light'; /** antigo, sem uso: ficava
   /** teclas que iniciam (padrão: só o espaço) e param (padrão: qualquer uma, menos Esc) */ startKey?: import('./timer/keymap').KeyMode; stopKey?: import('./timer/keymap').KeyMode;
   /** celular: penalidade e exclusão por gestos, botões ou os dois (padrão: os dois) */ penBy?: import('./timer/swipe').PenaltyBy;
   /** gestos no Timer pelo celular (timer/swipe.ts); os ausentes usam o padrão */ swipes?: import('./timer/swipe').Swipes;
-  /** atalhos de uma tecla no Timer (KeyboardEvent.key em minúsculas); os ausentes usam o padrão */ keys?: Partial<Record<import('./timer/keymap').KeyAction, string>>; cube?: import('./lib/appearance').CubeLook }
+  /** atalhos do Timer, sempre com Alt (aqui só a tecla, em minúsculas); os ausentes usam o padrão */ keys?: Partial<Record<import('./timer/keymap').KeyAction, string>>; cube?: import('./lib/appearance').CubeLook }
 export type SessionSettings = Partial<Pick<Settings, 'hold' | 'inspOn' | 'inspS' | 'inspAlert' | 'upd' | 'hide' | 'sounds' | 'pb' | 'avgs' | 'scrSize' | 'phases' | 'pbOf' | 'pbFx' | 'pbSound'>>;
 export interface Goal { n: number; target: number }
 export interface WidgetState { id: string; on: boolean; open: boolean }

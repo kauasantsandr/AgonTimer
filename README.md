@@ -48,10 +48,10 @@ Timer de speedcubing no navegador, feito para quem usa Smart Cube e bom para que
 
 | No computador | No celular | O que faz |
 |---|---|---|
-| `N` | Deslizar para a esquerda | Próximo scramble |
-| `B` | Deslizar para a direita | Scramble anterior |
-| `P` / `D` | Deslizar para baixo | +2 / DNF na última solve |
-| `Delete` | Deslizar para baixo | Exclui a última solve |
+| `Alt+N` | Deslizar para a esquerda | Próximo scramble |
+| `Alt+B` | Deslizar para a direita | Scramble anterior |
+| `Alt+X` / `Alt+D` | Deslizar para baixo | +2 / DNF na última solve |
+| `Alt+Delete` | Deslizar para baixo | Exclui a última solve |
 | | Deslizar para cima | Abre os widgets |
 | `Esc` | | Cancela a tentativa |
 
